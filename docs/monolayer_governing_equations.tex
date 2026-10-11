@@ -1,0 +1,92 @@
+\documentclass[12pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=1in]{geometry}
+
+\title{Governing Equations of Monolayer Mechanics}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+% Governing equations of the monolayer mechanics model.
+% Stretching is neglected: Delta a = 0.
+
+\section*{Geometric definitions and tangential coordinates}
+
+Let the monolayer surface be an arbitrary parametrized surface
+$\mathbf X(u^1,u^2)$. Its tangent vectors define the surface metric
+$g_{\alpha\beta}=\partial_\alpha\mathbf X\cdot
+\partial_\beta\mathbf X$, its area element is
+\begin{equation}
+dA=\sqrt{\det g}\,du^1du^2,
+\end{equation}
+and its oriented unit normal is $\mathbf N$. At every point,
+$\mathbf n$ is the unit lipid director: physically, the local mean
+direction of the lipid tails.
+
+% We work only to quadratic order in the tilt. At this order the tilt
+% vector may be treated as tangent to S, although n-N is not exactly
+% tangent for a finite angle between n and N.
+The tilt vector is
+\begin{equation}
+\mathbf t=\mathbf n-\mathbf N.
+\label{eq:tilt-definition}
+\end{equation}
+We assume a small tilt and retain terms through quadratic order in
+$\mathbf t$. Thus $\mathbf t$ is treated as an in-surface vector to this
+accuracy; no separate tangential projection is introduced.
+
+The director splay is its surface divergence,
+\begin{equation}
+J_{\mathbf n}=\operatorname{div}_S\mathbf n
+=\frac{1}{\sqrt{\det g}}\,
+\partial_\alpha\!\left(\sqrt{\det g}\,n^\alpha\right)
++n_N\operatorname{div}_S\mathbf N,
+\label{eq:director-splay}
+\end{equation}
+where $\mathbf n=n^\alpha\partial_\alpha\mathbf X+n_N\mathbf N$;
+$n^\alpha$ are its tangential components and $n_N=\mathbf n\cdot\mathbf N$
+is its normal component. Thus the splay includes the curvature of the
+surface even when the director is aligned with the normal. Equations
+\eqref{eq:tilt-definition}--\eqref{eq:director-splay} make the model
+independent of the particular choice of tangential coordinates.
+
+The monolayer mechanics model is governed by the director-splay plus tilt
+functional
+\begin{equation}
+F = \int_S dA\,
+\left[
+  \frac{\kappa}{2}\left(\nabla_s\!\cdot\!\mathbf n-J_0\right)^2
+  + \frac{k_t}{2}\left|\mathbf n-\mathbf N\right|^2
+\right],
+\label{eq:monolayer-functional}
+\end{equation}
+where $\mathbf N$ is the surface normal, $\mathbf n$ is the lipid director,
+$\kappa$ is the splay modulus, $k_t$ is the tilt modulus, and $J_0$ is the
+spontaneous curvature. Equivalently, the second term is
+$k_t|\mathbf t|^2/2$.
+
+For the local planar, small-slope description, $\mathbf n$ denotes the
+in-surface projection of the director. With stretching neglected
+($\Delta a=0$), volumetric incompressibility determines the local monolayer
+thickness:
+\begin{equation}
+h(\mathbf r)=h_0-\frac{h_0^2}{2}\,
+\boldsymbol{\nabla}\!\cdot\!\mathbf n(\mathbf r).
+\label{eq:incompressible-thickness}
+\end{equation}
+
+Consequently, the planar tilt vector can be expressed as
+\begin{equation}
+\mathbf t=\mathbf n-\boldsymbol{\nabla}h
+=\mathbf n+\frac{h_0^2}{2}\,
+\boldsymbol{\nabla}
+\left(\boldsymbol{\nabla}\!\cdot\!\mathbf n\right).
+\label{eq:tilt-eliminated-thickness}
+\end{equation}
+In general, $\boldsymbol{\nabla}(\boldsymbol{\nabla}\!\cdot\!\mathbf n)$
+is not equal to $\nabla^2\mathbf n$.
+
+\end{document}

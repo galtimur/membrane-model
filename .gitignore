@@ -1,0 +1,12 @@
+# Local TeX runtime and temporary renderings
+.miktex-config/
+.miktex-data/
+tmp/
+
+# Generated TeX auxiliary files (the PDF is kept as a readable artifact)
+*.aux
+*.log
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.out
