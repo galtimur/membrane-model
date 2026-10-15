@@ -8,11 +8,12 @@ import math
 from pathlib import Path
 import shutil
 import sys
+import time
 
 from .diagnostics import initial_diagnostics
 from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
 from .geometry import generate_pore
-from .optimizer import _success, solve
+from .optimizer import STAGES, _success, reset_run, solve
 from .validation import validate_config, validate_state
 from .viewer import serve
 
@@ -131,6 +132,9 @@ def main(argv: list[str] | None = None) -> int:
         p = sub.add_parser(name, help="run or continue five-stage 3D optimization")
         p.add_argument("path", type=Path)
         p.add_argument("--max-iterations-per-stage", type=int, default=100)
+        if name == "solve":
+            p.add_argument("--force", action="store_true",
+                           help="discard existing checkpoints and restart from the initial state")
         p.add_argument("--trace-iterations", action="store_true",
                        help="append per-iteration energy, step and KKT diagnostics to optimizer_trace.jsonl")
         p.add_argument("--active-method", choices=("legacy", "sqp", "adaptive"), default="legacy",
@@ -162,12 +166,54 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValidationError("--port must be between 0 and 65535")
             serve(args.path, args.port, not args.no_browser)
         elif args.command in ("solve", "resume"):
+            if args.command == "solve" and args.force:
+                reset_run(args.path)
+            started = time.monotonic()
+            names = [s[0] for s in STAGES]
+            live = sys.stderr.isatty()
+            last = {"stage": None, "len": 0}
+
+            def clock():
+                s = int(time.monotonic() - started)
+                return f"{s // 60:d}:{s % 60:02d}"
+
+            def end_line():
+                if live and last["len"]:
+                    sys.stderr.write("\r" + " " * last["len"] + "\r")
+                    last["len"] = 0
+
+            def iteration_progress(stage, iteration, variables, energy, gradient, diagnostic, problem):
+                if stage != last["stage"]:
+                    last["stage"] = stage
+                    last.pop("F", None)
+                    end_line()
+                    print(f"[{clock()}] stage {names.index(stage) + 1}/{len(names)}: {stage}",
+                          file=sys.stderr, flush=True)
+                total = args.max_iterations_per_stage
+                tol = problem.config["tolerances"]
+                dF = energy["total"] - last.get("F", energy["total"])
+                last["F"] = energy["total"]
+                text = (f"  [{'#' * (20 * iteration // total):<20}] {iteration}/{total} "
+                        f"F={energy['total']:.6g} kT dF={dF:+.2e} "
+                        f"force/tol={diagnostic['force_max'] / tol['force']:.3g} "
+                        f"torque/tol={diagnostic['director_torque_max'] / tol['director_torque']:.3g} "
+                        f"[{clock()}]")
+                if live:
+                    sys.stderr.write("\r" + text.ljust(last["len"]))
+                    sys.stderr.flush()
+                    last["len"] = len(text)
+                elif iteration % 10 == 0 or iteration == total:
+                    print(text, file=sys.stderr, flush=True)
+
             def stage_progress(stage, diagnostic, energy):
-                print(f"{stage}: F={energy['total']:.6g} kT, force={diagnostic['force_max']:.4g}, "
+                end_line()
+                print(f"[{clock()}] {stage} done: F={energy['total']:.6g} kT, "
+                      f"force={diagnostic['force_max']:.4g}, "
                       f"torque={diagnostic['director_torque_max']:.4g}, "
                       f"gap={diagnostic['closure_gap_max']}", flush=True)
             result = solve(args.path, args.max_iterations_per_stage,
                            args.command == "resume", stage_progress,
+                           iteration_observer=iteration_progress,
                            trace_iterations=args.trace_iterations,
                            active_method=args.active_method,
                            active_window=args.active_window,

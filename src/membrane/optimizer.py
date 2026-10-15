@@ -743,14 +743,31 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
     return trajectory
 
 
+def reset_run(directory: Path) -> None:
+    """Discard stage checkpoints and the optimizer trace, keeping the initial state."""
+    directory = Path(directory).resolve()
+    trajectory = read_json(directory / "trajectory.json")
+    validate_schema(trajectory, "trajectory")
+    initial = trajectory["states"][0]
+    for entry in trajectory["states"][1:]:
+        (directory / entry["state_file"]).unlink(missing_ok=True)
+    (directory / "optimizer_trace.jsonl").unlink(missing_ok=True)
+    trajectory["states"] = [initial]
+    trajectory["status"] = "initialized"
+    trajectory["stop_reason"] = None
+    trajectory.pop("kkt", None)
+    write_json(directory / "trajectory.json", trajectory)
+
+
 def solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = False,
           progress=None, trace_iterations: bool = False, active_method: str = "legacy",
           active_window: float = 1e-5, step_selection: str = "energy",
-          energy_window: float = 0.1):
+          energy_window: float = 0.1, iteration_observer=None):
     """Run optimization and mark a user interruption for a later resume."""
     try:
         return _solve(directory, max_iterations_per_stage, resume, progress,
-                      trace_iterations, active_method=active_method,
+                      trace_iterations, iteration_observer,
+                      active_method=active_method,
                       active_window=active_window,
                       step_selection=step_selection,
                       energy_window=energy_window)
