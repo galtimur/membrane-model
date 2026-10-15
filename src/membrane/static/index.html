@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Membrane viewer</title>
+  <link rel="stylesheet" href="/viewer.css">
+  <script src="/viewer.js" defer></script>
+</head>
+<body>
+  <header><div><strong>MEMBRANE</strong><span>Просмотр расчёта</span></div><span id="run-status">Загрузка…</span></header>
+  <main>
+    <aside>
+      <section>
+        <h2>Состояние</h2>
+        <select id="state-select" aria-label="Состояние"></select>
+        <div class="meta" id="state-meta"></div>
+        <div class="row"><button id="download-state" type="button">Скачать JSON</button><button id="download-image" type="button">Снимок PNG</button></div>
+      </section>
+      <section>
+        <h2>Поверхности и поле</h2>
+        <label class="row"><input id="show-neutral" type="checkbox" checked> Нейтральная поверхность</label>
+        <label class="row"><input id="show-terminal" type="checkbox" checked> Терминальная поверхность</label>
+        <label class="row"><input id="show-directors" type="checkbox" checked> Директоры</label>
+        <label class="row"><input id="show-fixings" type="checkbox" checked> Закрепления</label>
+        <label for="opacity">Прозрачность поверхностей <output id="opacity-value">74%</output></label>
+        <input id="opacity" type="range" min="10" max="100" value="74">
+        <label for="color-field">Окраска</label>
+        <select id="color-field">
+          <option value="h">Толщина h</option>
+          <option value="splay">Splay Jₙ</option>
+          <option value="tilt">Tilt |n − N|</option>
+          <option value="margin">Локальный запас</option>
+          <option value="thickness-margin">Запас толщины</option>
+        </select>
+        <div id="color-legend" class="legend"></div>
+      </section>
+      <section>
+        <h2>Граничные группы</h2>
+        <div id="groups"></div>
+      </section>
+      <section>
+        <h2>Диагностика</h2>
+        <div id="diagnostics" class="metrics"></div>
+        <div id="missing-fields" class="notice" hidden></div>
+      </section>
+    </aside>
+    <div class="workarea">
+      <div class="viewport"><canvas id="scene" aria-label="Трёхмерная мембрана"></canvas><div class="hint">Потяните для вращения · колесо для масштаба · двойной щелчок для сброса вида</div></div>
+      <div class="charts">
+        <div><h2>Энергия, kT</h2><canvas id="energy-chart"></canvas></div>
+        <div><div class="chart-heading"><h2>Диагностика по состояниям</h2><select id="chart-mode" aria-label="Тип графика"><option value="gradient">Градиент</option><option value="constraints">Нарушения ограничений</option></select></div><canvas id="diagnostic-chart"></canvas></div>
+      </div>
+    </div>
+  </main>
+  <div id="error" role="alert" hidden></div>
+</body>
+</html>

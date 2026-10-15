@@ -1,0 +1,20 @@
+name: membrane checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install package
+        run: python -m pip install .
+      - name: Unit and numerical checks
+        run: python -m unittest discover -s tests -v
+      - name: Reference input
+        run: membrane validate examples/reference_pore.json

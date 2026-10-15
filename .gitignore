@@ -10,3 +10,30 @@ tmp/
 *.fls
 *.fdb_latexmk
 *.out
+
+# Python build and run artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+examples/reference_pore_run/
+analysis/stage4_results/
+analysis/stage4_profile_cached/
+analysis/stage4_scaling_results/
+analysis/stage4_scaling_optimized/
+
+# Local IDE settings and build output
+.idea/
+/build/
+analysis/stage4_profile.txt
+analysis/solver_step*_4x8x16/
+analysis/stage4_profile_cached/
+analysis/stage4_results/
+analysis/stage4_scaling_optimized/
+analysis/stage4_scaling_results/
+analysis/stage4_report.json
+analysis/stage4_scaling.json
+analysis/stage4_scaling_before.json
+analysis/stage4_scaling_profile.txt
+analysis/stage4_study.py
