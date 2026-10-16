@@ -46,11 +46,11 @@ def setup_problem():
 class Stage4VerificationTests(unittest.TestCase):
     def test_reduced_gradients_across_continuation_stages(self):
         _, _, _, arrays, problem = setup_problem()
-        variables = problem.pack(arrays["X"], arrays["n"])
+        variables = problem.pack(arrays["X"], arrays["n"], arrays["alpha"])
         rng = np.random.default_rng(913)
         for stage in (STAGES[0], STAGES[2], STAGES[-1]):
             with self.subTest(stage=stage[0]):
-                energy, gradient, _, _, _ = problem.evaluate(variables, stage)
+                energy, gradient, _, _, _, _ = problem.evaluate(variables, stage)
                 self.assertTrue(np.isfinite(energy["total"]))
                 for _ in range(2):
                     direction = rng.normal(size=variables.shape)
@@ -163,9 +163,9 @@ class Stage4VerificationTests(unittest.TestCase):
         rng = np.random.default_rng(112)
         X = arrays["X"] + 0.001 * rng.normal(size=arrays["X"].shape)
         n = arrays["n"] + 0.001 * rng.normal(size=arrays["n"].shape)
-        direct = energy_and_gradient(config, mesh, X, n, arrays["X"],
+        direct = energy_and_gradient(config, mesh, X, n, arrays["alpha"], arrays["X"],
                                      problem.reference["A_flat"], mesh_weight=0.3)
-        cached = energy_and_gradient(config, mesh, X, n, arrays["X"],
+        cached = energy_and_gradient(config, mesh, X, n, arrays["alpha"], arrays["X"],
                                      problem.reference["A_flat"], mesh_weight=0.3,
                                      mesh_reference=problem.mesh_reference)
         self.assertAlmostEqual(direct[0]["total"], cached[0]["total"], places=12)

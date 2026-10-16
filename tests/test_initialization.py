@@ -57,6 +57,13 @@ class InitializationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "Stale computed field h"):
             validate_state(config, mesh, computed)
 
+    def test_area_strain_below_minus_one_rejected(self):
+        config = small_config()
+        mesh, state = generate_pore(config)
+        state["vertices"][3]["alpha"] = -1.0
+        with self.assertRaisesRegex(ValidationError, "alpha"):
+            validate_state(config, mesh, state)
+
     def test_invalid_units_rejected_before_geometry(self):
         config = small_config()
         config["units"]["length"] = "angstrom"

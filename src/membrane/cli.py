@@ -36,7 +36,7 @@ def prepare(config_path: Path):
     state["state_id"] = "initial"
     computed, arrays, q_ref = validate_state(config, mesh, state)
     reference = {
-        "format": "membrane.reference", "version": 1, "mesh_id": mesh["mesh_id"],
+        "format": "membrane.reference", "version": 2, "mesh_id": mesh["mesh_id"],
         "initial_state_id": "initial", "A_flat": A_flat,
         "q_ref": [{"triangle_id": name, "values": values.tolist()}
                   for name, values in zip(arrays["triangle_ids"], q_ref)],
@@ -66,7 +66,7 @@ def init(config_path: Path, force: bool = False) -> Path:
         snapshot["initialization"]["state_file"] = "states/initial.json"
     diagnostic = initial_diagnostics(config, state, arrays)
     trajectory = {
-        "format": "membrane.trajectory", "version": 1, "mesh_id": mesh["mesh_id"],
+        "format": "membrane.trajectory", "version": 2, "mesh_id": mesh["mesh_id"],
         "config_file": "config.json", "mesh_file": "mesh.json", "reference_file": "reference.json",
         "states": [{"state_id": "initial", "state_file": "states/initial.json", "stage": "initial",
                     "iteration": 0, "energy": None, "diagnostics": diagnostic}],
@@ -197,6 +197,7 @@ def main(argv: list[str] | None = None) -> int:
                         f"F={energy['total']:.6g} kT dF={dF:+.2e} "
                         f"force/tol={diagnostic['force_max'] / tol['force']:.3g} "
                         f"torque/tol={diagnostic['director_torque_max'] / tol['director_torque']:.3g} "
+                        f"alpha/tol={diagnostic['stretch_residual_max'] / tol['stretch_residual']:.3g} "
                         f"[{clock()}]")
                 if live:
                     sys.stderr.write("\r" + text.ljust(last["len"]))
@@ -210,6 +211,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"[{clock()}] {stage} done: F={energy['total']:.6g} kT, "
                       f"force={diagnostic['force_max']:.4g}, "
                       f"torque={diagnostic['director_torque_max']:.4g}, "
+                      f"alpha={diagnostic['stretch_residual_max']:.4g}, "
                       f"gap={diagnostic['closure_gap_max']}", flush=True)
             result = solve(args.path, args.max_iterations_per_stage,
                            args.command == "resume", stage_progress,

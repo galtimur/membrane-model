@@ -43,6 +43,7 @@ class ReducedProblem:
             [incident[vertex] for vertex in face])) for face in self.faces]
         self.X0 = np.asarray([v["X"] for v in initial["vertices"]], float)
         self.n0 = np.asarray([v["n"] for v in initial["vertices"]], float)
+        self.h0 = config["material"]["h0"]
         self.mesh_reference = mesh_regularization_reference(self.faces, self.X0)
         q_by_id = {item["triangle_id"]: item["values"] for item in reference["q_ref"]}
         self.q_ref = np.asarray([q_by_id[t["id"]] for t in mesh["triangles"]], float)
@@ -91,15 +92,19 @@ class ReducedProblem:
         self.free_n = ~self.fixed_n
         self.nx = int(np.sum(self.free_x))
         self.nc = len(self.cyl_ids)
+        # Area strains are packed as the thickness shift h0*alpha (nm), so
+        # their reduced gradient is a nodal force in kT/nm like dF/dX.
+        self.na = self.nx + self.nc + 3 * int(np.sum(self.free_n))
         self.closure = Closure(self.faces, self.X0, config["numerics"]["ell_excl"])
 
-    def pack(self, X, n):
+    def pack(self, X, n, alpha):
         angles = np.zeros(self.nc)
         if self.nc:
             displacement = X[self.cyl_ids] - self.cyl_center - self.cyl_axial[:, None] * self.cyl_axis
             angles = np.arctan2(np.sum(displacement * self.cyl_e2, axis=1),
                                 np.sum(displacement * self.cyl_e1, axis=1))
-        return np.concatenate((X[self.free_x], angles, n[self.free_n].ravel()))
+        return np.concatenate((X[self.free_x], angles, n[self.free_n].ravel(),
+                               self.h0 * np.asarray(alpha, float)))
 
     def unpack(self, variables):
         X = self.X0.copy()
@@ -111,27 +116,35 @@ class ReducedProblem:
             radial = c[:, None] * self.cyl_e1 + s[:, None] * self.cyl_e2
             tangent = self.cyl_radius[:, None] * (-s[:, None] * self.cyl_e1 + c[:, None] * self.cyl_e2)
             X[self.cyl_ids] = self.cyl_center + self.cyl_axial[:, None] * self.cyl_axis + self.cyl_radius[:, None] * radial
-        raw = variables[self.nx + self.nc:].reshape((-1, 3))
+        raw = variables[self.nx + self.nc:self.na].reshape((-1, 3))
         norms = np.linalg.norm(raw, axis=1)
         if np.any(norms < 1e-10):
             raise ValidationError("Trial director has near-zero length")
         n = self.fixed_n_values.copy()
         n[self.free_n] = raw / norms[:, None]
-        return X, n, tangent, norms
+        alpha = variables[self.na:] / self.h0
+        if np.any(alpha <= -1):
+            raise ValidationError("Trial area strain alpha must exceed -1")
+        return X, n, alpha, tangent, norms
 
-    def reduce_gradient(self, variables, gx, gn):
-        _, n, tangent, norms = self.unpack(variables)
+    def reduce_gradient(self, variables, gx, gn, galpha):
+        _, n, _, tangent, norms = self.unpack(variables)
         torque = gn - np.sum(gn * n, axis=1)[:, None] * n
         grad_n = torque[self.free_n] / norms[:, None]
         grad_c = np.sum(gx[self.cyl_ids] * tangent, axis=1)
-        return np.concatenate((gx[self.free_x], grad_c, grad_n.ravel()))
+        return np.concatenate((gx[self.free_x], grad_c, grad_n.ravel(), galpha / self.h0))
+
+    def stretch_residual(self, galpha, fields):
+        """Estimated nodal area-strain error |dF/dalpha_i| / (K_a M_i)."""
+        M = fields["W"] / 3
+        return float(np.max(np.abs(galpha) / (self.config["material"]["K_a"] * M)))
 
     def evaluate(self, variables, stage):
-        X, n, tangent, norms = self.unpack(variables)
+        X, n, alpha, tangent, norms = self.unpack(variables)
         name, closure_factor, delta_factor, mesh_weight = stage
         cfg = self.config
-        energy, gx, gn, fields = energy_and_gradient(
-            cfg, self.mesh, X, n, self.X0, self.reference["A_flat"],
+        energy, gx, gn, galpha, fields = energy_and_gradient(
+            cfg, self.mesh, X, n, alpha, self.X0, self.reference["A_flat"],
             self.closure, cfg["numerics"]["k_c"] * closure_factor,
             cfg["numerics"]["delta"] * delta_factor,
             mesh_weight * cfg["numerics"].get("mesh_regularization_scale", 1.0),
@@ -150,7 +163,7 @@ class ReducedProblem:
         torque = gn - np.sum(gn * n, axis=1)[:, None] * n
         grad_n = torque[self.free_n] / norms[:, None]
         grad_c = np.sum(gx[self.cyl_ids] * tangent, axis=1)
-        reduced = np.concatenate((gx[self.free_x], grad_c, grad_n.ravel()))
+        reduced = np.concatenate((gx[self.free_x], grad_c, grad_n.ravel(), galpha / self.h0))
         reduced_x = np.where(self.free_x, gx, 0)
         force = np.linalg.norm(reduced_x, axis=1)
         if self.nc:
@@ -158,6 +171,7 @@ class ReducedProblem:
         diagnostics = {
             "force_max": float(np.max(force)),
             "director_torque_max": float(np.max(np.linalg.norm(torque[self.free_n], axis=1), initial=0)),
+            "stretch_residual_max": self.stretch_residual(galpha, fields),
             "director_unit_max": float(np.max(np.abs(np.linalg.norm(n, axis=1) - 1))),
             "boundary_position_max": 0.0, "boundary_director_angle_max": 0.0,
             "boundary_radius_max": 0.0,
@@ -169,7 +183,7 @@ class ReducedProblem:
             "self_intersections": None,
             "intersection_depth_max": None,
         }
-        return energy, reduced, diagnostics, X, n
+        return energy, reduced, diagnostics, X, n, alpha
 
 
 def _lbfgs_apply(vector, history):
@@ -193,23 +207,22 @@ def _lbfgs_direction(gradient, history):
 
 
 def _terminal_ratio_state(problem, variables):
-    X, n, _, _ = problem.unpack(variables)
-    fields = _geometry(X, n, problem.faces, problem.config["material"]["h0"])
+    X, n, alpha, _, _ = problem.unpack(variables)
+    fields = _geometry(X, n, alpha, problem.faces, problem.config["material"]["h0"])
     a, b, c = wedge_polynomials(X, fields["Y"], problem.faces)
     ratio = (a + b + c) / problem.q_ref
-    return X, n, fields, ratio
+    return X, n, alpha, fields, ratio
 
 
-def _terminal_normals_for_indices(problem, variables, X, n, fields, ratio, indices):
+def _terminal_normals_for_indices(problem, variables, X, n, alpha, fields, ratio, indices):
     normals, margins = [], []
     kept = []
     epsilon = problem.config["numerics"]["epsilon_q"]
     for t, i in indices:
-        gx, gn = terminal_ratio_gradient(problem.config, problem.faces, X, n,
-                                          problem.q_ref[t, i], int(t), int(i),
-                                          geometry=fields,
-                                          incident_faces=problem.terminal_stencils[t])
-        reduced = problem.reduce_gradient(variables, gx, gn)
+        gx, gn, galpha = terminal_ratio_gradient(
+            problem.config, problem.faces, X, n, alpha, problem.q_ref[t, i], int(t), int(i),
+            geometry=fields, incident_faces=problem.terminal_stencils[t])
+        reduced = problem.reduce_gradient(variables, gx, gn, galpha)
         if np.dot(reduced, reduced) > 1e-20:
             normals.append(reduced)
             margins.append(float(ratio[t, i] - epsilon))
@@ -219,7 +232,7 @@ def _terminal_normals_for_indices(problem, variables, X, n, fields, ratio, indic
 
 def _active_normals(problem, variables, limit=None, margin_window=1e-5):
     """Linearizations of terminal-ratio constraints near their bound."""
-    X, n, fields, ratio = _terminal_ratio_state(problem, variables)
+    X, n, alpha, fields, ratio = _terminal_ratio_state(problem, variables)
     epsilon = problem.config["numerics"]["epsilon_q"]
     candidates = np.argwhere(ratio <= epsilon + margin_window)
     total = len(candidates)
@@ -228,7 +241,7 @@ def _active_normals(problem, variables, limit=None, margin_window=1e-5):
     if limit is not None and len(candidates) > limit:
         candidates = candidates[np.argsort(ratio[candidates[:, 0], candidates[:, 1]])[:limit]]
     normals, margins, _ = _terminal_normals_for_indices(
-        problem, variables, X, n, fields, ratio, candidates)
+        problem, variables, X, n, alpha, fields, ratio, candidates)
     return normals, margins, total
 
 
@@ -281,7 +294,7 @@ def _adaptive_active_directions(problem, variables, gradient, history,
                                 margin_window=1e-5, max_updates=6,
                                 max_constraints=128):
     """Grow the SQP working set with constraints violated by full trial steps."""
-    X, n, fields, ratio = _terminal_ratio_state(problem, variables)
+    X, n, alpha, fields, ratio = _terminal_ratio_state(problem, variables)
     epsilon = problem.config["numerics"]["epsilon_q"]
     margins = ratio - epsilon
     active = {tuple(map(int, index)) for index in
@@ -292,7 +305,7 @@ def _adaptive_active_directions(problem, variables, gradient, history,
     for _ in range(max_updates):
         ordered = sorted(active, key=lambda index: margins[index])[:max_constraints]
         normals, local_margins, kept = _terminal_normals_for_indices(
-            problem, variables, X, n, fields, ratio, ordered)
+            problem, variables, X, n, alpha, fields, ratio, ordered)
         if not normals:
             return []
         matrix, gram, rhs = _normal_matrix(normals, gradient)
@@ -306,7 +319,7 @@ def _adaptive_active_directions(problem, variables, gradient, history,
         predicted = {}
         for direction, _ in candidates:
             try:
-                _, _, _, trial_ratio = _terminal_ratio_state(
+                _, _, _, _, trial_ratio = _terminal_ratio_state(
                     problem, variables + direction)
             except ValidationError:
                 continue
@@ -385,7 +398,8 @@ def _kkt_diagnostics(problem, variables, gradient, diagnostic):
     normals, margins, count = _active_normals(problem, variables)
     if count > 512:
         return {"status": "not_evaluated", "force_max": None,
-                "director_torque_max": None, "active_terminal_constraints": count,
+                "director_torque_max": None, "stretch_residual_max": None,
+                "active_terminal_constraints": count,
                 "complementarity_max": None}
     if normals:
         matrix, gram, rhs = _normal_matrix(normals, gradient)
@@ -401,18 +415,20 @@ def _kkt_diagnostics(problem, variables, gradient, diagnostic):
     if problem.nc:
         force_norm[problem.cyl_ids] = (np.abs(residual[problem.nx:problem.nx + problem.nc])
                                        / problem.cyl_radius)
-    _, _, _, director_norms = problem.unpack(variables)
-    torque = residual[problem.nx + problem.nc:].reshape((-1, 3)) * director_norms[:, None]
+    X, n, alpha, _, director_norms = problem.unpack(variables)
+    torque = residual[problem.nx + problem.nc:problem.na].reshape((-1, 3)) * director_norms[:, None]
     force_max = float(np.max(force_norm, initial=0))
     torque_max = float(np.max(np.linalg.norm(torque, axis=1), initial=0))
+    fields = _geometry(X, n, alpha, problem.faces, problem.h0)
+    stretch_max = problem.stretch_residual(problem.h0 * residual[problem.na:], fields)
     t = problem.config["tolerances"]
-    adjusted = dict(diagnostic, force_max=force_max, director_torque_max=torque_max)
+    adjusted = dict(diagnostic, force_max=force_max, director_torque_max=torque_max,
+                    stretch_residual_max=stretch_max)
     primal = _success(problem.config, adjusted)
-    status = "converged" if (primal and force_max <= t["force"]
-                             and torque_max <= t["director_torque"]
-                             and complementarity <= 1e-6) else "failed"
+    status = "converged" if (primal and complementarity <= 1e-6) else "failed"
     return {"status": status, "force_max": force_max,
             "director_torque_max": torque_max,
+            "stretch_residual_max": stretch_max,
             "active_terminal_constraints": count,
             "complementarity_max": complementarity}
 
@@ -420,6 +436,7 @@ def _kkt_diagnostics(problem, variables, gradient, diagnostic):
 def _success(config, diagnostic):
     t = config["tolerances"]
     checks = (("force_max", "force"), ("director_torque_max", "director_torque"),
+              ("stretch_residual_max", "stretch_residual"),
               ("director_unit_max", "director_unit"), ("boundary_position_max", "boundary_position"),
               ("boundary_director_angle_max", "boundary_director_angle"),
               ("boundary_radius_max", "boundary_radius"), ("closure_gap_max", "closure_gap"))
@@ -434,6 +451,7 @@ def _unmet_tolerances(config, diagnostic):
     t = config["tolerances"]
     result = []
     for metric, tolerance in (("force_max", "force"), ("director_torque_max", "director_torque"),
+                              ("stretch_residual_max", "stretch_residual"),
                               ("closure_gap_max", "closure_gap")):
         value = diagnostic.get(metric)
         if value is not None and value > t[tolerance]:
@@ -456,16 +474,19 @@ def _append_trace(path, row):
 def _trace_metrics(problem, variables, gradient, energy, diagnostic):
     kkt = _kkt_diagnostics(problem, variables, gradient, diagnostic)
     return {"energy_total": energy["total"],
-            "energy_physical": (energy["membrane_excess"] + energy["tension"]
-                                + energy["boundary"] + energy["external"]),
+            "energy_physical": (energy["membrane_excess"] + energy["stretch"]
+                                + energy["tension"] + energy["boundary"]
+                                + energy["external"]),
             "force_max": diagnostic["force_max"],
             "director_torque_max": diagnostic["director_torque_max"],
+            "stretch_residual_max": diagnostic["stretch_residual_max"],
             "closure_gap_max": diagnostic["closure_gap_max"],
             "terminal_ratio_margin_min": diagnostic["terminal_ratio_margin_min"],
             "active_terminal_constraints": kkt["active_terminal_constraints"],
             "kkt_status": kkt["status"],
             "kkt_force_max": kkt["force_max"],
             "kkt_director_torque_max": kkt["director_torque_max"],
+            "kkt_stretch_residual_max": kkt["stretch_residual_max"],
             "kkt_complementarity_max": kkt["complementarity_max"]}
 
 
@@ -475,12 +496,15 @@ def _equilibrium_score(problem, candidate):
     kkt = _kkt_diagnostics(problem, trial, candidate[3], diagnostic)
     force = kkt["force_max"]
     torque = kkt["director_torque_max"]
-    if force is None or torque is None:
+    stretch = kkt["stretch_residual_max"]
+    if force is None or torque is None or stretch is None:
         force = diagnostic["force_max"]
         torque = diagnostic["director_torque_max"]
+        stretch = diagnostic["stretch_residual_max"]
     tolerances = problem.config["tolerances"]
     return max(force / tolerances["force"],
-               torque / tolerances["director_torque"])
+               torque / tolerances["director_torque"],
+               stretch / tolerances["stretch_residual"])
 
 
 def _choose_candidate(problem, candidates, step_selection, energy_window):
@@ -495,11 +519,12 @@ def _choose_candidate(problem, candidates, step_selection, energy_window):
 
 
 def _checkpoint(directory, trajectory, problem, variables, stage):
-    energy, _, diagnostic, X, n = problem.evaluate(variables, stage)
+    energy, _, diagnostic, X, n, alpha = problem.evaluate(variables, stage)
     state_id = f"step{len(trajectory['states']):06d}"
-    bare = {"format": "membrane.state", "version": 1, "mesh_id": problem.mesh["mesh_id"],
+    bare = {"format": "membrane.state", "version": 2, "mesh_id": problem.mesh["mesh_id"],
             "state_id": state_id,
-            "vertices": [{"id": name, "X": X[i].tolist(), "n": n[i].tolist()}
+            "vertices": [{"id": name, "X": X[i].tolist(), "n": n[i].tolist(),
+                          "alpha": float(alpha[i])}
                          for i, name in enumerate(problem.mesh["vertices"])]}
     state, arrays, _ = validate_state(problem.config, problem.mesh, bare,
                                  problem.reference,
@@ -582,7 +607,7 @@ def _run_at_params(problem, variables, energy, gradient, diagnostic, history, st
                 trial = variables + alpha * direction
                 evaluations += 1
                 try:
-                    trial_energy, trial_grad, trial_diag, _, _ = problem.evaluate(trial, stage)
+                    trial_energy, trial_grad, trial_diag, _, _, _ = problem.evaluate(trial, stage)
                     controlled_force = (stage[0] != "mesh_relax" or
                                         trial_diag["force_max"] <=
                                         max(MAX_FORCE_GROWTH_FACTOR * diagnostic["force_max"],
@@ -617,8 +642,8 @@ def _run_at_params(problem, variables, energy, gradient, diagnostic, history, st
             energy_best = best[0]
         _, trial, trial_energy, trial_grad, trial_diag, alpha, direction_type = best
         if trace_path is not None:
-            old_X, old_n, _, _ = problem.unpack(variables)
-            new_X, new_n, _, _ = problem.unpack(trial)
+            old_X, old_n, old_alpha, _, _ = problem.unpack(variables)
+            new_X, new_n, new_alpha, _, _ = problem.unpack(trial)
             angle_cosine = np.clip(np.sum(old_n * new_n, axis=1), -1, 1)
             step_details = {
                 "alpha": alpha, "direction_type": direction_type,
@@ -626,6 +651,7 @@ def _run_at_params(problem, variables, energy, gradient, diagnostic, history, st
                 "reduced_step_norm": float(np.linalg.norm(trial - variables)),
                 "max_position_step_nm": float(np.max(np.linalg.norm(new_X - old_X, axis=1))),
                 "max_director_step_rad": float(np.max(np.arccos(angle_cosine))),
+                "max_alpha_step": float(np.max(np.abs(new_alpha - old_alpha))),
                 "energy_change": trial_energy["total"] - energy["total"],
                 "candidate_count": len(accepted_trials),
                 "energy_tradeoff": best[0] - energy_best,
@@ -676,7 +702,7 @@ def _advance_stage(problem, variables, name, start_params, target_params,
     while pending:
         candidate = pending[-1]
         stage = (name,) + candidate
-        energy, gradient, diagnostic, _, _ = problem.evaluate(variables, stage)
+        energy, gradient, diagnostic, _, _, _ = problem.evaluate(variables, stage)
         variables, energy, gradient, diagnostic, accepted_count, reason = _run_at_params(
             problem, variables, energy, gradient, diagnostic, [], stage,
             max_iterations_per_stage, trace_path, active_method, active_window,
@@ -729,7 +755,8 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
     problem = ReducedProblem(config, mesh, reference, initial)
     X = np.asarray([v["X"] for v in latest["vertices"]], float)
     n = np.asarray([v["n"] for v in latest["vertices"]], float)
-    variables = problem.pack(X, n)
+    alpha = np.asarray([v["alpha"] for v in latest["vertices"]], float)
+    variables = problem.pack(X, n, alpha)
     if trajectory["status"] == "converged":
         return trajectory
     trace_path = directory / "optimizer_trace.jsonl" if trace_iterations else None
@@ -752,7 +779,7 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
     previous_params = STAGES[start - 1][1:] if start > 0 else STAGES[start][1:]
     for stage in STAGES[start:]:
         try:
-            energy, gradient, diagnostic, _, _ = problem.evaluate(variables, stage)
+            energy, gradient, diagnostic, _, _, _ = problem.evaluate(variables, stage)
         except ValidationError as exc:
             reason = f"inadmissible_checkpoint: {exc}"
             break
@@ -781,12 +808,13 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
             break
     trajectory["status"] = "converged" if reason == "all_tolerances_satisfied" else "failed"
     if trajectory["states"][-1]["stage"] == "mesh_relax":
-        _, gradient, _, _, _ = problem.evaluate(variables, STAGES[-1])
+        _, gradient, _, _, _, _ = problem.evaluate(variables, STAGES[-1])
         trajectory["kkt"] = _kkt_diagnostics(problem, variables, gradient,
                                               trajectory["states"][-1]["diagnostics"])
     else:
         trajectory["kkt"] = {"status": "not_evaluated", "force_max": None,
                              "director_torque_max": None,
+                             "stretch_residual_max": None,
                              "active_terminal_constraints": 0,
                              "complementarity_max": None}
     if trajectory["status"] == "failed":

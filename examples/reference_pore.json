@@ -1,6 +1,6 @@
 {
   "format": "membrane.config",
-  "version": 1,
+  "version": 2,
   "units": {
     "energy": "kT",
     "length": "nm",
@@ -9,6 +9,7 @@
   "material": {
     "B": 10.0,
     "k_t": 10.0,
+    "K_a": 30.0,
     "J0": -0.1,
     "h0": 1.5,
     "sigma_m": 0.1
@@ -19,7 +20,7 @@
     "far_field_half_spacing": 1.5
   },
   "geometry_init": {
-    "flat_relax_length": 15.0
+    "rim_radial_extent": 3.0
   },
   "mesh_resolution": {
     "flat_meridional_intervals": 20,
@@ -79,6 +80,7 @@
   "tolerances": {
     "force": 0.1,
     "director_torque": 0.1,
+    "stretch_residual": 0.0001,
     "director_unit": 1e-8,
     "boundary_position": 1e-8,
     "boundary_director_angle": 1e-8,

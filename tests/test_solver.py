@@ -16,9 +16,10 @@ import numpy as np
 class SolverTests(unittest.TestCase):
     def test_equilibrium_selection_respects_energy_window(self):
         problem = SimpleNamespace(config={"tolerances": {
-            "force": 0.1, "director_torque": 0.1}})
+            "force": 0.1, "director_torque": 0.1, "stretch_residual": 1e-4}})
         candidates = [(value, None, None, None,
-                       {"force_max": force, "director_torque_max": force},
+                       {"force_max": force, "director_torque_max": force,
+                        "stretch_residual_max": 0.0},
                        1.0, "test")
                       for value, force in ((10.0, 3.0), (10.05, 1.0),
                                            (10.11, 0.2))]
@@ -57,8 +58,8 @@ class SolverTests(unittest.TestCase):
                      "q_ref": [{"triangle_id": name, "values": row.tolist()}
                                for name, row in zip(arrays["triangle_ids"], q_ref)]}
         problem = ReducedProblem(config, mesh, reference, state)
-        variables = problem.pack(arrays["X"], arrays["n"])
-        _, gradient, diagnostic, _, _ = problem.evaluate(variables, STAGES[-1])
+        variables = problem.pack(arrays["X"], arrays["n"], arrays["alpha"])
+        _, gradient, diagnostic, _, _, _ = problem.evaluate(variables, STAGES[-1])
         normals, _, count = _active_normals(problem, variables)
         self.assertGreater(count, 256)
         self.assertEqual(len(normals), count)
@@ -80,8 +81,8 @@ class SolverTests(unittest.TestCase):
                                for name, row in zip(arrays["triangle_ids"], q_ref)]}
         reference["q_ref"].reverse()  # IDs, not list order, determine the reference pairing.
         problem = ReducedProblem(config, mesh, reference, state)
-        variables = problem.pack(arrays["X"], arrays["n"])
-        energy, gradient, _, _, _ = problem.evaluate(variables, STAGES[0])
+        variables = problem.pack(arrays["X"], arrays["n"], arrays["alpha"])
+        energy, gradient, _, _, _, _ = problem.evaluate(variables, STAGES[0])
         rng = np.random.default_rng(14)
         direction = rng.normal(size=variables.shape)
         direction /= np.linalg.norm(direction)
@@ -113,8 +114,11 @@ class SolverTests(unittest.TestCase):
             self.assertIn("closure_mid", [entry["stage"] for entry in result["states"]])
             local_energy = result["states"][1]["energy"]
             self.assertAlmostEqual(iterations[0]["energy_physical"],
-                                   local_energy["membrane_excess"] + local_energy["tension"]
-                                   + local_energy["boundary"] + local_energy["external"])
+                                   local_energy["membrane_excess"] + local_energy["stretch"]
+                                   + local_energy["tension"] + local_energy["boundary"]
+                                   + local_energy["external"])
+            self.assertIn("max_alpha_step", iterations[0])
+            self.assertIn("kkt_stretch_residual_max", iterations[0])
             self.assertIn("Valid run", validate_run(directory))
             resumed = solve(directory, max_iterations_per_stage=1, resume=True,
                             trace_iterations=True, active_method="sqp",

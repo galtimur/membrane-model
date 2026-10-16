@@ -1,23 +1,44 @@
 # Membrane-model conventions
 
-For the current monolayer mechanics model, use the director-splay plus tilt
-functional
+For the current monolayer mechanics model, use the director-splay, tilt and
+stretching functional
 
 \[
 F = \int_S dA\,\left[
   \frac{\kappa}{2}\left(\nabla_s\!\cdot\!\mathbf n-J_0\right)^2
   + \frac{k_t}{2}\left|\mathbf n-\mathbf N\right|^2
-\right].
+  + \frac{K_a}{2}\alpha^2
+\right],
+\qquad \alpha=\frac{a-a_0}{a_0}.
 \]
 
-Here, \(\mathbf N\) is the surface normal.  In the local planar/small-slope
-description, \(\mathbf n\) denotes the in-surface projection of the director.
+Here, \(\mathbf N\) is the surface normal, \(a\) is the area per lipid at
+the neutral surface and \(K_a\) is the stretching modulus of one monolayer.
+In the local planar/small-slope description, \(\mathbf n\) denotes the
+in-surface projection of the director.  No cross terms between \(\alpha\)
+and splay are included.
 
-Ignore stretching for now (set \(\Delta a=0\)).  In the planar,
-small-curvature approximation, linearized local incompressibility gives
+The mesh is not attached to lipids; \(\alpha\) is an independent nodal
+field.  The tension \(\sigma_m\) acts on the lipid number (a chemical
+potential per lipid), not on the area:
 
 \[
-h(\mathbf r)=h_0-\frac{h_0^2}{2}\,\boldsymbol{\nabla}\!\cdot\!\mathbf n(\mathbf r).
+F_\sigma=\sigma_m a_0\,(N-N_{\rm flat})
+=\sigma_m\left[\int_S\frac{dA}{1+\alpha}
+-\frac{A_{\rm flat}}{1+\alpha_\infty}\right].
+\]
+
+Keep the exact factor \(1/(1+\alpha)\); do not linearize it.  The uniform
+far-field strain \(\alpha_\infty\) solves
+\(K_a\alpha_\infty(1+\alpha_\infty)^2=\sigma_m\).  Admissible states require
+\(\alpha>-1\).
+
+In the planar, small-curvature approximation, linearized local volume
+incompressibility gives
+
+\[
+h(\mathbf r)=h_0-h_0\,\alpha(\mathbf r)
+-\frac{h_0^2}{2}\,\boldsymbol{\nabla}\!\cdot\!\mathbf n(\mathbf r).
 \]
 
 The numerical bilayer model retains this linear law for thickness, with
@@ -29,7 +50,7 @@ Consequently, in the planar/small-slope approximation,
 
 \[
 \mathbf t=\mathbf n-\boldsymbol{\nabla}h
-=\mathbf n+\frac{h_0^2}{2}\,
+=\mathbf n+h_0\boldsymbol{\nabla}\alpha+\frac{h_0^2}{2}\,
 \boldsymbol{\nabla}(\boldsymbol{\nabla}\!\cdot\!\mathbf n).
 \]
 

@@ -1,13 +1,14 @@
-"""P1 director-splay/tilt energy and analytic Cartesian derivatives."""
+"""P1 director-splay/tilt/stretch energy and analytic Cartesian derivatives."""
 
 from __future__ import annotations
 
 import numpy as np
 
 from .formats import ValidationError
+from .geometry import far_field_alpha, thickness
 
 
-def _geometry(X, n, faces, h0):
+def _geometry(X, n, alpha, faces, h0):
     x = X[faces]
     e1, e2 = x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]
     C = np.cross(e1, e2)
@@ -24,8 +25,10 @@ def _geometry(X, n, faces, h0):
         np.add.at(S, faces[:, k], A * J)
     if np.any(W <= 0):
         raise ValidationError("Isolated neutral vertex")
+    if np.any(alpha <= -1):
+        raise ValidationError("Area strain alpha must exceed -1")
     Jl = S / W
-    h = h0 - h0 * h0 * Jl / 2
+    h = thickness(h0, alpha, Jl)
     return dict(A=A, N=N, C=C, L=L, d=d, Bvec=Bvec, J=J,
                 W=W, Jl=Jl, h=h, Y=X + h[:, None] * n)
 
@@ -123,27 +126,37 @@ def _mesh_regularization(config, faces, X, X0, gx, weight, reference=None):
     return float(np.dot(factor, np.sum(tangent * tangent, axis=1)) / 2)
 
 
-def energy_and_gradient(config, mesh, X, n, X0, A_flat,
+def energy_and_gradient(config, mesh, X, n, alpha, X0, A_flat,
                         closure=None, k_c=0.0, delta=None, mesh_weight=0.0,
                         mesh_reference=None):
-    """Return (energy components, dF/dX, dF/dn, geometric fields)."""
+    """Return (energy components, dF/dX, dF/dn, dF/dalpha, geometric fields)."""
     ids = {name: i for i, name in enumerate(mesh["vertices"])}
     faces = np.asarray([[ids[v] for v in t["vertex_ids"]] for t in mesh["triangles"]], dtype=int)
     X, n, X0 = np.asarray(X, float), np.asarray(n, float), np.asarray(X0, float)
+    alpha = np.asarray(alpha, float)
     h0 = config["material"]["h0"]
-    z = _geometry(X, n, faces, h0)
+    z = _geometry(X, n, alpha, faces, h0)
     A, N, J, h, Y = (z[k] for k in ("A", "N", "J", "h", "Y"))
-    B, kt, J0, sigma = (config["material"][k] for k in ("B", "k_t", "J0", "sigma_m"))
+    B, kt, J0, sigma, K_a = (config["material"][k] for k in ("B", "k_t", "J0", "sigma_m", "K_a"))
+    # Lumped nodal measure M_i; sigma_m acts on the lipid number
+    # N = sum M_i/(a0(1+alpha_i)), K_a on the area per lipid. Both are
+    # measured relative to the uniform flat reference at alpha_inf.
+    alpha_inf = far_field_alpha(config["material"])
+    M = z["W"] / 3
+    lipid = 1 / (1 + alpha)
     nf = n[faces]
     nbar = nf.mean(axis=1)
     variance = np.sum((nf - nbar[:, None])**2, axis=(1, 2)) / 12
     tilt_density = kt / 2 * (np.sum((nbar - N)**2, axis=1) + variance)
     splay_density = B / 2 * ((J - J0)**2 - J0**2)
     components = {"membrane_excess": float(np.dot(A, splay_density + tilt_density)),
-                  "tension": float(sigma * (np.sum(A) - A_flat)),
+                  "stretch": float(K_a / 2 * (np.dot(M, alpha * alpha) - A_flat * alpha_inf**2)),
+                  "tension": float(sigma * (np.dot(M, lipid) - A_flat / (1 + alpha_inf))),
                   "closure": 0.0, "mesh": 0.0, "boundary": 0.0, "external": 0.0}
     gx, gn = np.zeros_like(X), np.zeros_like(n)
-    adj_A = splay_density + tilt_density + sigma
+    galpha = M * (K_a * alpha - sigma * lipid * lipid)
+    node_density = K_a / 2 * alpha * alpha + sigma * lipid
+    adj_A = splay_density + tilt_density + node_density[faces].sum(axis=1) / 3
     adj_J = A * B * (J - J0)
     adj_N = -kt * A[:, None] * (nbar - N)
     adj_nf = kt * A[:, None, None] * ((nbar - N)[:, None] / 3 + (nf - nbar[:, None]) / 12)
@@ -155,6 +168,7 @@ def energy_and_gradient(config, mesh, X, n, X0, A_flat,
         gx += adj_Y
         gn += h[:, None] * adj_Y
         adj_h = np.einsum("ij,ij->i", adj_Y, n)
+        galpha -= h0 * adj_h
         adj_Jl = -(h0 * h0 / 2) * adj_h
         adj_S = adj_Jl / z["W"]
         adj_W = -adj_Jl * z["Jl"] / z["W"]
@@ -200,14 +214,14 @@ def energy_and_gradient(config, mesh, X, n, X0, A_flat,
         for k in range(3):
             np.add.at(gx, tri[:, k], -initial_area[:, None] * traction / 3)
     components["total"] = float(sum(components.values()))
-    return components, gx, gn, z
+    return components, gx, gn, galpha, z
 
 
-def terminal_ratio_gradient(config, faces, X, n, q_ref, face_index, local_index,
+def terminal_ratio_gradient(config, faces, X, n, alpha, q_ref, face_index, local_index,
                             geometry=None, incident_faces=None):
     """Gradient of q_T,i(1)/q_ref for an active terminal constraint."""
     h0 = config["material"]["h0"]
-    z = _geometry(X, n, faces, h0) if geometry is None else geometry
+    z = _geometry(X, n, alpha, faces, h0) if geometry is None else geometry
     face = faces[face_index]
     Y = z["Y"]
     e1, e2 = Y[face[1]] - Y[face[0]], Y[face[2]] - Y[face[0]]
@@ -224,6 +238,7 @@ def terminal_ratio_gradient(config, faces, X, n, q_ref, face_index, local_index,
     gx += adj_Y
     gn = z["h"][:, None] * adj_Y
     adj_h = np.einsum("ij,ij->i", adj_Y, n)
+    galpha = -h0 * adj_h
     adj_Jl = -(h0 * h0 / 2) * adj_h
     adj_S = adj_Jl / z["W"]
     adj_W = -adj_Jl * z["Jl"] / z["W"]
@@ -249,4 +264,4 @@ def terminal_ratio_gradient(config, faces, X, n, q_ref, face_index, local_index,
     adj_x[:, 2] += adj_e2
     _scatter(gx, local_faces, adj_x)
     _scatter(gn, local_faces, adj_nf)
-    return gx / q_ref, gn / q_ref
+    return gx / q_ref, gn / q_ref, galpha / q_ref

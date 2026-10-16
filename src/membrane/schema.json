@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://membrane-model.local/schemas/v1.schema.json",
-  "title": "Membrane model file formats, version 1",
+  "$id": "https://membrane-model.local/schemas/v2.schema.json",
+  "title": "Membrane model file formats, version 2",
   "oneOf": [
     { "$ref": "#/$defs/config" },
     { "$ref": "#/$defs/mesh" },
@@ -29,10 +29,11 @@
     },
     "material": {
       "type": "object", "additionalProperties": false,
-      "required": ["B", "k_t", "J0", "h0", "sigma_m"],
+      "required": ["B", "k_t", "K_a", "J0", "h0", "sigma_m"],
       "properties": {
         "B": { "$ref": "#/$defs/positive" },
         "k_t": { "$ref": "#/$defs/positive" },
+        "K_a": { "$ref": "#/$defs/positive" },
         "J0": { "type": "number" },
         "h0": { "$ref": "#/$defs/positive" },
         "sigma_m": { "$ref": "#/$defs/nonnegative" }
@@ -49,9 +50,9 @@
     },
     "geometry_init": {
       "type": "object", "additionalProperties": false,
-      "required": ["flat_relax_length"],
+      "required": ["rim_radial_extent"],
       "properties": {
-        "flat_relax_length": { "$ref": "#/$defs/positive" }
+        "rim_radial_extent": { "$ref": "#/$defs/positive" }
       }
     },
     "mesh_resolution": {
@@ -98,10 +99,11 @@
     },
     "tolerances": {
       "type": "object", "additionalProperties": false,
-      "required": ["force", "director_torque", "director_unit", "boundary_position", "boundary_director_angle", "boundary_radius", "closure_gap", "thickness_margin", "wedge_min_ratio", "terminal_ratio_margin", "min_triangle_quality"],
+      "required": ["force", "director_torque", "stretch_residual", "director_unit", "boundary_position", "boundary_director_angle", "boundary_radius", "closure_gap", "thickness_margin", "wedge_min_ratio", "terminal_ratio_margin", "min_triangle_quality"],
       "properties": {
         "force": { "$ref": "#/$defs/positive" },
         "director_torque": { "$ref": "#/$defs/positive" },
+        "stretch_residual": { "$ref": "#/$defs/positive" },
         "director_unit": { "$ref": "#/$defs/nonnegative" },
         "boundary_position": { "$ref": "#/$defs/nonnegative" },
         "boundary_director_angle": { "$ref": "#/$defs/nonnegative" },
@@ -224,7 +226,7 @@
       "required": ["format", "version", "units", "material", "geometry", "initialization", "numerics", "boundary_conditions", "loads", "tolerances", "output_directory"],
       "properties": {
         "format": { "const": "membrane.config" },
-        "version": { "const": 1 },
+        "version": { "const": 2 },
         "units": { "$ref": "#/$defs/units" },
         "material": { "$ref": "#/$defs/material" },
         "geometry": { "$ref": "#/$defs/geometry" },
@@ -282,7 +284,7 @@
       "required": ["format", "version", "mesh_id", "vertices", "triangles", "groups"],
       "properties": {
         "format": { "const": "membrane.mesh" },
-        "version": { "const": 1 },
+        "version": { "const": 2 },
         "mesh_id": { "$ref": "#/$defs/id" },
         "vertices": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
         "triangles": {
@@ -304,11 +306,12 @@
     },
     "state_vertex": {
       "type": "object", "additionalProperties": false,
-      "required": ["id", "X", "n"],
+      "required": ["id", "X", "n", "alpha"],
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "X": { "$ref": "#/$defs/vec3" },
         "n": { "$ref": "#/$defs/vec3" },
+        "alpha": { "type": "number", "exclusiveMinimum": -1 },
         "J_n_lump": { "type": "number" },
         "h": { "type": "number" },
         "Y": { "$ref": "#/$defs/vec3" },
@@ -333,7 +336,7 @@
       "required": ["format", "version", "mesh_id", "state_id", "vertices"],
       "properties": {
         "format": { "const": "membrane.state" },
-        "version": { "const": 1 },
+        "version": { "const": 2 },
         "mesh_id": { "$ref": "#/$defs/id" },
         "state_id": { "$ref": "#/$defs/id" },
         "vertices": { "type": "array", "items": { "$ref": "#/$defs/state_vertex" } },
@@ -345,7 +348,7 @@
       "required": ["format", "version", "mesh_id", "initial_state_id", "A_flat", "q_ref"],
       "properties": {
         "format": { "const": "membrane.reference" },
-        "version": { "const": 1 },
+        "version": { "const": 2 },
         "mesh_id": { "$ref": "#/$defs/id" },
         "initial_state_id": { "$ref": "#/$defs/id" },
         "A_flat": { "$ref": "#/$defs/positive" },
@@ -368,9 +371,10 @@
     },
     "energy": {
       "type": "object", "additionalProperties": false,
-      "required": ["membrane_excess", "tension", "closure", "mesh", "boundary", "external", "total"],
+      "required": ["membrane_excess", "stretch", "tension", "closure", "mesh", "boundary", "external", "total"],
       "properties": {
         "membrane_excess": { "type": "number" },
+        "stretch": { "type": "number" },
         "tension": { "type": "number" },
         "closure": { "type": "number" },
         "mesh": { "type": "number" },
@@ -381,10 +385,11 @@
     },
     "diagnostics": {
       "type": "object", "additionalProperties": false,
-      "required": ["force_max", "director_torque_max", "director_unit_max", "boundary_position_max", "boundary_director_angle_max", "boundary_radius_max", "closure_gap_max", "thickness_margin_min", "wedge_min_ratio", "terminal_ratio_margin_min", "triangle_quality_min", "self_intersections"],
+      "required": ["force_max", "director_torque_max", "stretch_residual_max", "director_unit_max", "boundary_position_max", "boundary_director_angle_max", "boundary_radius_max", "closure_gap_max", "thickness_margin_min", "wedge_min_ratio", "terminal_ratio_margin_min", "triangle_quality_min", "self_intersections"],
       "properties": {
         "force_max": { "type": ["number", "null"] },
         "director_torque_max": { "type": ["number", "null"] },
+        "stretch_residual_max": { "type": ["number", "null"] },
         "director_unit_max": { "type": ["number", "null"] },
         "boundary_position_max": { "type": ["number", "null"] },
         "boundary_director_angle_max": { "type": ["number", "null"] },
@@ -425,7 +430,7 @@
       "required": ["format", "version", "mesh_id", "config_file", "mesh_file", "reference_file", "states", "status", "stop_reason"],
       "properties": {
         "format": { "const": "membrane.trajectory" },
-        "version": { "const": 1 },
+        "version": { "const": 2 },
         "mesh_id": { "$ref": "#/$defs/id" },
         "config_file": { "$ref": "#/$defs/path" },
         "mesh_file": { "$ref": "#/$defs/path" },
@@ -434,11 +439,12 @@
         "status": { "enum": ["initialized", "running", "converged", "failed", "interrupted"] },
         "kkt": {
           "type": "object", "additionalProperties": false,
-          "required": ["status", "force_max", "director_torque_max", "active_terminal_constraints", "complementarity_max"],
+          "required": ["status", "force_max", "director_torque_max", "stretch_residual_max", "active_terminal_constraints", "complementarity_max"],
           "properties": {
             "status": { "enum": ["converged", "failed", "not_evaluated"] },
             "force_max": { "type": ["number", "null"], "minimum": 0 },
             "director_torque_max": { "type": ["number", "null"], "minimum": 0 },
+            "stretch_residual_max": { "type": ["number", "null"], "minimum": 0 },
             "active_terminal_constraints": { "type": "integer", "minimum": 0 },
             "complementarity_max": { "type": ["number", "null"], "minimum": 0 }
           }
@@ -451,7 +457,7 @@
       "required": ["format", "version", "mesh_id", "extra_vertices", "triangles"],
       "properties": {
         "format": { "const": "membrane.pressure_closure" },
-        "version": { "const": 1 },
+        "version": { "const": 2 },
         "mesh_id": { "$ref": "#/$defs/id" },
         "extra_vertices": {
           "type": "array",

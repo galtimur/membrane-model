@@ -11,7 +11,7 @@
 \maketitle
 
 % Governing equations of the monolayer mechanics model.
-% Stretching is neglected: Delta a = 0.
+% Stretching enters through the area strain alpha = (a - a0)/a0.
 
 \section*{Geometric definitions and tangential coordinates}
 
@@ -53,27 +53,46 @@ surface even when the director is aligned with the normal. Equations
 \eqref{eq:tilt-definition}--\eqref{eq:director-splay} make the model
 independent of the particular choice of tangential coordinates.
 
-The monolayer mechanics model is governed by the director-splay plus tilt
-functional
+Let $a$ be the area per lipid on the neutral surface and $a_0$ its
+unstressed value. The area strain is
+\begin{equation}
+\alpha=\frac{a-a_0}{a_0},\qquad \alpha>-1.
+\label{eq:area-strain}
+\end{equation}
+
+The monolayer mechanics model is governed by the director-splay, tilt and
+stretching functional
 \begin{equation}
 F = \int_S dA\,
 \left[
   \frac{\kappa}{2}\left(\nabla_s\!\cdot\!\mathbf n-J_0\right)^2
   + \frac{k_t}{2}\left|\mathbf n-\mathbf N\right|^2
+  + \frac{K_a}{2}\alpha^2
 \right],
 \label{eq:monolayer-functional}
 \end{equation}
 where $\mathbf N$ is the surface normal, $\mathbf n$ is the lipid director,
-$\kappa$ is the splay modulus, $k_t$ is the tilt modulus, and $J_0$ is the
-spontaneous curvature. Equivalently, the second term is
-$k_t|\mathbf t|^2/2$.
+$\kappa$ is the splay modulus, $k_t$ is the tilt modulus, $K_a$ is the
+stretching modulus of one monolayer, and $J_0$ is the spontaneous
+curvature. Equivalently, the second term is $k_t|\mathbf t|^2/2$. No
+coupling between $\alpha$ and splay is included.
+
+The monolayer exchanges lipids with a reservoir. The tension $\sigma_m$
+acts on the lipid number $N=a_0^{-1}\int_S dA/(1+\alpha)$, not on the area:
+\begin{equation}
+F_\sigma=\sigma_m a_0 N=\sigma_m\int_S\frac{dA}{1+\alpha}.
+\label{eq:tension-on-lipids}
+\end{equation}
+A uniform flat monolayer has the area strain
+$K_a\alpha_\infty(1+\alpha_\infty)^2=\sigma_m$, i.e.
+$\alpha_\infty\approx\sigma_m/K_a$.
 
 For the local planar, small-slope description, $\mathbf n$ denotes the
-in-surface projection of the director. With stretching neglected
-($\Delta a=0$), volumetric incompressibility determines the local monolayer
+in-surface projection of the director. Volumetric incompressibility,
+linearized in $\alpha$ and in the splay, determines the local monolayer
 thickness:
 \begin{equation}
-h(\mathbf r)=h_0-\frac{h_0^2}{2}\,
+h(\mathbf r)=h_0-h_0\,\alpha(\mathbf r)-\frac{h_0^2}{2}\,
 \boldsymbol{\nabla}\!\cdot\!\mathbf n(\mathbf r).
 \label{eq:incompressible-thickness}
 \end{equation}
@@ -81,7 +100,7 @@ h(\mathbf r)=h_0-\frac{h_0^2}{2}\,
 Consequently, the planar tilt vector can be expressed as
 \begin{equation}
 \mathbf t=\mathbf n-\boldsymbol{\nabla}h
-=\mathbf n+\frac{h_0^2}{2}\,
+=\mathbf n+h_0\boldsymbol{\nabla}\alpha+\frac{h_0^2}{2}\,
 \boldsymbol{\nabla}
 \left(\boldsymbol{\nabla}\!\cdot\!\mathbf n\right).
 \label{eq:tilt-eliminated-thickness}

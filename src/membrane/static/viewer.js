@@ -14,7 +14,7 @@ async function getJSON(url) {
   return data;
 }
 function format(value, digits=4) { return value === null || value === undefined || !Number.isFinite(value) ? "—" : Number(value).toPrecision(digits); }
-function physicalEnergy(e) { return e.membrane_excess + e.tension + e.boundary + e.external; }
+function physicalEnergy(e) { return e.membrane_excess + e.stretch + e.tension + e.boundary + e.external; }
 function field(v, key) { return typeof v?.[key] === "number" && Number.isFinite(v[key]) ? v[key] : null; }
 function addMetric(parent, name, value) {
   const a = document.createElement("span"), b = document.createElement("span");
@@ -48,7 +48,7 @@ function buildGeometry() {
   model.center = min.map((v,k) => (v+max[k])/2);
   model.radius = Math.max(...max.map((v,k) => v-min[k]))/2 || 1;
   const missing = [];
-  for (const key of ["Y","h","J_n_lump","tilt_norm"]) {
+  for (const key of ["Y","h","alpha","J_n_lump","tilt_norm"]) {
     const count = model.vertices.filter(v => v[key] === undefined).length;
     if (count) missing.push(`${key}: нет у ${count} из ${model.vertices.length} узлов`);
   }
@@ -74,6 +74,7 @@ function scalar(face, kind) {
   };
   if (kind === "h") return average("h");
   if (kind === "tilt") return average("tilt_norm");
+  if (kind === "alpha") return average("alpha");
   if (kind === "thickness-margin") {
     const values = v.map(x => field(x,"h"));
     return values.some(x => x === null) ? null : Math.min(...values) - model.run.config.numerics.h_min;
@@ -87,7 +88,8 @@ function scalar(face, kind) {
 }
 function updateLegend(kind, config) {
   const descriptions = {
-    h:"h = h₀ − h₀² Jₙˡᵘᵐᵖ/2 · nm",
+    h:"h = h₀ − h₀α − h₀² Jₙˡᵘᵐᵖ/2 · nm",
+    alpha:"α = (a − a₀)/a₀, узловое среднее · 1",
     splay:"Jₙ на треугольнике · nm⁻¹",
     tilt:"|n − N|, узловое среднее · 1",
     margin:`min(wedge_min_ratio, terminal_ratio − εq), εq = ${format(config.numerics.epsilon_q)} · порог > 0`,
@@ -209,10 +211,12 @@ function showMetrics() {
   addMetric(root,"Качество: минимум",format(d.triangle_quality_min));
   addMetric(root,"Градиент X",format(d.force_max));
   addMetric(root,"Градиент n",format(d.director_torque_max));
+  addMetric(root,"Остаток α",format(d.stretch_residual_max));
   const kkt=model.run.trajectory.kkt;
   if(kkt && model.index===model.run.trajectory.states.length-1) {
     addMetric(root,"KKT: градиент X",format(kkt.force_max));
     addMetric(root,"KKT: градиент n",format(kkt.director_torque_max));
+    addMetric(root,"KKT: остаток α",format(kkt.stretch_residual_max));
     addMetric(root,"KKT: активные ограничения",String(kkt.active_terminal_constraints));
     addMetric(root,"KKT: комплементарность",format(kkt.complementarity_max));
   }

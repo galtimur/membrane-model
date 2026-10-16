@@ -9,73 +9,51 @@ import numpy as np
 from .formats import ValidationError
 
 
-def rim_minor_radius(config: dict) -> float:
-    """Half-torus rim radius tied to the bilayer contact scale 2*h0 - delta."""
-    return 2 * config["material"]["h0"] - config["numerics"]["delta"]
+def far_field_alpha(material: dict) -> float:
+    """Uniform area strain minimizing K_a/2*alpha^2 + sigma_m/(1+alpha)."""
+    K_a, sigma = material["K_a"], material["sigma_m"]
+    alpha = sigma / K_a
+    for _ in range(50):
+        residual = K_a * alpha * (1 + alpha)**2 - sigma
+        slope = K_a * (1 + alpha) * (1 + 3 * alpha)
+        step = residual / slope
+        alpha -= step
+        if abs(step) < 1e-15:
+            break
+    return alpha
+
+
+def thickness(h0: float, alpha, J_lump):
+    """Linearized volume incompressibility h = h0 - h0*alpha - h0^2/2*J_n."""
+    return h0 - h0 * alpha - h0 * h0 * J_lump / 2
 
 
 def generate_pore(config: dict) -> tuple[dict, dict]:
     g = config["geometry"]
-    lam = config["geometry_init"]["flat_relax_length"]
+    extent = config["geometry_init"]["rim_radial_extent"]
     resolution = config["mesh_resolution"]
     radius, outer, half = g["pore_radius"], g["outer_radius"], g["far_field_half_spacing"]
-    a = rim_minor_radius(config)
-    join = radius + a
+    join = radius + extent
     if outer <= join:
-        raise ValidationError("geometry.outer_radius must exceed pore_radius + 2*material.h0 - numerics.delta")
+        raise ValidationError("geometry.outer_radius must exceed pore_radius + rim_radial_extent")
     nf, nr, na = (resolution[k] for k in ("flat_meridional_intervals", "rim_meridional_intervals", "azimuthal_intervals"))
-
-    def relax(r: float, sign: float) -> tuple[float, float, np.ndarray]:
-        # Exponential relaxation from the rim height a (at r=join) to the
-        # far-field half-spacing half, deliberately not tangent to the rim
-        # circle: the resulting kink is an accepted feature of the initial
-        # guess that the optimizer subsequently relaxes.
-        decay = math.exp(-(r - join) / lam)
-        magnitude = half + (a - half) * decay
-        slope = sign * (-(a - half) / lam * decay)
-        normal = np.array([slope, -sign])
-        normal /= np.linalg.norm(normal)
-        return sign * magnitude, normal
-
-    def bisector(u: np.ndarray, v: np.ndarray) -> np.ndarray:
-        # Splits the kink evenly between the two mesh rings adjacent to the
-        # rim/flat junction instead of concentrating the whole angle change
-        # in a single ring step, which the wedge-positivity certificate
-        # otherwise rejects for short relaxation lengths.
-        s = u + v
-        return s / np.linalg.norm(s)
-
     profile = []
     for k in range(nf + 1):
-        r = outer + (join - outer) * k / nf
-        if k == 0:
-            profile.append((r, half, 0.0, -1.0))
-        elif k == nf:
-            z, normal = relax(r, 1.0)
-            normal = bisector(normal, np.array([0.0, -1.0]))
-            profile.append((r, z, float(normal[0]), float(normal[1])))
-        else:
-            z, normal = relax(r, 1.0)
-            profile.append((r, z, float(normal[0]), float(normal[1])))
+        profile.append((outer + (join - outer) * k / nf, half, 0.0, -1.0))
     for k in range(1, nr + 1):
         phi = math.pi * k / nr
-        r = radius + a * (1 - math.sin(phi))
-        z = a * math.cos(phi)
-        if k == nr:
-            _, flat_normal = relax(join, -1.0)
-            normal = bisector(np.array([math.sin(phi), -math.cos(phi)]), flat_normal)
-            profile.append((r, z, float(normal[0]), float(normal[1])))
-        else:
-            profile.append((r, z, math.sin(phi), -math.cos(phi)))
+        r = radius + extent * (1 - math.sin(phi))
+        z = half * math.cos(phi)
+        # Smooth tilted director seed. The surface normal of a narrow ellipse
+        # can make its terminal wedge fold even when the neutral mesh is valid.
+        normal_r, normal_z = 1.3 * math.sin(phi), -math.cos(phi)
+        norm = math.hypot(normal_r, normal_z)
+        profile.append((r, z, normal_r / norm, normal_z / norm))
     for k in range(1, nf + 1):
-        r = join + (outer - join) * k / nf
-        if k == nf:
-            profile.append((r, -half, 0.0, 1.0))
-        else:
-            z, normal = relax(r, -1.0)
-            profile.append((r, z, float(normal[0]), float(normal[1])))
+        profile.append((join + (outer - join) * k / nf, -half, 0.0, 1.0))
 
     count_r = len(profile)
+    alpha = far_field_alpha(config["material"])
     vertices, state_vertices, triangles = [], [], []
     for i, (r, z, nr_, nz_) in enumerate(profile):
         for j in range(na):
@@ -83,7 +61,8 @@ def generate_pore(config: dict) -> tuple[dict, dict]:
             c, s = math.cos(theta), math.sin(theta)
             vertex_id = f"v{i:04d}_{j:04d}"
             vertices.append(vertex_id)
-            state_vertices.append({"id": vertex_id, "X": [r * c, r * s, z], "n": [nr_ * c, nr_ * s, nz_]})
+            state_vertices.append({"id": vertex_id, "X": [r * c, r * s, z], "n": [nr_ * c, nr_ * s, nz_],
+                                   "alpha": alpha})
     for i in range(count_r - 1):
         for j in range(na):
             a, b = vertices[i * na + j], vertices[(i + 1) * na + j]
@@ -96,11 +75,11 @@ def generate_pore(config: dict) -> tuple[dict, dict]:
         return {"id": name, "kind": kind, "vertex_ids": ring,
                 "edge_vertex_ids": [[ring[j], ring[(j + 1) % na]] for j in range(na)]}
 
-    mesh = {"format": "membrane.mesh", "version": 1, "mesh_id": "pore", "vertices": vertices,
+    mesh = {"format": "membrane.mesh", "version": 2, "mesh_id": "pore", "vertices": vertices,
             "triangles": triangles, "groups": [loop(0, "outer_top", "boundary"),
                                             loop(nf + nr // 2, "throat", "interior_loop"),
                                             loop(count_r - 1, "outer_bottom", "boundary")]}
-    state = {"format": "membrane.state", "version": 1, "mesh_id": "pore", "state_id": "initial", "vertices": state_vertices}
+    state = {"format": "membrane.state", "version": 2, "mesh_id": "pore", "state_id": "initial", "vertices": state_vertices}
     return mesh, state
 
 
@@ -114,8 +93,12 @@ def compute_fields(mesh: dict, state: dict, h0: float) -> tuple[dict, dict]:
         raise ValidationError("state.vertices must contain each mesh vertex exactly once")
     X = np.array([by_id[name]["X"] for name in ids], dtype=float)
     n = np.array([by_id[name]["n"] for name in ids], dtype=float)
-    if not np.all(np.isfinite(X)) or not np.all(np.isfinite(n)):
-        raise ValidationError("Non-finite coordinates or directors")
+    alpha = np.array([by_id[name]["alpha"] for name in ids], dtype=float)
+    if not np.all(np.isfinite(X)) or not np.all(np.isfinite(n)) or not np.all(np.isfinite(alpha)):
+        raise ValidationError("Non-finite coordinates, directors or area strains")
+    if np.any(alpha <= -1):
+        i = int(np.argmin(alpha))
+        raise ValidationError(f"Area strain alpha at {ids[i]} is {alpha[i]:.6g}; must exceed -1")
     t_ids = [t["id"] for t in mesh["triangles"]]
     if len(set(t_ids)) != len(t_ids):
         raise ValidationError("mesh.triangles has duplicate IDs")
@@ -148,7 +131,7 @@ def compute_fields(mesh: dict, state: dict, h0: float) -> tuple[dict, dict]:
     if np.any(weights <= 0):
         raise ValidationError("Isolated mesh vertex")
     J_lump = jsum / weights
-    h = h0 - h0 * h0 * J_lump / 2
+    h = thickness(h0, alpha, J_lump)
     Y = X + h[:, None] * n
     normal_lengths = np.linalg.norm(normal_sum, axis=1)
     if np.any(normal_lengths <= 1e-12):
@@ -165,6 +148,6 @@ def compute_fields(mesh: dict, state: dict, h0: float) -> tuple[dict, dict]:
         triangle_fields.append({"id": name, "area": float(area[i]), "N": N[i].tolist(),
                                 "J_n": float(J[i]), "quality": float(quality[i])})
     result = {**state, "vertices": [by_id[name] for name in ids], "triangles": triangle_fields}
-    arrays = {"X": X, "n": n, "Y": Y, "h": h, "faces": faces, "area": area,
+    arrays = {"X": X, "n": n, "alpha": alpha, "Y": Y, "h": h, "faces": faces, "area": area,
               "N": N, "J": J, "quality": quality, "ids": ids, "triangle_ids": t_ids}
     return result, arrays

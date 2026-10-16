@@ -1,4 +1,4 @@
-"""Diagnostics stored with every state in the version 1 trajectory."""
+"""Diagnostics stored with every state in the version 2 trajectory."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ def initial_diagnostics(config: dict, state: dict, arrays: dict) -> dict:
     return {
         "force_max": None,
         "director_torque_max": None,
+        "stretch_residual_max": None,
         "director_unit_max": float(np.max(np.abs(np.linalg.norm(arrays["n"], axis=1) - 1))),
         "boundary_position_max": 0.0,
         "boundary_director_angle_max": 0.0,
