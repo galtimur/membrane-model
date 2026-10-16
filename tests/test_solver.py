@@ -8,7 +8,7 @@ from unittest.mock import patch
 from membrane.cli import init, validate_run
 from membrane.optimizer import (ReducedProblem, STAGES, solve, _active_normals,
                                 _cone_directions, _normal_matrix, _kkt_diagnostics,
-                                _choose_candidate)
+                                _choose_candidate, _run_at_params)
 from membrane.geometry import generate_pore, compute_fields
 import numpy as np
 
@@ -20,7 +20,7 @@ class SolverTests(unittest.TestCase):
         candidates = [(value, None, None, None,
                        {"force_max": force, "director_torque_max": force,
                         "stretch_residual_max": 0.0},
-                       1.0, "test")
+                       1.0, "test", None)
                       for value, force in ((10.0, 3.0), (10.05, 1.0),
                                            (10.11, 0.2))]
         def diagnostic(_, __, ___, row):
@@ -65,6 +65,33 @@ class SolverTests(unittest.TestCase):
         self.assertEqual(len(normals), count)
         self.assertNotEqual(_kkt_diagnostics(problem, variables, gradient, diagnostic)["status"],
                             "not_evaluated")
+
+    def test_alpha_closure_moves_only_area_strain(self):
+        config = json.loads((Path(__file__).resolve().parents[1] / "examples" / "reference_pore.json").read_text(encoding="utf-8"))
+        config["mesh_resolution"] = {"flat_meridional_intervals": 2,
+                                     "rim_meridional_intervals": 4,
+                                     "azimuthal_intervals": 8}
+        mesh, state = generate_pore(config)
+        state, arrays = compute_fields(mesh, state, config["material"]["h0"])
+        from membrane.constraints import certificate
+        q_ref, _, _ = certificate(arrays["X"], arrays["Y"], arrays["faces"],
+                                  None, config["numerics"]["epsilon_q"], arrays["triangle_ids"])
+        reference = {"A_flat": 2 * np.pi * config["geometry"]["outer_radius"]**2,
+                     "q_ref": [{"triangle_id": name, "values": row.tolist()}
+                               for name, row in zip(arrays["triangle_ids"], q_ref)]}
+        problem = ReducedProblem(config, mesh, reference, state)
+        stage = next(s for s in STAGES if s[0] == "alpha_closure")
+        variables = problem.pack(arrays["X"], arrays["n"], arrays["alpha"])
+        energy, gradient, diagnostic, _, _, _ = problem.evaluate(variables, stage)
+        result, final, full_gradient, _, accepted, _ = _run_at_params(
+            problem, variables, energy, gradient, diagnostic, [], stage, 20,
+            None, "legacy", 1e-5, "energy", 0.1, None)
+        self.assertGreater(accepted, 0)
+        self.assertIsNone(problem.variable_mask)
+        np.testing.assert_array_equal(result[:problem.na], variables[:problem.na])
+        self.assertGreater(np.max(np.abs(result[problem.na:] - variables[problem.na:])), 0)
+        self.assertLess(final["closure"], energy["closure"])
+        self.assertEqual(len(full_gradient), len(variables))
 
     def test_reduced_gradient_with_cylindrical_throat(self):
         config = json.loads((Path(__file__).resolve().parents[1] / "examples" / "reference_pore.json").read_text(encoding="utf-8"))

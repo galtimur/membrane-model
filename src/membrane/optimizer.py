@@ -20,6 +20,7 @@ from .validation import validate_config, validate_state
 
 
 STAGES = (("local", 0.0, 2.0, 1.0),
+          ("alpha_closure", 0.2, 2.0, 1.0),
           ("closure_soft", 0.2, 2.0, 1.0),
           ("closure_mid", 0.5, 1.5, 0.75),
           ("closure_target", 1.0, 1.0, 0.5),
@@ -27,6 +28,8 @@ STAGES = (("local", 0.0, 2.0, 1.0),
 MAX_FORCE_GROWTH_FACTOR = 4.0
 MAX_FORCE_GROWTH_ABSOLUTE = 5.0  # kT/nm; numerical line-search safeguard
 MAX_STAGE_BISECTIONS = 5  # cap on continuation-parameter halvings within one named stage
+# Stages that freeze X and n and relax the tail closure through alpha alone.
+ALPHA_ONLY_STAGES = ("alpha_closure",)
 
 
 class ReducedProblem:
@@ -96,6 +99,15 @@ class ReducedProblem:
         # their reduced gradient is a nodal force in kT/nm like dF/dX.
         self.na = self.nx + self.nc + 3 * int(np.sum(self.free_n))
         self.closure = Closure(self.faces, self.X0, config["numerics"]["ell_excl"])
+        # Mask of variables moved by the current stage; None frees all of them.
+        self.variable_mask = None
+
+    def stage_mask(self, stage, size):
+        if stage[0] not in ALPHA_ONLY_STAGES:
+            return None
+        mask = np.zeros(size)
+        mask[self.na:] = 1
+        return mask
 
     def pack(self, X, n, alpha):
         angles = np.zeros(self.nc)
@@ -223,6 +235,8 @@ def _terminal_normals_for_indices(problem, variables, X, n, alpha, fields, ratio
             problem.config, problem.faces, X, n, alpha, problem.q_ref[t, i], int(t), int(i),
             geometry=fields, incident_faces=problem.terminal_stencils[t])
         reduced = problem.reduce_gradient(variables, gx, gn, galpha)
+        if problem.variable_mask is not None:
+            reduced = reduced * problem.variable_mask
         if np.dot(reduced, reduced) > 1e-20:
             normals.append(reduced)
             margins.append(float(ratio[t, i] - epsilon))
@@ -395,6 +409,16 @@ def _cone_directions(gradient, history, matrix, gram, rhs, lower_bounds=None,
 
 def _kkt_diagnostics(problem, variables, gradient, diagnostic):
     """Approximate nonnegative multipliers and projected force/torque norms."""
+    # Stationarity is always judged over all variables, even inside a
+    # stage that moves only some of them.
+    mask, problem.variable_mask = problem.variable_mask, None
+    try:
+        return _kkt_unmasked(problem, variables, gradient, diagnostic)
+    finally:
+        problem.variable_mask = mask
+
+
+def _kkt_unmasked(problem, variables, gradient, diagnostic):
     normals, margins, count = _active_normals(problem, variables)
     if count > 512:
         return {"status": "not_evaluated", "force_max": None,
@@ -492,8 +516,8 @@ def _trace_metrics(problem, variables, gradient, energy, diagnostic):
 
 def _equilibrium_score(problem, candidate):
     """Worst normalized KKT residual for an admissible trial state."""
-    _, trial, _, _, diagnostic, _, _ = candidate
-    kkt = _kkt_diagnostics(problem, trial, candidate[3], diagnostic)
+    _, trial, _, _, diagnostic, _, _, full_gradient = candidate
+    kkt = _kkt_diagnostics(problem, trial, full_gradient, diagnostic)
     force = kkt["force_max"]
     torque = kkt["director_torque_max"]
     stretch = kkt["stretch_residual_max"]
@@ -556,6 +580,22 @@ def _run_at_params(problem, variables, energy, gradient, diagnostic, history, st
     Returns the updated (variables, energy, gradient, diagnostic), the number of
     accepted iterations, and the stop reason.
     """
+    mask = problem.stage_mask(stage, len(variables))
+    problem.variable_mask = mask
+    try:
+        return _run_masked(problem, variables, energy, gradient, diagnostic, history, stage,
+                           max_iterations_per_stage, trace_path, active_method, active_window,
+                           step_selection, energy_window, iteration_observer, mask)
+    finally:
+        problem.variable_mask = None
+
+
+def _run_masked(problem, variables, energy, gradient, diagnostic, history, stage,
+                max_iterations_per_stage, trace_path, active_method, active_window,
+                step_selection, energy_window, iteration_observer, mask):
+    """L-BFGS/Armijo loop over the variables selected by `mask` (all if None)."""
+    restrict = (lambda g: g) if mask is None else (lambda g: g * mask)
+    full_gradient, gradient = gradient, restrict(gradient)
     accepted_count = 0
     reason = "iteration_limit"
     for iteration in range(max_iterations_per_stage):
@@ -607,7 +647,8 @@ def _run_at_params(problem, variables, energy, gradient, diagnostic, history, st
                 trial = variables + alpha * direction
                 evaluations += 1
                 try:
-                    trial_energy, trial_grad, trial_diag, _, _, _ = problem.evaluate(trial, stage)
+                    trial_energy, trial_full_grad, trial_diag, _, _, _ = problem.evaluate(trial, stage)
+                    trial_grad = restrict(trial_full_grad)
                     controlled_force = (stage[0] != "mesh_relax" or
                                         trial_diag["force_max"] <=
                                         max(MAX_FORCE_GROWTH_FACTOR * diagnostic["force_max"],
@@ -615,7 +656,8 @@ def _run_at_params(problem, variables, energy, gradient, diagnostic, history, st
                     if (controlled_force and
                             trial_energy["total"] <= energy["total"] + 1e-4 * alpha * slope):
                         candidate = (trial_energy["total"], trial, trial_energy,
-                                     trial_grad, trial_diag, alpha, direction_type)
+                                     trial_grad, trial_diag, alpha, direction_type,
+                                     trial_full_grad)
                         accepted_trials.append(candidate)
                         if best is None or candidate[0] < best[0]:
                             best = candidate
@@ -640,7 +682,7 @@ def _run_at_params(problem, variables, energy, gradient, diagnostic, history, st
                 problem, accepted_trials, step_selection, energy_window)
         else:
             energy_best = best[0]
-        _, trial, trial_energy, trial_grad, trial_diag, alpha, direction_type = best
+        _, trial, trial_energy, trial_grad, trial_diag, alpha, direction_type, trial_full_grad = best
         if trace_path is not None:
             old_X, old_n, old_alpha, _, _ = problem.unpack(variables)
             new_X, new_n, new_alpha, _, _ = problem.unpack(trial)
@@ -668,17 +710,18 @@ def _run_at_params(problem, variables, energy, gradient, diagnostic, history, st
             if len(history) > 10:
                 history.pop(0)
         variables, energy, gradient, diagnostic = trial, trial_energy, trial_grad, trial_diag
+        full_gradient = trial_full_grad
         accepted_count += 1
         if iteration_observer is not None:
             iteration_observer(stage[0], iteration + 1, variables, energy,
-                               gradient, diagnostic, problem)
+                               full_gradient, diagnostic, problem)
         if trace_path is not None:
             _append_trace(trace_path, {"event": "iteration", "stage": stage[0],
                                        "stage_iteration": iteration + 1,
                                        **step_details,
-                                       **_trace_metrics(problem, variables, gradient,
+                                       **_trace_metrics(problem, variables, full_gradient,
                                                         energy, diagnostic)})
-    return variables, energy, gradient, diagnostic, accepted_count, reason
+    return variables, energy, full_gradient, diagnostic, accepted_count, reason
 
 
 def _advance_stage(problem, variables, name, start_params, target_params,
@@ -724,7 +767,7 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
            progress=None, trace_iterations: bool = False, iteration_observer=None,
            active_method: str = "legacy", active_window: float = 1e-5,
            step_selection: str = "energy", energy_window: float = 0.1):
-    """Run five continuation stages and atomically checkpoint each stage."""
+    """Run the continuation stages and atomically checkpoint each stage."""
     directory = Path(directory).resolve()
     if max_iterations_per_stage < 1:
         raise ValidationError("max_iterations_per_stage must be positive")

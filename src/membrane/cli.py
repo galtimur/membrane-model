@@ -129,7 +129,7 @@ def main(argv: list[str] | None = None) -> int:
     p_validate = sub.add_parser("validate", help="validate a config or run directory")
     p_validate.add_argument("path", type=Path)
     for name in ("solve", "resume"):
-        p = sub.add_parser(name, help="run or continue five-stage 3D optimization")
+        p = sub.add_parser(name, help="run or continue six-stage 3D optimization")
         p.add_argument("path", type=Path)
         p.add_argument("--max-iterations-per-stage", type=int, default=100)
         if name == "solve":

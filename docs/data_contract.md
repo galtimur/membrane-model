@@ -318,7 +318,9 @@
 с уже созданным каталогом `init`. Параметр
 `--max-iterations-per-stage` ограничивает число шагов L-BFGS на одной
 стадии (по умолчанию 100). Последовательность стадий: `local`
-(`k_c=0`, `δ=2δ_target`, `w_mesh=1`), `closure_soft`
+(`k_c=0`, `δ=2δ_target`, `w_mesh=1`), `alpha_closure` (`k_c=0.2k_c_target`,
+`δ=2δ_target`; координаты и директоры заморожены, оптимизируется только `α`),
+`closure_soft`
 (`k_c=0.2k_c_target`, `δ=2δ_target`, `w_mesh=1`), `closure_mid`
 (`k_c=0.5k_c_target`, `δ=1.5δ_target`, `w_mesh=0.75`), `closure_target`
 (`k_c=k_c_target`, `δ=δ_target`, `w_mesh=0.5`) и `mesh_relax`
