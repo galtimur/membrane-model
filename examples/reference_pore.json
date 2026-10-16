@@ -19,7 +19,7 @@
     "far_field_half_spacing": 1.5
   },
   "geometry_init": {
-    "rim_radial_extent": 3.0
+    "flat_relax_length": 15.0
   },
   "mesh_resolution": {
     "flat_meridional_intervals": 20,

@@ -26,6 +26,7 @@ STAGES = (("local", 0.0, 2.0, 1.0),
           ("mesh_relax", 1.0, 1.0, 0.1))
 MAX_FORCE_GROWTH_FACTOR = 4.0
 MAX_FORCE_GROWTH_ABSOLUTE = 5.0  # kT/nm; numerical line-search safeguard
+MAX_STAGE_BISECTIONS = 5  # cap on continuation-parameter halvings within one named stage
 
 
 class ReducedProblem:
@@ -522,6 +523,177 @@ def _checkpoint(directory, trajectory, problem, variables, stage):
     return diagnostic
 
 
+def _run_at_params(problem, variables, energy, gradient, diagnostic, history, stage,
+                    max_iterations_per_stage, trace_path, active_method, active_window,
+                    step_selection, energy_window, iteration_observer):
+    """Run the L-BFGS/Armijo loop at one fixed continuation-parameter point (`stage`).
+
+    Returns the updated (variables, energy, gradient, diagnostic), the number of
+    accepted iterations, and the stop reason.
+    """
+    accepted_count = 0
+    reason = "iteration_limit"
+    for iteration in range(max_iterations_per_stage):
+        if stage[0] == "mesh_relax" and _success(problem.config, diagnostic):
+            reason = "all_tolerances_satisfied"
+            break
+        base_direction = _lbfgs_direction(gradient, history)
+        base_type = "lbfgs"
+        base_slope = float(np.dot(gradient, base_direction))
+        if not np.isfinite(base_slope) or base_slope >= -1e-16:
+            base_direction, base_slope = -gradient, -float(np.dot(gradient, gradient))
+            base_type = "steepest"
+            history.clear()
+        if base_slope >= -1e-16:
+            reason = "zero_search_direction_before_convergence"
+            break
+        near_active = diagnostic["terminal_ratio_margin_min"] <= 1e-5
+        def candidate_directions():
+            if active_method == "sqp":
+                if near_active:
+                    yield from _active_directions(problem, variables, gradient,
+                                                  history, active_window)
+                yield base_direction, base_type
+            elif active_method == "adaptive":
+                if near_active:
+                    yield from _adaptive_active_directions(
+                        problem, variables, gradient, history, active_window)
+                yield base_direction, base_type
+            else:
+                if near_active:
+                    projected = _legacy_active_direction(problem, variables, gradient)
+                    if projected is not None:
+                        yield projected, "active_projection"
+                yield base_direction, base_type
+                if not near_active:
+                    projected = _legacy_active_direction(problem, variables, gradient)
+                    if projected is not None:
+                        yield projected, "active_projection"
+        best = None
+        accepted_trials = []
+        rejection = "Armijo decrease not attained"
+        evaluations = 0
+        for direction, direction_type in candidate_directions():
+            slope = float(np.dot(gradient, direction))
+            if slope >= -1e-16:
+                continue
+            alpha = 1.0
+            for _ in range(32):
+                trial = variables + alpha * direction
+                evaluations += 1
+                try:
+                    trial_energy, trial_grad, trial_diag, _, _ = problem.evaluate(trial, stage)
+                    controlled_force = (stage[0] != "mesh_relax" or
+                                        trial_diag["force_max"] <=
+                                        max(MAX_FORCE_GROWTH_FACTOR * diagnostic["force_max"],
+                                            diagnostic["force_max"] + MAX_FORCE_GROWTH_ABSOLUTE))
+                    if (controlled_force and
+                            trial_energy["total"] <= energy["total"] + 1e-4 * alpha * slope):
+                        candidate = (trial_energy["total"], trial, trial_energy,
+                                     trial_grad, trial_diag, alpha, direction_type)
+                        accepted_trials.append(candidate)
+                        if best is None or candidate[0] < best[0]:
+                            best = candidate
+                        break
+                    if not controlled_force:
+                        rejection = "force growth above numerical safeguard"
+                except ValidationError as exc:
+                    rejection = str(exc)
+                alpha *= 0.5
+            if (best is not None and active_method == "legacy" and
+                    (step_selection == "energy" or stage[0] != "mesh_relax")):
+                break
+        if best is None:
+            reason = f"line_search_failed at {stage[0]} iteration {iteration + 1}: {rejection}"
+            if trace_path is not None:
+                _append_trace(trace_path, {"event": "line_search_failed", "stage": stage[0],
+                                           "stage_iteration": iteration + 1,
+                                           "evaluations": evaluations, "reason": rejection})
+            break
+        if stage[0] == "mesh_relax":
+            best, energy_best = _choose_candidate(
+                problem, accepted_trials, step_selection, energy_window)
+        else:
+            energy_best = best[0]
+        _, trial, trial_energy, trial_grad, trial_diag, alpha, direction_type = best
+        if trace_path is not None:
+            old_X, old_n, _, _ = problem.unpack(variables)
+            new_X, new_n, _, _ = problem.unpack(trial)
+            angle_cosine = np.clip(np.sum(old_n * new_n, axis=1), -1, 1)
+            step_details = {
+                "alpha": alpha, "direction_type": direction_type,
+                "line_search_evaluations": evaluations,
+                "reduced_step_norm": float(np.linalg.norm(trial - variables)),
+                "max_position_step_nm": float(np.max(np.linalg.norm(new_X - old_X, axis=1))),
+                "max_director_step_rad": float(np.max(np.arccos(angle_cosine))),
+                "energy_change": trial_energy["total"] - energy["total"],
+                "candidate_count": len(accepted_trials),
+                "energy_tradeoff": best[0] - energy_best,
+                "step_selection": step_selection,
+            }
+        step = trial - variables
+        y = trial_grad - gradient
+        ys = float(np.dot(y, step))
+        if direction_type in ("active_steepest", "active_projection",
+                              "adaptive_active_steepest"):
+            history.clear()
+        if ys > 1e-12 * np.linalg.norm(y) * np.linalg.norm(step):
+            history.append((step, y, 1 / ys))
+            if len(history) > 10:
+                history.pop(0)
+        variables, energy, gradient, diagnostic = trial, trial_energy, trial_grad, trial_diag
+        accepted_count += 1
+        if iteration_observer is not None:
+            iteration_observer(stage[0], iteration + 1, variables, energy,
+                               gradient, diagnostic, problem)
+        if trace_path is not None:
+            _append_trace(trace_path, {"event": "iteration", "stage": stage[0],
+                                       "stage_iteration": iteration + 1,
+                                       **step_details,
+                                       **_trace_metrics(problem, variables, gradient,
+                                                        energy, diagnostic)})
+    return variables, energy, gradient, diagnostic, accepted_count, reason
+
+
+def _advance_stage(problem, variables, name, start_params, target_params,
+                    max_iterations_per_stage, trace_path, active_method, active_window,
+                    step_selection, energy_window, iteration_observer,
+                    max_bisections=MAX_STAGE_BISECTIONS):
+    """Advance to a named stage's target continuation parameters.
+
+    Jumps straight to `target_params` first, matching the direct behavior used
+    when there is no feasibility wall. If that jump accepts zero iterations
+    (the state is pinned against an admissibility boundary), bisect: retry at
+    the midpoint between the last-reached parameters and the target, and keep
+    halving the remaining gap on stalls, up to `max_bisections` times, so a
+    genuinely infeasible target still terminates with the usual
+    line_search_failed outcome instead of looping forever.
+    """
+    pending = [target_params]
+    current_params = start_params
+    energy = gradient = diagnostic = None
+    reason = "iteration_limit"
+    while pending:
+        candidate = pending[-1]
+        stage = (name,) + candidate
+        energy, gradient, diagnostic, _, _ = problem.evaluate(variables, stage)
+        variables, energy, gradient, diagnostic, accepted_count, reason = _run_at_params(
+            problem, variables, energy, gradient, diagnostic, [], stage,
+            max_iterations_per_stage, trace_path, active_method, active_window,
+            step_selection, energy_window, iteration_observer)
+        if accepted_count > 0:
+            current_params = candidate
+            pending.pop()
+            continue
+        if len(pending) > max_bisections:
+            break
+        midpoint = tuple((a + b) / 2 for a, b in zip(current_params, candidate))
+        if midpoint == current_params or midpoint == candidate:
+            break
+        pending.append(midpoint)
+    return variables, energy, gradient, diagnostic, reason
+
+
 def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = False,
            progress=None, trace_iterations: bool = False, iteration_observer=None,
            active_method: str = "legacy", active_window: float = 1e-5,
@@ -577,6 +749,7 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
         next(i for i, s in enumerate(STAGES) if s[0] == previous) + completed_stage,
         len(STAGES) - 1)
     reason = "iteration_limit"
+    previous_params = STAGES[start - 1][1:] if start > 0 else STAGES[start][1:]
     for stage in STAGES[start:]:
         try:
             energy, gradient, diagnostic, _, _ = problem.evaluate(variables, stage)
@@ -588,125 +761,11 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
                                        "stage_iteration": 0,
                                        **_trace_metrics(problem, variables, gradient,
                                                         energy, diagnostic)})
-        history = []
-        for iteration in range(max_iterations_per_stage):
-            if stage[0] == "mesh_relax" and _success(config, diagnostic):
-                reason = "all_tolerances_satisfied"
-                break
-            base_direction = _lbfgs_direction(gradient, history)
-            base_type = "lbfgs"
-            base_slope = float(np.dot(gradient, base_direction))
-            if not np.isfinite(base_slope) or base_slope >= -1e-16:
-                base_direction, base_slope = -gradient, -float(np.dot(gradient, gradient))
-                base_type = "steepest"
-                history.clear()
-            if base_slope >= -1e-16:
-                reason = "zero_search_direction_before_convergence"
-                break
-            near_active = diagnostic["terminal_ratio_margin_min"] <= 1e-5
-            def candidate_directions():
-                if active_method == "sqp":
-                    if near_active:
-                        yield from _active_directions(problem, variables, gradient,
-                                                      history, active_window)
-                    yield base_direction, base_type
-                elif active_method == "adaptive":
-                    if near_active:
-                        yield from _adaptive_active_directions(
-                            problem, variables, gradient, history, active_window)
-                    yield base_direction, base_type
-                else:
-                    if near_active:
-                        projected = _legacy_active_direction(problem, variables, gradient)
-                        if projected is not None:
-                            yield projected, "active_projection"
-                    yield base_direction, base_type
-                    if not near_active:
-                        projected = _legacy_active_direction(problem, variables, gradient)
-                        if projected is not None:
-                            yield projected, "active_projection"
-            best = None
-            accepted = []
-            rejection = "Armijo decrease not attained"
-            evaluations = 0
-            for direction, direction_type in candidate_directions():
-                slope = float(np.dot(gradient, direction))
-                if slope >= -1e-16:
-                    continue
-                alpha = 1.0
-                for _ in range(32):
-                    trial = variables + alpha * direction
-                    evaluations += 1
-                    try:
-                        trial_energy, trial_grad, trial_diag, _, _ = problem.evaluate(trial, stage)
-                        controlled_force = (stage[0] != "mesh_relax" or
-                                            trial_diag["force_max"] <=
-                                            max(MAX_FORCE_GROWTH_FACTOR * diagnostic["force_max"],
-                                                diagnostic["force_max"] + MAX_FORCE_GROWTH_ABSOLUTE))
-                        if (controlled_force and
-                                trial_energy["total"] <= energy["total"] + 1e-4 * alpha * slope):
-                            candidate = (trial_energy["total"], trial, trial_energy,
-                                         trial_grad, trial_diag, alpha, direction_type)
-                            accepted.append(candidate)
-                            if best is None or candidate[0] < best[0]:
-                                best = candidate
-                            break
-                        if not controlled_force:
-                            rejection = "force growth above numerical safeguard"
-                    except ValidationError as exc:
-                        rejection = str(exc)
-                    alpha *= 0.5
-                if (best is not None and active_method == "legacy" and
-                        (step_selection == "energy" or stage[0] != "mesh_relax")):
-                    break
-            if best is None:
-                reason = f"line_search_failed at {stage[0]} iteration {iteration + 1}: {rejection}"
-                if trace_path is not None:
-                    _append_trace(trace_path, {"event": "line_search_failed", "stage": stage[0],
-                                               "stage_iteration": iteration + 1,
-                                               "evaluations": evaluations, "reason": rejection})
-                break
-            if stage[0] == "mesh_relax":
-                best, energy_best = _choose_candidate(
-                    problem, accepted, step_selection, energy_window)
-            else:
-                energy_best = best[0]
-            _, trial, trial_energy, trial_grad, trial_diag, alpha, direction_type = best
-            if trace_path is not None:
-                old_X, old_n, _, _ = problem.unpack(variables)
-                new_X, new_n, _, _ = problem.unpack(trial)
-                angle_cosine = np.clip(np.sum(old_n * new_n, axis=1), -1, 1)
-                step_details = {
-                    "alpha": alpha, "direction_type": direction_type,
-                    "line_search_evaluations": evaluations,
-                    "reduced_step_norm": float(np.linalg.norm(trial - variables)),
-                    "max_position_step_nm": float(np.max(np.linalg.norm(new_X - old_X, axis=1))),
-                    "max_director_step_rad": float(np.max(np.arccos(angle_cosine))),
-                    "energy_change": trial_energy["total"] - energy["total"],
-                    "candidate_count": len(accepted),
-                    "energy_tradeoff": best[0] - energy_best,
-                    "step_selection": step_selection,
-                }
-            step = trial - variables
-            y = trial_grad - gradient
-            ys = float(np.dot(y, step))
-            if direction_type in ("active_steepest", "active_projection",
-                                  "adaptive_active_steepest"):
-                history.clear()
-            if ys > 1e-12 * np.linalg.norm(y) * np.linalg.norm(step):
-                history.append((step, y, 1 / ys))
-                if len(history) > 10:
-                    history.pop(0)
-            variables, energy, gradient, diagnostic = trial, trial_energy, trial_grad, trial_diag
-            if iteration_observer is not None:
-                iteration_observer(stage[0], iteration + 1, variables, energy,
-                                   gradient, diagnostic, problem)
-            if trace_path is not None:
-                _append_trace(trace_path, {"event": "iteration", "stage": stage[0],
-                                           "stage_iteration": iteration + 1,
-                                           **step_details,
-                                           **_trace_metrics(problem, variables, gradient,
-                                                            energy, diagnostic)})
+        variables, energy, gradient, diagnostic, reason = _advance_stage(
+            problem, variables, stage[0], previous_params, stage[1:],
+            max_iterations_per_stage, trace_path, active_method, active_window,
+            step_selection, energy_window, iteration_observer)
+        previous_params = stage[1:]
         try:
             diagnostic = _checkpoint(directory, trajectory, problem, variables, stage)
         except ValidationError as exc:

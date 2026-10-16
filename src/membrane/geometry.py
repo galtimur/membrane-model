@@ -9,29 +9,71 @@ import numpy as np
 from .formats import ValidationError
 
 
+def rim_minor_radius(config: dict) -> float:
+    """Half-torus rim radius tied to the bilayer contact scale 2*h0 - delta."""
+    return 2 * config["material"]["h0"] - config["numerics"]["delta"]
+
+
 def generate_pore(config: dict) -> tuple[dict, dict]:
     g = config["geometry"]
-    extent = config["geometry_init"]["rim_radial_extent"]
+    lam = config["geometry_init"]["flat_relax_length"]
     resolution = config["mesh_resolution"]
     radius, outer, half = g["pore_radius"], g["outer_radius"], g["far_field_half_spacing"]
-    join = radius + extent
+    a = rim_minor_radius(config)
+    join = radius + a
     if outer <= join:
-        raise ValidationError("geometry.outer_radius must exceed pore_radius + rim_radial_extent")
+        raise ValidationError("geometry.outer_radius must exceed pore_radius + 2*material.h0 - numerics.delta")
     nf, nr, na = (resolution[k] for k in ("flat_meridional_intervals", "rim_meridional_intervals", "azimuthal_intervals"))
+
+    def relax(r: float, sign: float) -> tuple[float, float, np.ndarray]:
+        # Exponential relaxation from the rim height a (at r=join) to the
+        # far-field half-spacing half, deliberately not tangent to the rim
+        # circle: the resulting kink is an accepted feature of the initial
+        # guess that the optimizer subsequently relaxes.
+        decay = math.exp(-(r - join) / lam)
+        magnitude = half + (a - half) * decay
+        slope = sign * (-(a - half) / lam * decay)
+        normal = np.array([slope, -sign])
+        normal /= np.linalg.norm(normal)
+        return sign * magnitude, normal
+
+    def bisector(u: np.ndarray, v: np.ndarray) -> np.ndarray:
+        # Splits the kink evenly between the two mesh rings adjacent to the
+        # rim/flat junction instead of concentrating the whole angle change
+        # in a single ring step, which the wedge-positivity certificate
+        # otherwise rejects for short relaxation lengths.
+        s = u + v
+        return s / np.linalg.norm(s)
+
     profile = []
     for k in range(nf + 1):
-        profile.append((outer + (join - outer) * k / nf, half, 0.0, -1.0))
+        r = outer + (join - outer) * k / nf
+        if k == 0:
+            profile.append((r, half, 0.0, -1.0))
+        elif k == nf:
+            z, normal = relax(r, 1.0)
+            normal = bisector(normal, np.array([0.0, -1.0]))
+            profile.append((r, z, float(normal[0]), float(normal[1])))
+        else:
+            z, normal = relax(r, 1.0)
+            profile.append((r, z, float(normal[0]), float(normal[1])))
     for k in range(1, nr + 1):
         phi = math.pi * k / nr
-        r = radius + extent * (1 - math.sin(phi))
-        z = half * math.cos(phi)
-        # Smooth tilted director seed. The surface normal of a narrow ellipse
-        # can make its terminal wedge fold even when the neutral mesh is valid.
-        normal_r, normal_z = 1.3 * math.sin(phi), -math.cos(phi)
-        norm = math.hypot(normal_r, normal_z)
-        profile.append((r, z, normal_r / norm, normal_z / norm))
+        r = radius + a * (1 - math.sin(phi))
+        z = a * math.cos(phi)
+        if k == nr:
+            _, flat_normal = relax(join, -1.0)
+            normal = bisector(np.array([math.sin(phi), -math.cos(phi)]), flat_normal)
+            profile.append((r, z, float(normal[0]), float(normal[1])))
+        else:
+            profile.append((r, z, math.sin(phi), -math.cos(phi)))
     for k in range(1, nf + 1):
-        profile.append((join + (outer - join) * k / nf, -half, 0.0, 1.0))
+        r = join + (outer - join) * k / nf
+        if k == nf:
+            profile.append((r, -half, 0.0, 1.0))
+        else:
+            z, normal = relax(r, -1.0)
+            profile.append((r, z, float(normal[0]), float(normal[1])))
 
     count_r = len(profile)
     vertices, state_vertices, triangles = [], [], []

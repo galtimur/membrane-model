@@ -9,7 +9,7 @@ import numpy as np
 
 from .constraints import certificate
 from .formats import ValidationError, relative_path, validate_schema
-from .geometry import compute_fields
+from .geometry import compute_fields, rim_minor_radius
 
 
 def validate_config(config: dict, base) -> None:
@@ -18,8 +18,8 @@ def validate_config(config: dict, base) -> None:
         raise ValidationError("numerics.h_min must be less than material.h0")
     if config["initialization"]["mode"] == "generate_pore":
         g = config["geometry"]
-        if g["outer_radius"] <= g["pore_radius"] + config["geometry_init"]["rim_radial_extent"]:
-            raise ValidationError("outer_radius must exceed pore_radius + rim_radial_extent")
+        if g["outer_radius"] <= g["pore_radius"] + rim_minor_radius(config):
+            raise ValidationError("outer_radius must exceed pore_radius + 2*material.h0 - numerics.delta")
     for key in ("output_directory",):
         relative_path(base, config[key])
     if config["initialization"]["mode"] == "import":

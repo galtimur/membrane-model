@@ -49,9 +49,9 @@
     },
     "geometry_init": {
       "type": "object", "additionalProperties": false,
-      "required": ["rim_radial_extent"],
+      "required": ["flat_relax_length"],
       "properties": {
-        "rim_radial_extent": { "$ref": "#/$defs/positive" }
+        "flat_relax_length": { "$ref": "#/$defs/positive" }
       }
     },
     "mesh_resolution": {
