@@ -6,6 +6,7 @@ import numpy as np
 
 from .formats import ValidationError
 from .geometry import far_field_alpha, thickness
+from .pressure import enclosed_volume_and_gradient
 
 
 def _geometry(X, n, alpha, faces, h0):
@@ -128,7 +129,8 @@ def _mesh_regularization(config, faces, X, X0, gx, weight, reference=None):
 
 def energy_and_gradient(config, mesh, X, n, alpha, X0, A_flat,
                         closure=None, k_c=0.0, delta=None, mesh_weight=0.0,
-                        mesh_reference=None):
+                        mesh_reference=None, pressure_value=0.0,
+                        extra_X=None, cap_faces=None):
     """Return (energy components, dF/dX, dF/dn, dF/dalpha, geometric fields)."""
     ids = {name: i for i, name in enumerate(mesh["vertices"])}
     faces = np.asarray([[ids[v] for v in t["vertex_ids"]] for t in mesh["triangles"]], dtype=int)
@@ -160,11 +162,22 @@ def energy_and_gradient(config, mesh, X, n, alpha, X0, A_flat,
     adj_J = A * B * (J - J0)
     adj_N = -kt * A[:, None] * (nbar - N)
     adj_nf = kt * A[:, None, None] * ((nbar - N)[:, None] / 3 + (nf - nbar[:, None]) / 12)
+    adj_Y = np.zeros_like(Y)
+    closure_active = False
     if closure is not None and k_c > 0:
-        eclose, adj_Y, extra_A, gaps = closure.evaluate(Y, A, delta)
-        components["closure"] = float(k_c * eclose)
+        eclose, adj_Y_attr, extra_A, gaps = closure.evaluate(Y, A, delta)
+        components["closure"] += float(k_c * eclose)
         adj_A += k_c * extra_A
-        adj_Y *= k_c
+        adj_Y += k_c * adj_Y_attr
+        z["gaps"] = gaps
+        closure_active = True
+    if pressure_value != 0.0:
+        V, gradV = enclosed_volume_and_gradient(Y, faces, extra_X, cap_faces)
+        components["closure"] += float(pressure_value * V)
+        adj_Y += pressure_value * gradV
+        z["volume"] = V
+        closure_active = True
+    if closure_active:
         gx += adj_Y
         gn += h[:, None] * adj_Y
         adj_h = np.einsum("ij,ij->i", adj_Y, n)
@@ -175,7 +188,6 @@ def energy_and_gradient(config, mesh, X, n, alpha, X0, A_flat,
         face_S = adj_S[faces].sum(axis=1)
         adj_J += A * face_S
         adj_A += J * face_S + adj_W[faces].sum(axis=1)
-        z["gaps"] = gaps
     L, C, Bvec, d = (z[k] for k in ("L", "C", "Bvec", "d"))
     adj_C = (adj_J / L**2)[:, None] * (Bvec - 2 * J[:, None] * C)
     adj_B = (adj_J / L**2)[:, None] * C

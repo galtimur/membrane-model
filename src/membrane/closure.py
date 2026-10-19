@@ -486,8 +486,14 @@ class Closure:
                 np.add.at(grad, self.faces[target[active], k], -bary[active, k, None] * force)
         return energy, grad, grad_area, distance
 
-    def diagnostics(self, Y, area, delta):
-        """Independent exact distances at three interior points per face."""
+    def gap_diagnostics(self, Y, area, delta):
+        """Independent exact distances at three interior points per face.
+
+        Only meaningful (and only worth its nearest-triangle BVH cost) while
+        the attraction mechanism is driving closure; skip this entirely in
+        pressure mode (see `intersection_depth` for the mechanism-independent
+        safety check).
+        """
         self.refit(Y)
         quadrature = np.array([[2 / 3, 1 / 6, 1 / 6], [1 / 6, 2 / 3, 1 / 6],
                                [1 / 6, 1 / 6, 2 / 3]])
@@ -500,12 +506,9 @@ class Closure:
                                   self.excluded_offsets, self.excluded_indices,
                                   empty_pool, 0.0, empty_pool)
         gaps, weights = np.sqrt(d2), np.repeat(area / 3, 3)
-        pairs, depth = self.intersection_depth(Y)
         return {"gap_max": float(np.max(gaps)),
                 "gap_quantiles": {str(q): float(np.quantile(gaps, q)) for q in (0.5, 0.9, 0.99)},
-                "far_fraction": float(np.dot(weights, gaps > 2 * delta) / np.sum(weights)),
-                "self_intersections": pairs,
-                "intersection_depth_max": depth}
+                "far_fraction": float(np.dot(weights, gaps > 2 * delta) / np.sum(weights))}
 
     def intersection_depth(self, Y):
         """Proper nonadjacent intersections and maximal transverse depth in nm."""

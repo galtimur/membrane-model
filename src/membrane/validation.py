@@ -10,6 +10,7 @@ import numpy as np
 from .constraints import certificate
 from .formats import ValidationError, relative_path, validate_schema
 from .geometry import compute_fields
+from .pressure import enclosed_volume_and_gradient
 
 
 def validate_config(config: dict, base) -> None:
@@ -30,13 +31,46 @@ def validate_config(config: dict, base) -> None:
         raise ValidationError("Nonzero pressure requires closure_mesh_file; zero pressure requires null")
     if pressure["closure_mesh_file"]:
         relative_path(base, pressure["closure_mesh_file"])
-    if pressure["value"] != 0:
-        raise ValidationError("Nonzero pressure requires pressure-closure validation, which is not available in stage 1")
     for rule in config["boundary_conditions"]:
         if "axis" in rule and abs(np.linalg.norm(rule["axis"]) - 1) > 1e-8:
             raise ValidationError(f"{rule['type']} axis must be unit length")
         if "vector" in rule and abs(np.linalg.norm(rule["vector"]) - 1) > 1e-8:
             raise ValidationError(f"{rule['type']} vector must be unit length")
+
+
+def validate_pressure_closure(mesh: dict, state: dict, h0: float, pressure_closure: dict) -> None:
+    """Check a `membrane.pressure_closure` cap file against a mesh and state.
+
+    Verifies schema, `mesh_id` pairing, that every capping triangle resolves
+    into the two far-field boundary loops plus the cap's own extra vertices,
+    and that the resulting closed surface has positive signed volume for the
+    given state (catching inconsistent triangle winding in a hand- or
+    auto-generated cap file).
+    """
+    validate_schema(pressure_closure, "pressure_closure")
+    if pressure_closure["mesh_id"] != mesh["mesh_id"]:
+        raise ValidationError("pressure_closure.mesh_id does not match mesh.mesh_id")
+    groups = {g["id"]: g for g in mesh["groups"]}
+    allowed = set(groups["outer_top"]["vertex_ids"]) | set(groups["outer_bottom"]["vertex_ids"])
+    extra_ids = {v["id"] for v in pressure_closure["extra_vertices"]}
+    if extra_ids & allowed:
+        raise ValidationError("pressure_closure.extra_vertices ID collides with a mesh vertex")
+    allowed |= extra_ids
+    for triangle in pressure_closure["triangles"]:
+        if not set(triangle["vertex_ids"]) <= allowed:
+            raise ValidationError(f"Cap triangle {triangle['id']} references a vertex outside "
+                                  "outer_top, outer_bottom or extra_vertices")
+    _, arrays = compute_fields(mesh, state, h0)
+    ids = {name: i for i, name in enumerate(mesh["vertices"])}
+    extra_index = {v["id"]: len(ids) + i for i, v in enumerate(pressure_closure["extra_vertices"])}
+    extra_X = np.asarray([v["X"] for v in pressure_closure["extra_vertices"]], float)
+    combined_ids = {**ids, **extra_index}
+    cap_faces = np.asarray([[combined_ids[name] for name in t["vertex_ids"]]
+                            for t in pressure_closure["triangles"]], dtype=int)
+    volume, _ = enclosed_volume_and_gradient(arrays["Y"], arrays["faces"], extra_X, cap_faces)
+    if volume <= 0:
+        raise ValidationError(f"pressure_closure encloses nonpositive volume ({volume:.6g}); "
+                              "check cap triangle winding")
 
 
 def validate_topology(mesh: dict) -> dict:

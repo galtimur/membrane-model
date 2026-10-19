@@ -89,7 +89,7 @@
       "type": "object", "additionalProperties": false,
       "required": ["k_c", "delta", "h_min", "epsilon_q", "ell_excl"],
       "properties": {
-        "k_c": { "$ref": "#/$defs/positive" },
+        "k_c": { "$ref": "#/$defs/nonnegative" },
         "delta": { "$ref": "#/$defs/positive" },
         "h_min": { "$ref": "#/$defs/positive" },
         "epsilon_q": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },

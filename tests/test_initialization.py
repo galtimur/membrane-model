@@ -70,10 +70,13 @@ class InitializationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "config.units.length"):
             validate_config(config, ROOT / "examples")
 
-    def test_nonzero_pressure_rejected_explicitly(self):
+    def test_pressure_value_requires_closure_mesh_file(self):
         config = small_config()
-        config["loads"]["pressure"] = {"value": 0.1, "closure_mesh_file": "closure.json"}
-        with self.assertRaisesRegex(ValidationError, "pressure-closure validation"):
+        config["loads"]["pressure"] = {"value": 0.1, "closure_mesh_file": None}
+        with self.assertRaisesRegex(ValidationError, "requires closure_mesh_file"):
+            validate_config(config, ROOT / "examples")
+        config["loads"]["pressure"] = {"value": 0.0, "closure_mesh_file": "closure.json"}
+        with self.assertRaisesRegex(ValidationError, "requires closure_mesh_file"):
             validate_config(config, ROOT / "examples")
 
     def test_init_validate_and_import(self):

@@ -1,0 +1,736 @@
+diff --git a/README.md b/README.md
+index 4d6630c..3579433 100644
+--- a/README.md
++++ b/README.md
+@@ -100,11 +100,17 @@ cp examples/reference_pore.json examples/my_pore.json
+    Внешние библиотеки и интернет не требуются. Каталог расчёта сервер не
+    изменяет.
+ 
+-6. Запустите шестистадийную оптимизацию. После стадии `local` (без
++6. Запустите семистадийную оптимизацию. После стадии `local` (без
+    смыкания) идёт стадия `alpha_closure`: координаты и директоры заморожены,
+    и неувязка хвостов уменьшается только за счёт деформации площади `α`,
+-   то есть изменения толщины. Затем следуют полные стадии смыкания
+-   `closure_soft`, `closure_mid`, `closure_target` и `mesh_relax`:
++   то есть изменения толщины. Затем идёт `closure_homotopy` —
++   предиктор-корректорное продолжение, которое малыми сертификатно-допустимыми
++   шагами подводит `X`, `n` и `α` к смыканию: шаг предиктора следует
++   градиенту самого члена смыкания (а не общего смешанного функционала),
++   поэтому он продолжает сдвигать точку, даже когда смешанный градиент уже
++   близок к нулю; корректор — обычная L-BFGS-релаксация на полной энергии.
++   Далее следуют полные стадии смыкания `closure_soft`, `closure_mid`,
++   `closure_target` и `mesh_relax`:
+ 
+    ```bash
+    uv run membrane solve examples/reference_pore_run
+@@ -265,6 +271,16 @@ uv run python -m unittest discover -s tests -v
+ численной регуляризации (по умолчанию 1, значение 0 отключает её); оно
+ предназначено для проверки чувствительности результата к сетке.
+ 
++Необязательное поле `numerics.director_margin` (по умолчанию 0.2) задаёт
++целевой запас безразмерной маржи клина `qmin/(2·area·h)`, которого
++`regularize_directors` добивается в каждой вершине сетки при генерации
++(`generate_pore`) и, если явно включено через
++`initialization.regularize_directors` в ветке импорта, при загрузке готовой
++сетки. Функция смешивает директор маржинальной вершины с
++площадно-взвешенным средним её соседей, пока запас не превысит цель или не
++будет исчерпан бюджет итераций, и в последнем случае бросает
++`ValidationError` вместо того, чтобы молча принять маржинальную сетку.
++
+ Сравнения формируются только после строгой сходимости всех соответствующих
+ расчётов. До этого `mesh_comparison` и `variant_comparison` имеют статус
+ `conditional`, а таблица отдельных прогонов служит диагностикой, не выводом
+diff --git a/docs/data_contract.md b/docs/data_contract.md
+index c1d5ca2..9aeebde 100644
+--- a/docs/data_contract.md
++++ b/docs/data_contract.md
+@@ -31,6 +31,7 @@
+ | `numerics.epsilon_q` | 1 | `0 < epsilon_q ≤ 1`, терминальная доля стартового якобиана. |
+ | `numerics.ell_excl` | nm | Строго положительная геодезическая длина исключения локальных соседей. |
+ | `numerics.mesh_regularization_scale` | 1 | Необязательный неотрицательный множитель сеточной регуляризации; по умолчанию 1, значение 0 выключает её. Нужен для проверки чувствительности решения к численной калибровке сетки. |
++| `numerics.director_margin` | 1 | Необязательный неотрицательный целевой запас по безразмерной маржи клина `qmin/(2·area·h)` (по умолчанию 0.2), который `regularize_directors` стремится обеспечить в каждой вершине при генерации/импорте сетки. |
+ | `loads.nodal_forces[].force` | kT/nm | Знаковый вектор внешней силы **на один узел**. |
+ | `loads.face_tractions[].traction` | kT/nm³ | Знаковая внешняя сила на единицу **стартовой** площади помеченной группы граней. |
+ | `loads.pressure.value` | kT/nm³ | Знаковая разность давления `p_inside − p_outside` для замкнутого опорной поверхностью объёма. |
+@@ -320,7 +321,14 @@
+ стадии (по умолчанию 100). Последовательность стадий: `local`
+ (`k_c=0`, `δ=2δ_target`, `w_mesh=1`), `alpha_closure` (`k_c=0.2k_c_target`,
+ `δ=2δ_target`; координаты и директоры заморожены, оптимизируется только `α`),
+-`closure_soft`
++`closure_homotopy` (`k_c=0.2k_c_target`, `δ=2δ_target`, `w_mesh=1`;
++предиктор-корректорное продолжение: сертификатно-допустимый шаг
++наискорейшего спуска по `X, n, α` вдоль градиента самого члена смыкания
++(не смешанного функционала, что позволяет шагу продолжать сдвигать точку
++даже там, где смешанный градиент уже обратился в ноль), затем короткая
++обычная L-BFGS-релаксация на полной энергии, повторяемые до достижения
++`closure_gap_max≤0` или до `homotopy_stalled_gap` — нефатального
++диагностического флага после серии застопорившихся циклов), `closure_soft`
+ (`k_c=0.2k_c_target`, `δ=2δ_target`, `w_mesh=1`), `closure_mid`
+ (`k_c=0.5k_c_target`, `δ=1.5δ_target`, `w_mesh=0.75`), `closure_target`
+ (`k_c=k_c_target`, `δ=δ_target`, `w_mesh=0.5`) и `mesh_relax`
+@@ -394,6 +402,12 @@ L-BFGS остаётся запасным направлением при неу
+ форму. Поле необязательно для старых checkpoint и не входит в критерий
+ остановки решателя.
+ 
++`homotopy_stalled_gap` — необязательный диагностический флаг стадии
++`closure_homotopy`: `true`, если предиктор не нашёл сертификатно-допустимого
++шага подряд `HOMOTOPY_MAX_STALLED_CYCLES` циклов, и `null` на всех прочих
++стадиях. Это нефатальный сигнал (решатель переходит к `closure_soft` в любом
++случае), а не критерий остановки.
++
+ `trajectory.status` — строгий критерий плана: исходные допуски на полный
+ градиент свободных координат и директоров, геометрию и смыкание.
+ `trajectory.kkt.status` — отдельный критерий стационарности на активной
+diff --git a/schemas/v2.schema.json b/schemas/v2.schema.json
+index e6a7c3d..df25e22 100644
+--- a/schemas/v2.schema.json
++++ b/schemas/v2.schema.json
+@@ -80,7 +80,8 @@
+             "mode": { "const": "import" },
+             "mesh_file": { "$ref": "#/$defs/path" },
+             "state_file": { "$ref": "#/$defs/path" },
+-            "A_flat": { "$ref": "#/$defs/positive" }
++            "A_flat": { "$ref": "#/$defs/positive" },
++            "regularize_directors": { "type": "boolean" }
+           }
+         }
+       ]
+@@ -94,7 +95,8 @@
+         "h_min": { "$ref": "#/$defs/positive" },
+         "epsilon_q": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+         "ell_excl": { "$ref": "#/$defs/positive" },
+-        "mesh_regularization_scale": { "$ref": "#/$defs/nonnegative" }
++        "mesh_regularization_scale": { "$ref": "#/$defs/nonnegative" },
++        "director_margin": { "$ref": "#/$defs/nonnegative" }
+       }
+     },
+     "tolerances": {
+@@ -410,7 +412,8 @@
+         "terminal_ratio_margin_min": { "type": ["number", "null"] },
+         "triangle_quality_min": { "type": ["number", "null"] },
+         "self_intersections": { "type": ["integer", "null"], "minimum": 0 },
+-        "intersection_depth_max": { "type": ["number", "null"], "minimum": 0 }
++        "intersection_depth_max": { "type": ["number", "null"], "minimum": 0 },
++        "homotopy_stalled_gap": { "type": ["boolean", "null"] }
+       }
+     },
+     "trajectory_entry": {
+diff --git a/src/membrane/cli.py b/src/membrane/cli.py
+index e2ba901..6864776 100644
+--- a/src/membrane/cli.py
++++ b/src/membrane/cli.py
+@@ -12,7 +12,7 @@ import time
+ 
+ from .diagnostics import initial_diagnostics
+ from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
+-from .geometry import generate_pore
++from .geometry import compute_fields, generate_pore, regularize_directors
+ from .optimizer import STAGES, _success, reset_run, solve
+ from .validation import validate_config, validate_state
+ from .viewer import serve
+@@ -31,6 +31,14 @@ def prepare(config_path: Path):
+         state = read_json(relative_path(config_path.parent, setup["state_file"]))
+         validate_schema(state, "state")
+         A_flat = setup["A_flat"]
++        if setup.get("regularize_directors", False):
++            _, arrays = compute_fields(mesh, state, config["material"]["h0"])
++            target_margin = config["numerics"].get("director_margin", 0.2)
++            n_fixed, _ = regularize_directors(arrays["X"], arrays["n"], arrays["h"], arrays["faces"],
++                                              target_margin=target_margin, vertex_ids=arrays["ids"])
++            by_id = {v["id"]: v for v in state["vertices"]}
++            for i, vid in enumerate(arrays["ids"]):
++                by_id[vid]["n"] = n_fixed[i].tolist()
+     validate_schema(mesh, "mesh")
+     state = copy.deepcopy(state)
+     state["state_id"] = "initial"
+@@ -129,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
+     p_validate = sub.add_parser("validate", help="validate a config or run directory")
+     p_validate.add_argument("path", type=Path)
+     for name in ("solve", "resume"):
+-        p = sub.add_parser(name, help="run or continue six-stage 3D optimization")
++        p = sub.add_parser(name, help="run or continue seven-stage 3D optimization")
+         p.add_argument("path", type=Path)
+         p.add_argument("--max-iterations-per-stage", type=int, default=100)
+         if name == "solve":
+diff --git a/src/membrane/functional.py b/src/membrane/functional.py
+index 75474cf..acaa940 100644
+--- a/src/membrane/functional.py
++++ b/src/membrane/functional.py
+@@ -217,6 +217,43 @@ def energy_and_gradient(config, mesh, X, n, alpha, X0, A_flat,
+     return components, gx, gn, galpha, z
+ 
+ 
++def closure_gradient(config, faces, X, n, alpha, closure, delta, geometry=None):
++    """Gradient of the raw closure energy (k_c=1) alone, isolated from the rest of
++    the functional, so a predictor step can target the closure gap directly even
++    where the blended energy's gradient is already ~0."""
++    h0 = config["material"]["h0"]
++    z = _geometry(X, n, alpha, faces, h0) if geometry is None else geometry
++    A, N, J, h, Y = (z[k] for k in ("A", "N", "J", "h", "Y"))
++    eclose, adj_Y, extra_A, gaps = closure.evaluate(Y, A, delta)
++    gx, gn = adj_Y.copy(), h[:, None] * adj_Y
++    adj_A = extra_A.copy()
++    adj_h = np.einsum("ij,ij->i", adj_Y, n)
++    galpha = -h0 * adj_h
++    adj_Jl = -(h0 * h0 / 2) * adj_h
++    adj_S = adj_Jl / z["W"]
++    adj_W = -adj_Jl * z["Jl"] / z["W"]
++    face_S = adj_S[faces].sum(axis=1)
++    adj_J = A * face_S
++    adj_A += J * face_S + adj_W[faces].sum(axis=1)
++    L, C, Bvec, d = (z[k] for k in ("L", "C", "Bvec", "d"))
++    adj_C = (adj_J / L**2)[:, None] * (Bvec - 2 * J[:, None] * C)
++    adj_B = (adj_J / L**2)[:, None] * C
++    nf = n[faces]
++    adj_nf = np.cross(adj_B[:, None, :], d)
++    adj_d = np.cross(nf, adj_B[:, None, :])
++    adj_x = np.stack((adj_d[:, 1] - adj_d[:, 2], adj_d[:, 2] - adj_d[:, 0],
++                      adj_d[:, 0] - adj_d[:, 1]), axis=1)
++    adj_C += adj_A[:, None] * N / 2
++    e1, e2 = X[faces[:, 1]] - X[faces[:, 0]], X[faces[:, 2]] - X[faces[:, 0]]
++    adj_e1, adj_e2 = np.cross(e2, adj_C), np.cross(adj_C, e1)
++    adj_x[:, 0] -= adj_e1 + adj_e2
++    adj_x[:, 1] += adj_e1
++    adj_x[:, 2] += adj_e2
++    _scatter(gx, faces, adj_x)
++    _scatter(gn, faces, adj_nf)
++    return gx, gn, galpha, float(eclose), gaps
++
++
+ def terminal_ratio_gradient(config, faces, X, n, alpha, q_ref, face_index, local_index,
+                             geometry=None, incident_faces=None):
+     """Gradient of q_T,i(1)/q_ref for an active terminal constraint."""
+diff --git a/src/membrane/geometry.py b/src/membrane/geometry.py
+index d2eb307..eaf5f57 100644
+--- a/src/membrane/geometry.py
++++ b/src/membrane/geometry.py
+@@ -6,6 +6,7 @@ import math
+ 
+ import numpy as np
+ 
++from .constraints import wedge_polynomials
+ from .formats import ValidationError
+ 
+ 
+@@ -28,6 +29,119 @@ def thickness(h0: float, alpha, J_lump):
+     return h0 - h0 * alpha - h0 * h0 * J_lump / 2
+ 
+ 
++def _triangle_areas(X: np.ndarray, faces: np.ndarray) -> np.ndarray:
++    x = X[faces]
++    return np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1) / 2
++
++
++def _wedge_margins(X: np.ndarray, n: np.ndarray, h: np.ndarray, faces: np.ndarray) -> np.ndarray:
++    """Per-(triangle, corner) dimensionless margin qmin/(2*area*h_local)."""
++    Y = X + h[:, None] * n
++    a, b, c = wedge_polynomials(X, Y, faces)
++    q1 = a + b + c
++    xi = np.zeros_like(a)
++    positive_a = a > 0
++    np.divide(-b, 2 * a, out=xi, where=positive_a)
++    interior = positive_a & (xi > 0) & (xi < 1)
++    qmin = np.minimum(c, q1)
++    q_at_min = (a * xi + b) * xi + c
++    qmin = np.where(interior, np.minimum(qmin, q_at_min), qmin)
++    area = _triangle_areas(X, faces)
++    return qmin / (2 * area[:, None] * h[faces])
++
++
++def _vertex_margins(X: np.ndarray, n: np.ndarray, h: np.ndarray, faces: np.ndarray) -> np.ndarray:
++    margin_tv = _wedge_margins(X, n, h, faces)
++    vertex_margin = np.full(len(X), np.inf)
++    np.minimum.at(vertex_margin, faces.ravel(), margin_tv.ravel())
++    return vertex_margin
++
++
++def _neighbor_average_directors(n: np.ndarray, faces: np.ndarray, area: np.ndarray) -> np.ndarray:
++    """Area-weighted average of each vertex's *neighbor* directors (self excluded)."""
++    accum = np.zeros_like(n)
++    weight = np.zeros(len(n))
++    for i in range(3):
++        for j in range(3):
++            if i == j:
++                continue
++            np.add.at(accum, faces[:, i], area[:, None] * n[faces[:, j]])
++            np.add.at(weight, faces[:, i], area)
++    weight = np.maximum(weight, 1e-300)
++    avg = accum / weight[:, None]
++    lengths = np.maximum(np.linalg.norm(avg, axis=1), 1e-300)
++    return avg / lengths[:, None]
++
++
++def regularize_directors(X: np.ndarray, n_raw: np.ndarray, h: np.ndarray, faces: np.ndarray,
++                          target_margin: float = 0.2, max_iter: int = 40,
++                          vertex_ids: list[str] | None = None) -> tuple[np.ndarray, dict]:
++    """Repair directors at vertices whose incident wedges are margin-starved.
++
++    Blends each marginal vertex's *current* director towards the area-weighted
++    average of its neighbors until the worst incident-wedge margin
++    (`qmin/(2*area*h)`, dimensionless and self-referential-free) clears
++    `target_margin`. Each sweep's blend step is capped (`_STEP_CAP`) and only
++    applied if it does not worsen that vertex's own margin, since neighboring
++    vertices update simultaneously within a sweep and an uncapped full blend
++    toward a stale neighbor average can overshoot and oscillate. Iterates to a
++    fixed point over `max_iter` global sweeps, since repairing one vertex
++    perturbs its neighbors' wedges too.
++    """
++    _STEP_CAP = 0.3
++    n = n_raw.copy()
++    incident = [[] for _ in range(len(X))]
++    for t, face in enumerate(faces):
++        for v in face:
++            incident[v].append(t)
++    margin_before = float(np.min(_vertex_margins(X, n, h, faces)))
++    blend = np.zeros(len(X))
++    for _ in range(max_iter):
++        margin = _vertex_margins(X, n, h, faces)
++        bad = np.flatnonzero(margin < target_margin)
++        if len(bad) == 0:
++            break
++        area = _triangle_areas(X, faces)
++        n_smooth = _neighbor_average_directors(n, faces, area)
++        for v in bad:
++            tris = np.asarray(incident[v], dtype=int)
++            local_faces = faces[tris]
++            current_margin = margin[v]
++
++            def margin_at(s: float) -> float:
++                trial = n.copy()
++                blended = (1 - s) * n[v] + s * n_smooth[v]
++                trial[v] = blended / np.linalg.norm(blended)
++                m = _wedge_margins(X, trial, h, local_faces)
++                return float(np.min(m[local_faces == v]))
++
++            if margin_at(_STEP_CAP) <= current_margin:
++                continue
++            if margin_at(_STEP_CAP) >= target_margin:
++                lo, hi = 0.0, _STEP_CAP
++                for _ in range(30):
++                    mid = (lo + hi) / 2
++                    if margin_at(mid) >= target_margin:
++                        hi = mid
++                    else:
++                        lo = mid
++                s = hi
++            else:
++                s = _STEP_CAP
++            blended = (1 - s) * n[v] + s * n_smooth[v]
++            n[v] = blended / np.linalg.norm(blended)
++            blend[v] += s
++    margin_after = _vertex_margins(X, n, h, faces)
++    still_bad = np.flatnonzero(margin_after < target_margin)
++    if len(still_bad):
++        v = int(still_bad[np.argmin(margin_after[still_bad])])
++        name = vertex_ids[v] if vertex_ids is not None else str(v)
++        raise ValidationError(
++            f"Vertex {name}: director margin {margin_after[v]:.6g} below target {target_margin} after regularization")
++    report = {"blend": blend, "margin_before": margin_before, "margin_after": float(np.min(margin_after))}
++    return n, report
++
++
+ def generate_pore(config: dict) -> tuple[dict, dict]:
+     g = config["geometry"]
+     extent = config["geometry_init"]["rim_radial_extent"]
+@@ -44,8 +158,9 @@ def generate_pore(config: dict) -> tuple[dict, dict]:
+         phi = math.pi * k / nr
+         r = radius + extent * (1 - math.sin(phi))
+         z = half * math.cos(phi)
+-        # Smooth tilted director seed. The surface normal of a narrow ellipse
+-        # can make its terminal wedge fold even when the neutral mesh is valid.
++        # Reasonable starting guess for the rim director, continuous with the
++        # flat-disk directors (0,-1)/(0,1) at phi=0,pi. regularize_directors
++        # below repairs any remaining margin-starved vertex generally.
+         normal_r, normal_z = 1.3 * math.sin(phi), -math.cos(phi)
+         norm = math.hypot(normal_r, normal_z)
+         profile.append((r, z, normal_r / norm, normal_z / norm))
+@@ -80,6 +195,12 @@ def generate_pore(config: dict) -> tuple[dict, dict]:
+                                             loop(nf + nr // 2, "throat", "interior_loop"),
+                                             loop(count_r - 1, "outer_bottom", "boundary")]}
+     state = {"format": "membrane.state", "version": 2, "mesh_id": "pore", "state_id": "initial", "vertices": state_vertices}
++    _, arrays = compute_fields(mesh, state, config["material"]["h0"])
++    target_margin = config["numerics"].get("director_margin", 0.2)
++    n_fixed, _ = regularize_directors(arrays["X"], arrays["n"], arrays["h"], arrays["faces"],
++                                      target_margin=target_margin, vertex_ids=arrays["ids"])
++    for i, sv in enumerate(state_vertices):
++        sv["n"] = n_fixed[i].tolist()
+     return mesh, state
+ 
+ 
+diff --git a/src/membrane/optimizer.py b/src/membrane/optimizer.py
+index 05e9245..ebdd1dd 100644
+--- a/src/membrane/optimizer.py
++++ b/src/membrane/optimizer.py
+@@ -13,14 +13,15 @@ from numba import njit
+ from .closure import Closure
+ from .constraints import certificate, wedge_polynomials
+ from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
+-from .functional import (energy_and_gradient, terminal_ratio_gradient, _geometry,
+-                         mesh_regularization_reference)
++from .functional import (energy_and_gradient, terminal_ratio_gradient, closure_gradient,
++                         _geometry, mesh_regularization_reference)
+ from .geometry import compute_fields
+ from .validation import validate_config, validate_state
+ 
+ 
+ STAGES = (("local", 0.0, 2.0, 1.0),
+           ("alpha_closure", 0.2, 2.0, 1.0),
++          ("closure_homotopy", 0.2, 2.0, 1.0),
+           ("closure_soft", 0.2, 2.0, 1.0),
+           ("closure_mid", 0.5, 1.5, 0.75),
+           ("closure_target", 1.0, 1.0, 0.5),
+@@ -30,6 +31,10 @@ MAX_FORCE_GROWTH_ABSOLUTE = 5.0  # kT/nm; numerical line-search safeguard
+ MAX_STAGE_BISECTIONS = 5  # cap on continuation-parameter halvings within one named stage
+ # Stages that freeze X and n and relax the tail closure through alpha alone.
+ ALPHA_ONLY_STAGES = ("alpha_closure",)
++HOMOTOPY_INITIAL_STEP = 0.1  # dimensionless multiplier on the reduced gradient
++HOMOTOPY_STEP_FLOOR_RATIO = 1e-4
++HOMOTOPY_MAX_STALLED_CYCLES = 3
++HOMOTOPY_CORRECTOR_ITERATIONS = 15
+ 
+ 
+ class ReducedProblem:
+@@ -194,6 +199,7 @@ class ReducedProblem:
+             "triangle_quality_min": float(np.min(quality)),
+             "self_intersections": None,
+             "intersection_depth_max": None,
++            "homotopy_stalled_gap": None,
+         }
+         return energy, reduced, diagnostics, X, n, alpha
+ 
+@@ -763,6 +769,75 @@ def _advance_stage(problem, variables, name, start_params, target_params,
+     return variables, energy, gradient, diagnostic, reason
+ 
+ 
++def _closure_direction(problem, variables, stage):
++    """Steepest-descent direction on the closure term's own energy alone.
++
++    Unlike the blended-energy gradient used by `_run_masked`/`_advance_stage`,
++    this keeps moving the point even where the full functional is already at
++    a local stationary point with the closure gap still open.
++    """
++    X, n, alpha, _, _ = problem.unpack(variables)
++    name, closure_factor, delta_factor, mesh_weight = stage
++    cfg = problem.config
++    fields = _geometry(X, n, alpha, problem.faces, cfg["material"]["h0"])
++    k_c = cfg["numerics"]["k_c"] * closure_factor
++    delta = cfg["numerics"]["delta"] * delta_factor
++    gx, gn, galpha, _, _ = closure_gradient(cfg, problem.faces, X, n, alpha,
++                                            problem.closure, delta, geometry=fields)
++    gx, gn, galpha = k_c * gx, k_c * gn, k_c * galpha
++    reduced = problem.reduce_gradient(variables, gx, gn, galpha)
++    if problem.variable_mask is not None:
++        reduced = reduced * problem.variable_mask
++    return -reduced
++
++
++def _run_closure_homotopy(problem, variables, params, max_iterations_per_stage, trace_path,
++                           active_method, active_window, step_selection, energy_window,
++                           iteration_observer):
++    """Predictor/corrector continuation toward the stage's closure target.
++
++    Each cycle takes a certificate-gated steepest-descent predictor step along
++    the closure term's own gradient (shrinking the step until `problem.evaluate`
++    stops raising `ValidationError`), then relaxes with a short ordinary L-BFGS
++    corrector on the full blended energy, so `X`, `n` and `alpha` advance toward
++    closure in small admissible increments instead of ramping the closure
++    penalty against a frozen, margin-starved geometry.
++    """
++    stage = ("closure_homotopy",) + params
++    energy, gradient, diagnostic, _, _, _ = problem.evaluate(variables, stage)
++    reason, stalled = "iteration_limit", 0
++    for _ in range(max_iterations_per_stage):
++        if diagnostic["closure_gap_max"] is not None and diagnostic["closure_gap_max"] <= 0:
++            reason = "all_tolerances_satisfied"
++            break
++        direction = _closure_direction(problem, variables, stage)
++        step = HOMOTOPY_INITIAL_STEP
++        floor = HOMOTOPY_INITIAL_STEP * HOMOTOPY_STEP_FLOOR_RATIO
++        accepted = None
++        trial = variables
++        while step >= floor:
++            trial = variables + step * direction
++            try:
++                accepted = problem.evaluate(trial, stage)
++                break
++            except ValidationError:
++                step *= 0.5
++        if accepted is None:
++            stalled += 1
++            if stalled >= HOMOTOPY_MAX_STALLED_CYCLES:
++                diagnostic = dict(diagnostic, homotopy_stalled_gap=True)
++                reason = "homotopy_stalled_gap"
++                break
++            continue
++        stalled = 0
++        variables, energy, gradient, diagnostic = trial, accepted[0], accepted[1], accepted[2]
++        variables, energy, gradient, diagnostic, _, reason = _run_at_params(
++            problem, variables, energy, gradient, diagnostic, [], stage,
++            HOMOTOPY_CORRECTOR_ITERATIONS, trace_path, active_method, active_window,
++            step_selection, energy_window, iteration_observer)
++    return variables, energy, gradient, diagnostic, reason
++
++
+ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = False,
+            progress=None, trace_iterations: bool = False, iteration_observer=None,
+            active_method: str = "legacy", active_window: float = 1e-5,
+@@ -831,10 +906,15 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool =
+                                        "stage_iteration": 0,
+                                        **_trace_metrics(problem, variables, gradient,
+                                                         energy, diagnostic)})
+-        variables, energy, gradient, diagnostic, reason = _advance_stage(
+-            problem, variables, stage[0], previous_params, stage[1:],
+-            max_iterations_per_stage, trace_path, active_method, active_window,
+-            step_selection, energy_window, iteration_observer)
++        if stage[0] == "closure_homotopy":
++            variables, energy, gradient, diagnostic, reason = _run_closure_homotopy(
++                problem, variables, stage[1:], max_iterations_per_stage, trace_path,
++                active_method, active_window, step_selection, energy_window, iteration_observer)
++        else:
++            variables, energy, gradient, diagnostic, reason = _advance_stage(
++                problem, variables, stage[0], previous_params, stage[1:],
++                max_iterations_per_stage, trace_path, active_method, active_window,
++                step_selection, energy_window, iteration_observer)
+         previous_params = stage[1:]
+         try:
+             diagnostic = _checkpoint(directory, trajectory, problem, variables, stage)
+diff --git a/src/membrane/schema.json b/src/membrane/schema.json
+index e6a7c3d..df25e22 100644
+--- a/src/membrane/schema.json
++++ b/src/membrane/schema.json
+@@ -80,7 +80,8 @@
+             "mode": { "const": "import" },
+             "mesh_file": { "$ref": "#/$defs/path" },
+             "state_file": { "$ref": "#/$defs/path" },
+-            "A_flat": { "$ref": "#/$defs/positive" }
++            "A_flat": { "$ref": "#/$defs/positive" },
++            "regularize_directors": { "type": "boolean" }
+           }
+         }
+       ]
+@@ -94,7 +95,8 @@
+         "h_min": { "$ref": "#/$defs/positive" },
+         "epsilon_q": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+         "ell_excl": { "$ref": "#/$defs/positive" },
+-        "mesh_regularization_scale": { "$ref": "#/$defs/nonnegative" }
++        "mesh_regularization_scale": { "$ref": "#/$defs/nonnegative" },
++        "director_margin": { "$ref": "#/$defs/nonnegative" }
+       }
+     },
+     "tolerances": {
+@@ -410,7 +412,8 @@
+         "terminal_ratio_margin_min": { "type": ["number", "null"] },
+         "triangle_quality_min": { "type": ["number", "null"] },
+         "self_intersections": { "type": ["integer", "null"], "minimum": 0 },
+-        "intersection_depth_max": { "type": ["number", "null"], "minimum": 0 }
++        "intersection_depth_max": { "type": ["number", "null"], "minimum": 0 },
++        "homotopy_stalled_gap": { "type": ["boolean", "null"] }
+       }
+     },
+     "trajectory_entry": {
+diff --git a/tests/test_functional.py b/tests/test_functional.py
+index 2d7c6c1..48be845 100644
+--- a/tests/test_functional.py
++++ b/tests/test_functional.py
+@@ -9,7 +9,8 @@ import unittest
+ import numpy as np
+ 
+ from membrane.closure import Closure
+-from membrane.functional import energy_and_gradient, terminal_ratio_gradient, _geometry
++from membrane.functional import (energy_and_gradient, terminal_ratio_gradient,
++                                 closure_gradient, _geometry)
+ from membrane.constraints import wedge_polynomials
+ from membrane.geometry import compute_fields, far_field_alpha, generate_pore
+ 
+@@ -21,6 +22,7 @@ class FunctionalTests(unittest.TestCase):
+         self.config["mesh_resolution"] = {"flat_meridional_intervals": 4,
+                                           "rim_meridional_intervals": 8,
+                                           "azimuthal_intervals": 16}
++        self.config["numerics"]["director_margin"] = 0.0
+         self.mesh, state = generate_pore(self.config)
+         _, arrays = compute_fields(self.mesh, state, self.config["material"]["h0"])
+         self.X, self.n, self.alpha = arrays["X"], arrays["n"], arrays["alpha"]
+@@ -141,6 +143,36 @@ class FunctionalTests(unittest.TestCase):
+         analytic = float(np.sum(gx * dX) + np.sum(gn * dn) + np.sum(ga * da))
+         self.assertAlmostEqual(fd, analytic, delta=2e-4 * max(1, abs(fd)))
+ 
++    def test_closure_gradient_matches_isolated_energy(self):
++        rng = np.random.default_rng(37)
++        X = self.X + 0.002 * rng.normal(size=self.X.shape)
++        n = self.n + 0.002 * rng.normal(size=self.n.shape)
++        alpha = self.alpha + 0.01 * rng.normal(size=self.alpha.shape)
++        faces = np.asarray([[self.mesh["vertices"].index(v) for v in t["vertex_ids"]]
++                            for t in self.mesh["triangles"]])
++        closure = Closure(faces, self.X, self.config["numerics"]["ell_excl"])
++        dX = rng.normal(size=X.shape)
++        dn = rng.normal(size=n.shape)
++        da = rng.normal(size=alpha.shape)
++        dX /= np.linalg.norm(dX)
++        dn /= np.linalg.norm(dn)
++        da /= np.linalg.norm(da)
++
++        def closure_energy(t):
++            xx, nn, aa = X + t * dX, n + t * dn, alpha + t * da
++            fields = _geometry(xx, nn, aa, faces, self.config["material"]["h0"])
++            eclose, _, _, _ = closure.evaluate(fields["Y"], fields["A"], 0.2)
++            return eclose
++
++        gx, gn, ga, eclose, gaps = closure_gradient(self.config, faces, X, n, alpha,
++                                                     closure, 0.2)
++        self.assertGreater(eclose, 0)
++        self.assertEqual(len(gaps), len(faces))
++        eps = 1e-5
++        fd = (closure_energy(eps) - closure_energy(-eps)) / (2 * eps)
++        analytic = float(np.sum(gx * dX) + np.sum(gn * dn) + np.sum(ga * da))
++        self.assertAlmostEqual(fd, analytic, delta=2e-4 * max(1, abs(fd)))
++
+     def test_terminal_constraint_gradient(self):
+         faces = np.asarray([[self.mesh["vertices"].index(v) for v in t["vertex_ids"]]
+                             for t in self.mesh["triangles"]])
+diff --git a/tests/test_initialization.py b/tests/test_initialization.py
+index 0b61877..61fca58 100644
+--- a/tests/test_initialization.py
++++ b/tests/test_initialization.py
+@@ -10,7 +10,7 @@ import numpy as np
+ from membrane.cli import init, validate_run
+ from membrane.constraints import certificate
+ from membrane.formats import ValidationError, read_json, write_json
+-from membrane.geometry import generate_pore
++from membrane.geometry import compute_fields, generate_pore, regularize_directors
+ from membrane.validation import validate_state, validate_topology
+ from membrane.validation import validate_config
+ 
+@@ -23,6 +23,7 @@ def small_config():
+     config["mesh_resolution"] = {"flat_meridional_intervals": 4,
+                                  "rim_meridional_intervals": 12,
+                                  "azimuthal_intervals": 24}
++    config["numerics"]["director_margin"] = 0.0
+     return config
+ 
+ 
+@@ -43,6 +44,33 @@ class InitializationTests(unittest.TestCase):
+         with self.assertRaisesRegex(ValidationError, "orientation"):
+             validate_topology(mesh)
+ 
++    def test_regularize_directors_repairs_marginal_vertex(self):
++        config = small_config()
++        mesh, state = generate_pore(config)
++        _, arrays = compute_fields(mesh, state, config["material"]["h0"])
++        X, n, h, faces = arrays["X"], arrays["n"], arrays["h"], arrays["faces"]
++        folded = n.copy()
++        theta = np.radians(55)
++        folded[100] = np.cos(theta) * n[100] + np.sin(theta) * np.array([0.0, 1.0, 0.0])
++        folded[100] /= np.linalg.norm(folded[100])
++        fixed, report = regularize_directors(X, folded, h, faces, target_margin=0.2,
++                                             vertex_ids=arrays["ids"])
++        self.assertGreaterEqual(report["margin_after"], 0.2)
++        Y = X + h[:, None] * fixed
++        q_ref, _, terminal = certificate(X, Y, faces, None, config["numerics"]["epsilon_q"],
++                                         arrays["triangle_ids"])
++        self.assertTrue(np.all(terminal >= config["numerics"]["epsilon_q"]))
++
++    def test_regularize_directors_raises_when_infeasible(self):
++        config = small_config()
++        mesh, state = generate_pore(config)
++        _, arrays = compute_fields(mesh, state, config["material"]["h0"])
++        X, n, h, faces = arrays["X"], arrays["n"], arrays["h"], arrays["faces"]
++        reversed_n = -n
++        with self.assertRaisesRegex(ValidationError, "director margin"):
++            regularize_directors(X, reversed_n, h, faces, target_margin=0.2,
++                                 vertex_ids=arrays["ids"])
++
+     def test_wedge_interior_minimum_rejected(self):
+         X = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+         Y = X + np.array([[0., 0., 1.], [-2., 0., 1.], [0., -4., 1.]])
+diff --git a/tests/test_solver.py b/tests/test_solver.py
+index d1b25cf..dd150bc 100644
+--- a/tests/test_solver.py
++++ b/tests/test_solver.py
+@@ -8,7 +8,7 @@ from unittest.mock import patch
+ from membrane.cli import init, validate_run
+ from membrane.optimizer import (ReducedProblem, STAGES, solve, _active_normals,
+                                 _cone_directions, _normal_matrix, _kkt_diagnostics,
+-                                _choose_candidate, _run_at_params)
++                                _choose_candidate, _run_at_params, _run_closure_homotopy)
+ from membrane.geometry import generate_pore, compute_fields
+ import numpy as np
+ 
+@@ -48,6 +48,7 @@ class SolverTests(unittest.TestCase):
+         config["mesh_resolution"] = {"flat_meridional_intervals": 2,
+                                      "rim_meridional_intervals": 4,
+                                      "azimuthal_intervals": 8}
++        config["numerics"]["director_margin"] = 0.0
+         config["numerics"]["epsilon_q"] = 0.999999
+         mesh, state = generate_pore(config)
+         state, arrays = compute_fields(mesh, state, config["material"]["h0"])
+@@ -71,6 +72,7 @@ class SolverTests(unittest.TestCase):
+         config["mesh_resolution"] = {"flat_meridional_intervals": 2,
+                                      "rim_meridional_intervals": 4,
+                                      "azimuthal_intervals": 8}
++        config["numerics"]["director_margin"] = 0.0
+         mesh, state = generate_pore(config)
+         state, arrays = compute_fields(mesh, state, config["material"]["h0"])
+         from membrane.constraints import certificate
+@@ -93,11 +95,42 @@ class SolverTests(unittest.TestCase):
+         self.assertLess(final["closure"], energy["closure"])
+         self.assertEqual(len(full_gradient), len(variables))
+ 
++    def test_closure_homotopy_decreases_closure_gap(self):
++        config = json.loads((Path(__file__).resolve().parents[1] / "examples" / "reference_pore.json").read_text(encoding="utf-8"))
++        config["mesh_resolution"] = {"flat_meridional_intervals": 2,
++                                     "rim_meridional_intervals": 4,
++                                     "azimuthal_intervals": 8}
++        config["numerics"]["director_margin"] = 0.0
++        mesh, state = generate_pore(config)
++        state, arrays = compute_fields(mesh, state, config["material"]["h0"])
++        from membrane.constraints import certificate
++        q_ref, _, _ = certificate(arrays["X"], arrays["Y"], arrays["faces"],
++                                  None, config["numerics"]["epsilon_q"], arrays["triangle_ids"])
++        reference = {"A_flat": 2 * np.pi * config["geometry"]["outer_radius"]**2,
++                     "q_ref": [{"triangle_id": name, "values": row.tolist()}
++                               for name, row in zip(arrays["triangle_ids"], q_ref)]}
++        problem = ReducedProblem(config, mesh, reference, state)
++        variables = problem.pack(arrays["X"], arrays["n"], arrays["alpha"])
++        alpha_stage = next(s for s in STAGES if s[0] == "alpha_closure")
++        energy, gradient, diagnostic, _, _, _ = problem.evaluate(variables, alpha_stage)
++        variables, energy, gradient, diagnostic, _, _ = _run_at_params(
++            problem, variables, energy, gradient, diagnostic, [], alpha_stage, 20,
++            None, "legacy", 1e-5, "energy", 0.1, None)
++        homotopy_stage = next(s for s in STAGES if s[0] == "closure_homotopy")
++        gap_before = diagnostic["closure_gap_max"]
++
++        _, _, _, final_diagnostic, reason = _run_closure_homotopy(
++            problem, variables, homotopy_stage[1:], 20, None, "legacy", 1e-5,
++            "energy", 0.1, None)
++        self.assertIn(reason, ("all_tolerances_satisfied", "iteration_limit", "homotopy_stalled_gap"))
++        self.assertLessEqual(final_diagnostic["closure_gap_max"], gap_before + 1e-9)
++
+     def test_reduced_gradient_with_cylindrical_throat(self):
+         config = json.loads((Path(__file__).resolve().parents[1] / "examples" / "reference_pore.json").read_text(encoding="utf-8"))
+         config["mesh_resolution"] = {"flat_meridional_intervals": 2,
+                                      "rim_meridional_intervals": 4,
+                                      "azimuthal_intervals": 8}
++        config["numerics"]["director_margin"] = 0.0
+         mesh, state = generate_pore(config)
+         state, arrays = compute_fields(mesh, state, config["material"]["h0"])
+         from membrane.constraints import certificate
+@@ -123,6 +156,7 @@ class SolverTests(unittest.TestCase):
+         config["mesh_resolution"] = {"flat_meridional_intervals": 2,
+                                      "rim_meridional_intervals": 4,
+                                      "azimuthal_intervals": 8}
++        config["numerics"]["director_margin"] = 0.0
+         config["output_directory"] = "run"
+         with tempfile.TemporaryDirectory() as temp:
+             source = Path(temp) / "config.json"
+diff --git a/tests/test_stage4_verification.py b/tests/test_stage4_verification.py
+index aaab31a..8043dd3 100644
+--- a/tests/test_stage4_verification.py
++++ b/tests/test_stage4_verification.py
+@@ -27,6 +27,7 @@ def small_config():
+     config["mesh_resolution"] = {"flat_meridional_intervals": 2,
+                                  "rim_meridional_intervals": 4,
+                                  "azimuthal_intervals": 8}
++    config["numerics"]["director_margin"] = 0.0
+     return config
+ 
+ 

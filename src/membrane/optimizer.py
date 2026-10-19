@@ -16,7 +16,7 @@ from .formats import ValidationError, read_json, relative_path, validate_schema,
 from .functional import (energy_and_gradient, terminal_ratio_gradient, _geometry,
                          mesh_regularization_reference)
 from .geometry import compute_fields
-from .validation import validate_config, validate_state
+from .validation import validate_config, validate_pressure_closure, validate_state
 
 
 STAGES = (("local", 0.0, 2.0, 1.0),
@@ -28,16 +28,29 @@ STAGES = (("local", 0.0, 2.0, 1.0),
 MAX_FORCE_GROWTH_FACTOR = 4.0
 MAX_FORCE_GROWTH_ABSOLUTE = 5.0  # kT/nm; numerical line-search safeguard
 MAX_STAGE_BISECTIONS = 5  # cap on continuation-parameter halvings within one named stage
+# Per-vertex line-search step cap, as a fraction of the vertex's local edge
+# length, to make surface self-tunnelling in one step implausible cheaply.
+CFL_STEP_FRACTION = 0.1
 # Stages that freeze X and n and relax the tail closure through alpha alone.
 ALPHA_ONLY_STAGES = ("alpha_closure",)
 
 
 class ReducedProblem:
-    def __init__(self, config, mesh, reference, initial):
+    def __init__(self, config, mesh, reference, initial, pressure_closure=None):
         self.config, self.mesh, self.reference = config, mesh, reference
         self.ids = {name: i for i, name in enumerate(mesh["vertices"])}
         self.faces = np.asarray([[self.ids[name] for name in tri["vertex_ids"]]
                                  for tri in mesh["triangles"]], dtype=int)
+        self.pressure_value = config["loads"]["pressure"]["value"]
+        self.cap_extra_X = np.zeros((0, 3))
+        self.cap_faces = np.zeros((0, 3), dtype=int)
+        if pressure_closure is not None:
+            extra_ids = {v["id"]: len(mesh["vertices"]) + i
+                        for i, v in enumerate(pressure_closure["extra_vertices"])}
+            self.cap_extra_X = np.asarray([v["X"] for v in pressure_closure["extra_vertices"]], float)
+            combined_ids = {**self.ids, **extra_ids}
+            self.cap_faces = np.asarray([[combined_ids[name] for name in tri["vertex_ids"]]
+                                         for tri in pressure_closure["triangles"]], dtype=int)
         incident = [[] for _ in mesh["vertices"]]
         for t, face in enumerate(self.faces):
             for vertex in face:
@@ -99,6 +112,23 @@ class ReducedProblem:
         # their reduced gradient is a nodal force in kT/nm like dF/dX.
         self.na = self.nx + self.nc + 3 * int(np.sum(self.free_n))
         self.closure = Closure(self.faces, self.X0, config["numerics"]["ell_excl"])
+        # The discretized throat is already pinched close to self-contact at
+        # any admissible reference state (by design: that is what "closure"
+        # means), so `intersection_depth` is nonzero even there. The hard
+        # gate below (see `_self_intersecting`) tracks growth past this
+        # baseline rather than an absolute "pairs == 0" bound.
+        alpha0 = np.asarray([v["alpha"] for v in initial["vertices"]], float)
+        fields0 = _geometry(self.X0, self.n0, alpha0, self.faces, self.h0)
+        _, self.baseline_intersection_depth = self.closure.intersection_depth(fields0["Y"])
+        # Per-vertex local edge-length scale for the CFL-style step cap: the
+        # shortest incident edge at the reference mesh, below which a single
+        # line-search step is cheaply implausible without a BVH query.
+        edges = np.concatenate([self.faces[:, (a, b)] for a, b in ((0, 1), (1, 2), (2, 0))])
+        edges = np.sort(edges, axis=1)
+        lengths = np.linalg.norm(self.X0[edges[:, 0]] - self.X0[edges[:, 1]], axis=1)
+        self.vertex_scale = np.full(len(self.X0), np.inf)
+        np.minimum.at(self.vertex_scale, edges[:, 0], lengths)
+        np.minimum.at(self.vertex_scale, edges[:, 1], lengths)
         # Mask of variables moved by the current stage; None frees all of them.
         self.variable_mask = None
 
@@ -160,7 +190,8 @@ class ReducedProblem:
             self.closure, cfg["numerics"]["k_c"] * closure_factor,
             cfg["numerics"]["delta"] * delta_factor,
             mesh_weight * cfg["numerics"].get("mesh_regularization_scale", 1.0),
-            self.mesh_reference)
+            self.mesh_reference, self.pressure_value * closure_factor,
+            self.cap_extra_X, self.cap_faces)
         hmin = cfg["numerics"]["h_min"]
         if np.any(fields["h"] <= hmin):
             raise ValidationError("Trial thickness violates h_min")
@@ -187,7 +218,8 @@ class ReducedProblem:
             "director_unit_max": float(np.max(np.abs(np.linalg.norm(n, axis=1) - 1))),
             "boundary_position_max": 0.0, "boundary_director_angle_max": 0.0,
             "boundary_radius_max": 0.0,
-            "closure_gap_max": None if closure_factor == 0 else float(np.max(np.maximum(fields["gaps"] - cfg["numerics"]["delta"] * delta_factor, 0))),
+            "closure_gap_max": (None if cfg["numerics"]["k_c"] == 0 or closure_factor == 0
+                               else float(np.max(np.maximum(fields["gaps"] - cfg["numerics"]["delta"] * delta_factor, 0)))),
             "thickness_margin_min": float(np.min(fields["h"]) - hmin),
             "wedge_min_ratio": float(np.min(wedge)),
             "terminal_ratio_margin_min": float(np.min(terminal) - cfg["numerics"]["epsilon_q"]),
@@ -463,8 +495,13 @@ def _success(config, diagnostic):
               ("stretch_residual_max", "stretch_residual"),
               ("director_unit_max", "director_unit"), ("boundary_position_max", "boundary_position"),
               ("boundary_director_angle_max", "boundary_director_angle"),
-              ("boundary_radius_max", "boundary_radius"), ("closure_gap_max", "closure_gap"))
+              ("boundary_radius_max", "boundary_radius"))
+    # closure_gap_max is None whenever the attraction mechanism isn't the
+    # active closure driver (k_c == 0, or mid-stage with closure_factor == 0),
+    # in which case this tolerance doesn't apply.
+    closure_gap = diagnostic["closure_gap_max"]
     return (all(diagnostic[a] is not None and diagnostic[a] <= t[b] for a, b in checks)
+            and (closure_gap is None or closure_gap <= t["closure_gap"])
             and diagnostic["thickness_margin_min"] >= t["thickness_margin"]
             and diagnostic["wedge_min_ratio"] >= t["wedge_min_ratio"]
             and diagnostic["terminal_ratio_margin_min"] >= t["terminal_ratio_margin"]
@@ -553,12 +590,18 @@ def _checkpoint(directory, trajectory, problem, variables, stage):
     state, arrays, _ = validate_state(problem.config, problem.mesh, bare,
                                  problem.reference,
                                  {name: problem.X0[i] for name, i in problem.ids.items()})
-    dense = problem.closure.diagnostics(arrays["Y"], arrays["area"],
-                                        problem.config["numerics"]["delta"] * stage[2])
-    diagnostic["closure_gap_quantiles"] = dense["gap_quantiles"]
-    diagnostic["closure_far_fraction"] = dense["far_fraction"]
-    diagnostic["self_intersections"] = dense["self_intersections"]
-    diagnostic["intersection_depth_max"] = dense["intersection_depth_max"]
+    attraction_active = problem.config["numerics"]["k_c"] > 0 and stage[1] > 0
+    if attraction_active:
+        dense = problem.closure.gap_diagnostics(
+            arrays["Y"], arrays["area"], problem.config["numerics"]["delta"] * stage[2])
+        diagnostic["closure_gap_quantiles"] = dense["gap_quantiles"]
+        diagnostic["closure_far_fraction"] = dense["far_fraction"]
+    else:
+        diagnostic["closure_gap_quantiles"] = None
+        diagnostic["closure_far_fraction"] = None
+    pairs, depth = problem.closure.intersection_depth(arrays["Y"])
+    diagnostic["self_intersections"] = pairs
+    diagnostic["intersection_depth_max"] = depth
     entry = {"state_id": state_id, "state_file": f"states/{state_id}.json",
              "stage": stage[0], "iteration": len(trajectory["states"]),
              "energy": energy, "diagnostics": diagnostic}
@@ -638,6 +681,7 @@ def _run_masked(problem, variables, energy, gradient, diagnostic, history, stage
         accepted_trials = []
         rejection = "Armijo decrease not attained"
         evaluations = 0
+        prev_X, _, _, _, _ = problem.unpack(variables)
         for direction, direction_type in candidate_directions():
             slope = float(np.dot(gradient, direction))
             if slope >= -1e-16:
@@ -647,6 +691,10 @@ def _run_masked(problem, variables, energy, gradient, diagnostic, history, stage
                 trial = variables + alpha * direction
                 evaluations += 1
                 try:
+                    trial_X, _, _, _, _ = problem.unpack(trial)
+                    step = np.linalg.norm(trial_X - prev_X, axis=1)
+                    if np.any(step > CFL_STEP_FRACTION * problem.vertex_scale):
+                        raise ValidationError("Trial step exceeds local CFL displacement cap")
                     trial_energy, trial_full_grad, trial_diag, _, _, _ = problem.evaluate(trial, stage)
                     trial_grad = restrict(trial_full_grad)
                     controlled_force = (stage[0] != "mesh_relax" or
@@ -724,6 +772,17 @@ def _run_masked(problem, variables, energy, gradient, diagnostic, history, stage
     return variables, energy, full_gradient, diagnostic, accepted_count, reason
 
 
+def _self_intersecting(problem, variables):
+    """True if transverse intersection depth has grown past the mesh's
+    pre-existing baseline (see `ReducedProblem.baseline_intersection_depth`)
+    by more than one contact-tolerance length `delta`."""
+    X, n, alpha, _, _ = problem.unpack(variables)
+    fields = _geometry(X, n, alpha, problem.faces, problem.h0)
+    _, depth = problem.closure.intersection_depth(fields["Y"])
+    margin = problem.config["numerics"]["delta"]
+    return depth > problem.baseline_intersection_depth + margin
+
+
 def _advance_stage(problem, variables, name, start_params, target_params,
                     max_iterations_per_stage, trace_path, active_method, active_window,
                     step_selection, energy_window, iteration_observer,
@@ -732,11 +791,13 @@ def _advance_stage(problem, variables, name, start_params, target_params,
 
     Jumps straight to `target_params` first, matching the direct behavior used
     when there is no feasibility wall. If that jump accepts zero iterations
-    (the state is pinned against an admissibility boundary), bisect: retry at
-    the midpoint between the last-reached parameters and the target, and keep
-    halving the remaining gap on stalls, up to `max_bisections` times, so a
-    genuinely infeasible target still terminates with the usual
-    line_search_failed outcome instead of looping forever.
+    (the state is pinned against an admissibility boundary), or lands on a
+    self-intersecting surface (checked exactly, independent of which closure
+    mechanism is active), bisect: retry at the midpoint between the
+    last-reached parameters and the target, and keep halving the remaining
+    gap on stalls, up to `max_bisections` times, so a genuinely infeasible
+    target still terminates with the usual line_search_failed outcome instead
+    of looping forever.
     """
     pending = [target_params]
     current_params = start_params
@@ -746,14 +807,20 @@ def _advance_stage(problem, variables, name, start_params, target_params,
         candidate = pending[-1]
         stage = (name,) + candidate
         energy, gradient, diagnostic, _, _, _ = problem.evaluate(variables, stage)
-        variables, energy, gradient, diagnostic, accepted_count, reason = _run_at_params(
-            problem, variables, energy, gradient, diagnostic, [], stage,
-            max_iterations_per_stage, trace_path, active_method, active_window,
-            step_selection, energy_window, iteration_observer)
-        if accepted_count > 0:
+        trial_variables, trial_energy, trial_gradient, trial_diagnostic, accepted_count, trial_reason = (
+            _run_at_params(problem, variables, energy, gradient, diagnostic, [], stage,
+                          max_iterations_per_stage, trace_path, active_method, active_window,
+                          step_selection, energy_window, iteration_observer))
+        if accepted_count > 0 and _self_intersecting(problem, trial_variables):
+            reason = f"self_intersection_detected at {name} params {candidate}"
+        elif accepted_count > 0:
+            variables, energy, gradient, diagnostic, reason = (
+                trial_variables, trial_energy, trial_gradient, trial_diagnostic, trial_reason)
             current_params = candidate
             pending.pop()
             continue
+        else:
+            reason = trial_reason
         if len(pending) > max_bisections:
             break
         midpoint = tuple((a + b) / 2 for a, b in zip(current_params, candidate))
@@ -795,7 +862,12 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
     validate_state(config, mesh, initial, reference, initial_positions)
     if latest["state_id"] != initial["state_id"]:
         validate_state(config, mesh, latest, reference, initial_positions)
-    problem = ReducedProblem(config, mesh, reference, initial)
+    pressure_closure = None
+    closure_mesh_file = config["loads"]["pressure"]["closure_mesh_file"]
+    if closure_mesh_file:
+        pressure_closure = read_json(relative_path(directory, closure_mesh_file))
+        validate_pressure_closure(mesh, initial, config["material"]["h0"], pressure_closure)
+    problem = ReducedProblem(config, mesh, reference, initial, pressure_closure)
     X = np.asarray([v["X"] for v in latest["vertices"]], float)
     n = np.asarray([v["n"] for v in latest["vertices"]], float)
     alpha = np.asarray([v["alpha"] for v in latest["vertices"]], float)

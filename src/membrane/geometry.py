@@ -83,6 +83,37 @@ def generate_pore(config: dict) -> tuple[dict, dict]:
     return mesh, state
 
 
+def generate_pressure_closure(mesh: dict, config: dict) -> dict:
+    """Fan-cap the two far-field boundary loops to close the tail surface.
+
+    Each cap apex sits at the flat far-field offset (r=0, z=+-half_spacing),
+    displaced along the known flat director by the flat-sheet thickness
+    h0*(1-alpha_inf). It is a fixed constant, not an optimization variable:
+    together with the real tail mesh it only needs to bound a volume for
+    `F_P=P*V`, not represent lipid geometry.
+    """
+    half = config["geometry"]["far_field_half_spacing"]
+    h0 = config["material"]["h0"]
+    alpha_inf = far_field_alpha(config["material"])
+    h_flat = thickness(h0, alpha_inf, 0.0)
+    groups = {g["id"]: g for g in mesh["groups"]}
+    extra_vertices, triangles = [], []
+    for name, z, n_z in (("outer_top", half, -1.0), ("outer_bottom", -half, 1.0)):
+        ring = groups[name]["vertex_ids"]
+        apex_id = f"{name}_apex"
+        extra_vertices.append({"id": apex_id, "X": [0.0, 0.0, z + h_flat * n_z]})
+        m = len(ring)
+        for j in range(m):
+            a, b = ring[j], ring[(j + 1) % m]
+            # outer_top winds a->b increasing theta; outer_bottom reverses so
+            # both caps' outward normals point away from the enclosed volume,
+            # matching the annular strip's own orientation.
+            order = (apex_id, a, b) if name == "outer_top" else (apex_id, b, a)
+            triangles.append({"id": f"{name}_cap_{j:04d}", "vertex_ids": list(order)})
+    return {"format": "membrane.pressure_closure", "version": 2, "mesh_id": mesh["mesh_id"],
+            "extra_vertices": extra_vertices, "triangles": triangles}
+
+
 def compute_fields(mesh: dict, state: dict, h0: float) -> tuple[dict, dict]:
     ids = mesh["vertices"]
     index = {name: i for i, name in enumerate(ids)}

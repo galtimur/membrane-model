@@ -12,9 +12,9 @@ import time
 
 from .diagnostics import initial_diagnostics
 from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
-from .geometry import generate_pore
+from .geometry import generate_pore, generate_pressure_closure
 from .optimizer import STAGES, _success, reset_run, solve
-from .validation import validate_config, validate_state
+from .validation import validate_config, validate_pressure_closure, validate_state
 from .viewer import serve
 
 
@@ -34,6 +34,14 @@ def prepare(config_path: Path):
     validate_schema(mesh, "mesh")
     state = copy.deepcopy(state)
     state["state_id"] = "initial"
+    pressure_closure = None
+    closure_mesh_file = config["loads"]["pressure"]["closure_mesh_file"]
+    if closure_mesh_file:
+        if config["initialization"]["mode"] == "generate_pore":
+            pressure_closure = generate_pressure_closure(mesh, config)
+        else:
+            pressure_closure = read_json(relative_path(config_path.parent, closure_mesh_file))
+        validate_pressure_closure(mesh, state, config["material"]["h0"], pressure_closure)
     computed, arrays, q_ref = validate_state(config, mesh, state)
     reference = {
         "format": "membrane.reference", "version": 2, "mesh_id": mesh["mesh_id"],
@@ -42,11 +50,11 @@ def prepare(config_path: Path):
                   for name, values in zip(arrays["triangle_ids"], q_ref)],
     }
     validate_schema(reference, "reference")
-    return config, mesh, computed, reference, arrays
+    return config, mesh, computed, reference, arrays, pressure_closure
 
 
 def init(config_path: Path, force: bool = False) -> Path:
-    config, mesh, state, reference, arrays = prepare(config_path)
+    config, mesh, state, reference, arrays, pressure_closure = prepare(config_path)
     output = relative_path(config_path.resolve().parent, config["output_directory"])
     if output == config_path.resolve().parent or config_path.resolve().is_relative_to(output):
         raise ValidationError("output_directory cannot contain the input configuration")
@@ -64,6 +72,8 @@ def init(config_path: Path, force: bool = False) -> Path:
     if snapshot["initialization"]["mode"] == "import":
         snapshot["initialization"]["mesh_file"] = "mesh.json"
         snapshot["initialization"]["state_file"] = "states/initial.json"
+    if pressure_closure is not None:
+        snapshot["loads"]["pressure"]["closure_mesh_file"] = "pressure_closure.json"
     diagnostic = initial_diagnostics(config, state, arrays)
     trajectory = {
         "format": "membrane.trajectory", "version": 2, "mesh_id": mesh["mesh_id"],
@@ -75,10 +85,14 @@ def init(config_path: Path, force: bool = False) -> Path:
     for kind, data in (("config", snapshot), ("mesh", mesh), ("state", state),
                        ("reference", reference), ("trajectory", trajectory)):
         validate_schema(data, kind)
+    if pressure_closure is not None:
+        validate_schema(pressure_closure, "pressure_closure")
     write_json(output / "config.json", snapshot)
     write_json(output / "mesh.json", mesh)
     write_json(output / "states" / "initial.json", state)
     write_json(output / "reference.json", reference)
+    if pressure_closure is not None:
+        write_json(output / "pressure_closure.json", pressure_closure)
     write_json(output / "trajectory.json", trajectory)
     return output
 
@@ -96,6 +110,11 @@ def validate_run(directory: Path) -> str:
         raise ValidationError("Run mesh_id mismatch")
     if reference["initial_state_id"] != trajectory["states"][0]["state_id"]:
         raise ValidationError("reference.initial_state_id does not match first trajectory state")
+    closure_mesh_file = config["loads"]["pressure"]["closure_mesh_file"]
+    if closure_mesh_file:
+        pressure_closure = read_json(relative_path(directory, closure_mesh_file))
+        initial = read_json(relative_path(directory, trajectory["states"][0]["state_file"]))
+        validate_pressure_closure(mesh, initial, config["material"]["h0"], pressure_closure)
     state_ids = [entry["state_id"] for entry in trajectory["states"]]
     if len(set(state_ids)) != len(state_ids):
         raise ValidationError("Trajectory repeats state_id")
@@ -158,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.path.is_dir():
                 print(validate_run(args.path))
             else:
-                config, mesh, state, reference, arrays = prepare(args.path)
+                config, mesh, state, reference, arrays, _ = prepare(args.path)
                 print(f"Valid initial input: {len(mesh['vertices'])} vertices, {len(mesh['triangles'])} triangles; "
                       f"minimum thickness={arrays['h'].min():.6g} nm")
         elif args.command == "view":
