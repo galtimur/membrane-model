@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const scene = $("scene"), ctx = scene.getContext("2d");
 const palette = ["#3868b8", "#65d7c7", "#ffd36b", "#ed785d"];
 const groupColors = ["#f2a25c", "#c28afe", "#63d8d0", "#f17f9a", "#bdd782", "#8eb8fa"];
-const model = { run: null, state: null, index: 0, vertices: [], faces: [], groups: [], midplane: null, center: [0,0,0], radius: 1, yaw: -0.6, pitch: 0.4, zoom: 1, dragging: false, drawPending: false, missing: [] };
+const model = { run: null, state: null, index: 0, vertices: [], faces: [], groups: [], midplane: null, center: [0,0,0], radius: 1, yaw: -0.6, pitch: 0.4, zoom: 1, zStretch: 1, dragging: false, drawPending: false, missing: [] };
 
 function error(message) { const e = $("error"); e.textContent = message; e.hidden = false; }
 async function getJSON(url) {
@@ -138,7 +138,7 @@ function canvasSize(canvas) {
   return {w,h,dpr};
 }
 function project(point,w,h) {
-  const x=point[0]-model.center[0], y=point[1]-model.center[1], z=point[2]-model.center[2];
+  const x=point[0]-model.center[0], y=point[1]-model.center[1], z=(point[2]-model.center[2])*model.zStretch;
   const cy=Math.cos(model.yaw), sy=Math.sin(model.yaw), cp=Math.cos(model.pitch), sp=Math.sin(model.pitch);
   const xr=cy*x-sy*y, yr=sy*x+cy*y;
   const scale=Math.min(w,h)*0.42*model.zoom/model.radius;
@@ -299,11 +299,12 @@ $("chart-mode").addEventListener("change",showCharts);
 $("color-field").addEventListener("change",()=>{updateLegend($("color-field").value,model.run.config);queueDraw();});
 for(const id of ["show-neutral","show-terminal","show-midplane","show-directors","show-fixings"]) $(id).addEventListener("change",queueDraw);
 $("opacity").addEventListener("input",()=>{$("opacity-value").textContent=$("opacity").value+"%";queueDraw();});
+$("z-stretch").addEventListener("input",()=>{model.zStretch=Number($("z-stretch").value);$("z-stretch-value").textContent=model.zStretch+"×";queueDraw();});
 scene.addEventListener("pointerdown",e=>{model.dragging=true;scene.setPointerCapture(e.pointerId);model.lastX=e.clientX;model.lastY=e.clientY;});
 scene.addEventListener("pointermove",e=>{if(!model.dragging)return;model.yaw+=(e.clientX-model.lastX)*0.008;model.pitch=Math.max(-1.55,Math.min(1.55,model.pitch+(e.clientY-model.lastY)*0.008));model.lastX=e.clientX;model.lastY=e.clientY;queueDraw();});
 scene.addEventListener("pointerup",()=>{model.dragging=false;});
 scene.addEventListener("pointercancel",()=>{model.dragging=false;});
 scene.addEventListener("wheel",e=>{e.preventDefault();model.zoom=Math.max(0.2,Math.min(12,model.zoom*Math.exp(-e.deltaY*0.001)));queueDraw();},{passive:false});
-scene.addEventListener("dblclick",()=>{model.yaw=-0.6;model.pitch=0.4;model.zoom=1;queueDraw();});
+scene.addEventListener("dblclick",()=>{model.yaw=-0.6;model.pitch=0.4;model.zoom=1;model.zStretch=1;$("z-stretch").value=1;$("z-stretch-value").textContent="1×";queueDraw();});
 window.addEventListener("resize",()=>{queueDraw();if(model.run)showCharts();});
 load().catch(e=>error(e.message));
