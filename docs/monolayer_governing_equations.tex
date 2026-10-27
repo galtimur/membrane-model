@@ -67,15 +67,19 @@ F = \int_S dA\,
 \left[
   \frac{\kappa}{2}\left(\nabla_s\!\cdot\!\mathbf n-J_0\right)^2
   + \frac{k_t}{2}\left|\mathbf n-\mathbf N\right|^2
-  + \frac{K_a}{2}\alpha^2
-\right],
+\right]
++\int_S dA_0\,\frac{K_a}{2}\alpha^2,
+\qquad dA_0=\frac{dA}{1+\alpha},
 \label{eq:monolayer-functional}
 \end{equation}
 where $\mathbf N$ is the surface normal, $\mathbf n$ is the lipid director,
 $\kappa$ is the splay modulus, $k_t$ is the tilt modulus, $K_a$ is the
 stretching modulus of one monolayer, and $J_0$ is the spontaneous
 curvature. Equivalently, the second term is $k_t|\mathbf t|^2/2$. No
-coupling between $\alpha$ and splay is included.
+coupling between $\alpha$ and splay is included. The stretching term is
+integrated over the reference (lipid) area $dA_0=a_0\,dN$, so its cost per
+lipid, $a_0K_a\alpha^2/2$, is monotone and convex for all $\alpha>-1$; to
+second order in $\alpha$ it equals $\int dA\,K_a\alpha^2/2$.
 
 The monolayer exchanges lipids with a reservoir. The tension $\sigma_m$
 acts on the lipid number $N=a_0^{-1}\int_S dA/(1+\alpha)$, not on the area:
@@ -84,8 +88,8 @@ F_\sigma=\sigma_m a_0 N=\sigma_m\int_S\frac{dA}{1+\alpha}.
 \label{eq:tension-on-lipids}
 \end{equation}
 A uniform flat monolayer has the area strain
-$K_a\alpha_\infty(1+\alpha_\infty)^2=\sigma_m$, i.e.
-$\alpha_\infty\approx\sigma_m/K_a$.
+$K_a\alpha_\infty(1+\alpha_\infty/2)=\sigma_m$, i.e.
+$\alpha_\infty=\sqrt{1+2\sigma_m/K_a}-1\approx\sigma_m/K_a$.
 
 For the local planar, small-slope description, $\mathbf n$ denotes the
 in-surface projection of the director. Volumetric incompressibility,

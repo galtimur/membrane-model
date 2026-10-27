@@ -10,17 +10,14 @@ from .formats import ValidationError
 
 
 def far_field_alpha(material: dict) -> float:
-    """Uniform area strain minimizing K_a/2*alpha^2 + sigma_m/(1+alpha)."""
+    """Uniform area strain minimizing (K_a/2*alpha^2 + sigma_m)/(1+alpha).
+
+    Stretch K_a/2*alpha^2 is per reference (lipid) area and tension sigma_m
+    per lipid; per unit frame area both carry 1/(1+alpha). Stationarity:
+    K_a*alpha*(1 + alpha/2) = sigma_m.
+    """
     K_a, sigma = material["K_a"], material["sigma_m"]
-    alpha = sigma / K_a
-    for _ in range(50):
-        residual = K_a * alpha * (1 + alpha)**2 - sigma
-        slope = K_a * (1 + alpha) * (1 + 3 * alpha)
-        step = residual / slope
-        alpha -= step
-        if abs(step) < 1e-15:
-            break
-    return alpha
+    return 2 * sigma / K_a / (1 + math.sqrt(1 + 2 * sigma / K_a))
 
 
 def thickness(h0: float, alpha, J_lump):

@@ -131,21 +131,21 @@ class FunctionalTests(unittest.TestCase):
         self.assertAlmostEqual(A0[0], 0.5, places=12)
         energy, _, _, fields = energy_and_gradient(config, mesh, X, n, A0, X0, A_flat=0.0)
         np.testing.assert_allclose(fields["alpha"], [1.0], atol=1e-12)
-        # The stretch density K_a/2*alpha^2 is integrated against the current
-        # (not reference) triangle area A_T = 2*A0_T here.
-        self.assertAlmostEqual(energy["stretch"], material["K_a"] / 2 * 1.0**2 * (2 * A0[0]), places=12)
+        # The stretch density K_a/2*alpha^2 is integrated against the
+        # reference (lipid) area A0_T, not the current area A_T = 2*A0_T.
+        self.assertAlmostEqual(energy["stretch"], material["K_a"] / 2 * 1.0**2 * A0[0], places=12)
 
     def test_uniform_far_field_strain_is_stationary(self):
         material = self.config["material"]
         alpha_inf = far_field_alpha(material)
         K_a, sigma = material["K_a"], material["sigma_m"]
-        self.assertAlmostEqual(K_a * alpha_inf * (1 + alpha_inf)**2, sigma, places=14)
+        self.assertAlmostEqual(K_a * alpha_inf * (1 + alpha_inf / 2), sigma, places=14)
         energy, _, _, fields = energy_and_gradient(
             self.config, self.mesh, self.X, self.n, self.A0, self.X, self.flat)
         np.testing.assert_allclose(fields["alpha"], alpha_inf, atol=1e-10)
         # Uniform alpha_inf: sigma on lipid number plus K_a on area per lipid
         # act as the far-field tension omega on the excess area.
-        omega = K_a / 2 * alpha_inf**2 + sigma / (1 + alpha_inf)
+        omega = (K_a / 2 * alpha_inf**2 + sigma) / (1 + alpha_inf)
         area = float(np.sum(fields["A"]))
         self.assertAlmostEqual(energy["stretch"] + energy["tension"],
                                omega * (area - self.flat), places=9)

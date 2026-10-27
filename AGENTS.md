@@ -7,8 +7,9 @@ stretching functional
 F = \int_S dA\,\left[
   \frac{\kappa}{2}\left(\nabla_s\!\cdot\!\mathbf n-J_0\right)^2
   + \frac{k_t}{2}\left|\mathbf n-\mathbf N\right|^2
-  + \frac{K_a}{2}\alpha^2
-\right],
+\right]
++ \int_S dA_0\,\frac{K_a}{2}\alpha^2,
+\qquad dA_0=\frac{dA}{1+\alpha},
 \qquad \alpha=\frac{a-a_0}{a_0}.
 \]
 
@@ -16,7 +17,12 @@ Here, \(\mathbf N\) is the surface normal, \(a\) is the area per lipid at
 the neutral surface and \(K_a\) is the stretching modulus of one monolayer.
 In the local planar/small-slope description, \(\mathbf n\) denotes the
 in-surface projection of the director.  No cross terms between \(\alpha\)
-and splay are included.
+and splay are included.  The stretching energy is integrated over the
+reference (lipid) area \(dA_0=a_0\,dN\), not the current area: its cost per
+lipid, \(a_0K_a\alpha^2/2\), is monotone and convex on \(\alpha>-1\) (with
+\(\int dA\,K_a\alpha^2/2\) it would be \(a_0(1+\alpha)K_a\alpha^2/2\), which
+decreases for \(\alpha<-2/3\)). To second order the two agree.  Discretely,
+\(F_{\rm str}=\sum_T sA_{0,T}\,K_a\alpha_T^2/2\).
 
 The mesh is a physical (material) mesh: each triangle's area is tied to its
 lipid content, so \(\alpha\) is not an independent field but is derived per
@@ -25,10 +31,11 @@ triangle from the current geometry, \(\alpha_T=A_T/(s\,A_{0,T})-1\), where
 the initial mesh) and \(s\) is one global lipid-number scale: the frame is
 fixed but the lipid number is not (exchange with a reservoir at chemical
 potential \(\sigma_m\)), so \(s\) is optimized with the shape. A triangle may still stretch or compress relative to
-\(A_{0,T}\), but doing so costs the \(K_a/2\,\alpha^2\) energy above — this
-is also the brake that keeps \(\alpha>-1\): since \(A_{0,T}>0\) is finite,
-\(\alpha_T\to-1\) only as \(A_T\to0\), which is already rejected as a
-degenerate triangle. The tension \(\sigma_m\) acts on the lipid number (a
+\(A_{0,T}\), but doing so costs the \(K_a/2\,\alpha^2\) energy above.  That
+cost stays bounded (\(\le a_0K_a/2\) per lipid as \(\alpha\to-1\)), so it is
+not a hard brake: \(\alpha>-1\) holds because \(A_{0,T}>0\) is finite and
+\(\alpha_T\to-1\) only as \(A_T\to0\), which is rejected as a degenerate
+triangle and prevented by the mesh-shape barrier. The tension \(\sigma_m\) acts on the lipid number (a
 chemical potential per lipid), not on the area:
 
 \[
@@ -39,7 +46,8 @@ F_\sigma=\sigma_m a_0\,(N-N_{\rm flat})
 
 Keep the exact factor \(1/(1+\alpha)\); do not linearize it.  The uniform
 far-field strain \(\alpha_\infty\) solves
-\(K_a\alpha_\infty(1+\alpha_\infty)^2=\sigma_m\).  Admissible states require
+\(K_a\alpha_\infty(1+\alpha_\infty/2)=\sigma_m\), i.e.
+\(\alpha_\infty=\sqrt{1+2\sigma_m/K_a}-1\).  Admissible states require
 \(\alpha>-1\).
 
 In the planar, small-curvature approximation, linearized local volume

@@ -166,7 +166,8 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     A, N, J, h, alpha = (z[k] for k in ("A", "N", "J", "h", "alpha"))
     B, kt, J0, sigma, K_a = (config["material"][k] for k in ("B", "k_t", "J0", "sigma_m", "K_a"))
     # sigma_m acts on the lipid number N = sum A_T/(a0(1+alpha_T)), K_a on
-    # the area per lipid; both measured relative to the uniform flat
+    # the area per lipid integrated over the reference (lipid) area
+    # s*A0_T = A_T/(1+alpha_T); both measured relative to the uniform flat
     # reference at alpha_inf.
     alpha_inf = far_field_alpha(config["material"])
     lipid = 1 / (1 + alpha)
@@ -176,14 +177,16 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     tilt_density = kt / 2 * (np.sum((nbar - N)**2, axis=1) + variance)
     splay_density = B / 2 * ((J - J0)**2 - J0**2)
     components = {"membrane_excess": float(np.dot(A, splay_density + tilt_density)),
-                  "stretch": float(K_a / 2 * (np.dot(A, alpha * alpha) - A_flat * alpha_inf**2)),
+                  "stretch": float(K_a / 2 * (np.dot(A0, alpha * alpha)
+                                              - A_flat * alpha_inf**2 / (1 + alpha_inf))),
                   "tension": float(sigma * (np.dot(A, lipid) - A_flat / (1 + alpha_inf))),
                   "contact": 0.0, "midplane": 0.0, "mesh": 0.0, "boundary": 0.0, "external": 0.0}
     gx, gn = np.zeros_like(X), np.zeros_like(n)
-    # dF/dalpha_T at fixed A_T (stretch + tension); the thickness chain adds
-    # to it below. Then d/dA_T includes dalpha_T/dA_T = 1/A0_T.
-    dF_dalpha = A * (K_a * alpha - sigma * lipid * lipid)
-    adj_A = splay_density + tilt_density + K_a / 2 * alpha * alpha + sigma * lipid
+    # dF/dalpha_T at fixed A_T of stretch A_T*K_a/2*alpha^2/(1+alpha) and
+    # tension; the thickness chain adds to it below. Then d/dA_T includes
+    # dalpha_T/dA_T = 1/A0_T.
+    dF_dalpha = A * lipid * lipid * (K_a * alpha * (1 + alpha / 2) - sigma)
+    adj_A = splay_density + tilt_density + (K_a / 2 * alpha * alpha + sigma) * lipid
     adj_J = A * B * (J - J0)
     adj_N = -kt * A[:, None] * (nbar - N)
     adj_nf = kt * A[:, None, None] * ((nbar - N)[:, None] / 3 + (nf - nbar[:, None]) / 12)

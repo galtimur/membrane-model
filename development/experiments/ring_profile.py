@@ -32,7 +32,7 @@ def profile(run):
     var = np.sum((n[F] - nb[:, None]) ** 2, axis=(1, 2)) / 12
     tilt = m["k_t"] / 2 * (np.sum((nb - z["N"]) ** 2, 1) + var) * z["A"]
     splay = m["B"] / 2 * ((z["J"] - m["J0"]) ** 2 - m["J0"] ** 2) * z["A"]
-    stretch = m["K_a"] / 2 * z["alpha"] ** 2 * z["A"]
+    stretch = m["K_a"] / 2 * z["alpha"] ** 2 * A0  # per reference (lipid) area
     ring = F.min(axis=1) // na  # triangle strip between rings k and k+1
     Y = X + z["h"][:, None] * n
     r = np.hypot(X[:, 0], X[:, 1])
