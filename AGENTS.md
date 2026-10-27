@@ -20,9 +20,11 @@ and splay are included.
 
 The mesh is a physical (material) mesh: each triangle's area is tied to its
 lipid content, so \(\alpha\) is not an independent field but is derived per
-triangle from the current geometry, \(\alpha_T=A_T/A_{0,T}-1\), where
+triangle from the current geometry, \(\alpha_T=A_T/(s\,A_{0,T})-1\), where
 \(A_{0,T}\) is a fixed reference area for that triangle (computed once from
-the initial mesh). A triangle may still stretch or compress relative to
+the initial mesh) and \(s\) is one global lipid-number scale: the frame is
+fixed but the lipid number is not (exchange with a reservoir at chemical
+potential \(\sigma_m\)), so \(s\) is optimized with the shape. A triangle may still stretch or compress relative to
 \(A_{0,T}\), but doing so costs the \(K_a/2\,\alpha^2\) energy above — this
 is also the brake that keeps \(\alpha>-1\): since \(A_{0,T}>0\) is finite,
 \(\alpha_T\to-1\) only as \(A_T\to0\), which is already rejected as a

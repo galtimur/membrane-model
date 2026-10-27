@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import argparse
 import copy
-import math
 from pathlib import Path
 import shutil
 import sys
 import time
+
+import numpy as np
 
 from .diagnostics import initial_diagnostics
 from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
@@ -19,13 +20,27 @@ from .validation import validate_config, validate_midplane, validate_state
 from .viewer import serve
 
 
+def frame_area(mesh: dict, state: dict) -> float:
+    """Area of the flat reference with the same (polygonal) frame: sum of the
+    vector areas of the outer boundary loops. Using the circle's 2*pi*R^2
+    instead charges sigma_m for the inscribed polygon's area deficit."""
+    X = {v["id"]: v["X"] for v in state["vertices"]}
+    total = 0.0
+    for group in mesh["groups"]:
+        if group["kind"] == "boundary":
+            p = [X[a] for a, _ in group["edge_vertex_ids"]]
+            q = [X[b] for _, b in group["edge_vertex_ids"]]
+            total += float(np.linalg.norm(np.cross(p, q).sum(axis=0))) / 2
+    return total
+
+
 def prepare(config_path: Path):
     config_path = config_path.resolve()
     config = read_json(config_path)
     validate_config(config, config_path.parent)
     if config["initialization"]["mode"] == "generate_pore":
         mesh, state = generate_pore(config)
-        A_flat = 2 * math.pi * config["geometry"]["outer_radius"] ** 2
+        A_flat = frame_area(mesh, state)
     else:
         setup = config["initialization"]
         mesh = read_json(relative_path(config_path.parent, setup["mesh_file"]))

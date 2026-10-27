@@ -24,7 +24,7 @@
   },
   "mesh_resolution": {
     "flat_meridional_intervals": 20,
-    "rim_meridional_intervals": 24,
+    "rim_meridional_intervals": 32,
     "azimuthal_intervals": 96
   },
   "initialization": {

@@ -46,6 +46,26 @@ def reference_face_areas(X0, faces, material: dict):
     return face_areas(X0, faces) / (1 + far_field_alpha(material))
 
 
+def graded_radii(join: float, outer: float, count: int, first: float) -> list[float]:
+    """`count` intervals from `join` to `outer`, the first of length `first`,
+    growing geometrically (uniform if that is already finer)."""
+    length = outer - join
+    if count * first >= length:
+        return [join + length * k / count for k in range(count + 1)]
+    lo, hi = 1.0, 2.0
+    while first * (hi**count - 1) / (hi - 1) < length:
+        hi *= 2
+    for _ in range(200):
+        q = (lo + hi) / 2
+        lo, hi = (q, hi) if first * (q**count - 1) / (q - 1) < length else (lo, q)
+    q = (lo + hi) / 2
+    radii = [join]
+    for k in range(count):
+        radii.append(radii[-1] + first * q**k)
+    radii[-1] = outer
+    return radii
+
+
 def generate_pore(config: dict) -> tuple[dict, dict]:
     g = config["geometry"]
     extent = config["geometry_init"]["rim_radial_extent"]
@@ -55,9 +75,13 @@ def generate_pore(config: dict) -> tuple[dict, dict]:
     if outer <= join:
         raise ValidationError("geometry.outer_radius must exceed pore_radius + rim_radial_extent")
     nf, nr, na = (resolution[k] for k in ("flat_meridional_intervals", "rim_meridional_intervals", "azimuthal_intervals"))
+    # The deformation decays within a few nm of the rim, so the flat parts
+    # start at the rim's meridional spacing at the junction and coarsen
+    # geometrically toward the frame.
+    radii = graded_radii(join, outer, nf, extent * math.pi / nr)
     profile = []
-    for k in range(nf + 1):
-        profile.append((outer + (join - outer) * k / nf, half, 0.0, -1.0))
+    for r in reversed(radii):
+        profile.append((r, half, 0.0, -1.0))
     for k in range(1, nr + 1):
         phi = math.pi * k / nr
         r = radius + extent * (1 - math.sin(phi))
@@ -67,8 +91,8 @@ def generate_pore(config: dict) -> tuple[dict, dict]:
         normal_r, normal_z = 1.3 * math.sin(phi), -math.cos(phi)
         norm = math.hypot(normal_r, normal_z)
         profile.append((r, z, normal_r / norm, normal_z / norm))
-    for k in range(1, nf + 1):
-        profile.append((join + (outer - join) * k / nf, -half, 0.0, 1.0))
+    for r in radii[1:]:
+        profile.append((r, -half, 0.0, 1.0))
 
     count_r = len(profile)
     vertices, state_vertices, triangles = [], [], []

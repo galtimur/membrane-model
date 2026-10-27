@@ -524,6 +524,10 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
     for index in range(start, len(STAGES)):
         stage = _stage_params(config, index)
         name = stage[0]
+        # Re-seed with unit directors, exactly as a resume from the stage
+        # checkpoint does, so both paths are identical.
+        X, n, _, _ = problem.unpack(variables)
+        variables = problem.pack(X, n, *problem.unpack_extra(variables))
         try:
             energy, gradient, diagnostic, _, _ = problem.evaluate(variables, stage)
         except ValidationError as exc:
