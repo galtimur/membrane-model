@@ -149,3 +149,66 @@ class FunctionalTests(unittest.TestCase):
         area = float(np.sum(fields["A"]))
         self.assertAlmostEqual(energy["stretch"] + energy["tension"],
                                omega * (area - self.flat), places=9)
+
+
+def _strip_mesh(rows, cols):
+    """Structured triangulation of a (rows+1) x (cols+1) node grid with
+    alternating diagonals; returns (mesh, faces)."""
+    w, faces = cols + 1, []
+    for j in range(rows):
+        for i in range(cols):
+            a, b, c, d = j * w + i, j * w + i + 1, (j + 1) * w + i + 1, (j + 1) * w + i
+            faces += [(a, b, c), (a, c, d)] if (i + j) % 2 else [(a, b, d), (b, c, d)]
+    names = [f"v{i}" for i in range((rows + 1) * w)]
+    mesh = {"vertices": names, "groups": [],
+            "triangles": [{"id": f"t{k}", "vertex_ids": [names[i] for i in f]}
+                          for k, f in enumerate(faces)]}
+    return mesh, np.asarray(faces)
+
+
+def _tilt_only(mesh, X, n, faces):
+    material = {"B": 0.0, "k_t": 1.0, "K_a": 1.0, "J0": 0.0, "h0": 1.0, "sigma_m": 0.0}
+    config = {"material": material, "boundary_conditions": [],
+              "loads": {"nodal_forces": [], "face_tractions": []}}
+    x = X[faces]
+    A = np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1) / 2
+    energy, _, gn, _ = energy_and_gradient(config, mesh, X, n, A, X, 0.0)
+    return energy["membrane_excess"], gn
+
+
+class TiltDiscretizationTests(unittest.TestCase):
+    def test_tilt_bias_vanishes_faster_than_l2_on_cylinder(self):
+        # Director equal to the exact normal at the nodes of a cylinder
+        # patch: the continuum tilt is zero. A constant face normal leaves
+        # an O(l^2) energy density; edge normals leave O(l^3) (from the
+        # one-sided open-boundary edges).
+        R, densities = 2.0, []
+        for m in (4, 8, 16):
+            theta = np.linspace(-0.25, 0.25, m + 1)
+            X = np.array([[R * np.cos(t), R * np.sin(t), z]
+                          for z in np.linspace(0, 2, 2 * m + 1) for t in theta])
+            n = X * [1, 1, 0] / R
+            mesh, faces = _strip_mesh(2 * m, m)
+            densities.append(_tilt_only(mesh, X, n, faces)[0])
+        self.assertGreater(densities[0] / densities[1], 7)
+        self.assertGreater(densities[1] / densities[2], 7)
+
+    def test_crease_is_not_free(self):
+        # A flat strip folded by 2*theta along a node line. Nodal normals
+        # would let n_i = N_i make the tilt vanish; with edge normals the
+        # minimum over all nodal directors (tilt is quadratic in n) stays
+        # ~ k_t theta^2 l per unit crease length.
+        m, theta = 4, 0.2
+        xs, ys = np.linspace(-1, 1, 2 * m + 1), np.linspace(0, 1, m + 1)
+        X = np.array([[x * np.cos(theta), y, abs(x) * np.sin(theta)] for y in ys for x in xs])
+        mesh, faces = _strip_mesh(m, 2 * m)
+        n0 = np.zeros_like(X)
+        _, b = _tilt_only(mesh, X, n0, faces)
+        H = np.empty((n0.size, n0.size))
+        for k in range(n0.size):
+            e = np.zeros(n0.size)
+            e[k] = 1
+            H[:, k] = (_tilt_only(mesh, X, e.reshape(X.shape), faces)[1] - b).ravel()
+        n_opt = np.linalg.lstsq(H, -b.ravel(), rcond=None)[0].reshape(X.shape)
+        minimum = _tilt_only(mesh, X, n_opt, faces)[0]
+        self.assertGreater(minimum, 0.05 * theta**2 / m)

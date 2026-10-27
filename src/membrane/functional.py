@@ -29,11 +29,23 @@ def _geometry(X, n, faces, h0, A0):
         np.add.at(T, faces[:, k], A * alpha)
     if np.any(W <= 0):
         raise ValidationError("Isolated neutral vertex")
+    # Edge normals for the tilt: N_e is the normalized area-weighted sum of
+    # the (one or two) faces sharing edge e; face edge k joins corners k, k+1.
+    pairs = np.stack((faces, np.roll(faces, -1, axis=1)), axis=2)
+    lo, hi = pairs.min(axis=2), pairs.max(axis=2)
+    _, edge = np.unique((lo * len(X) + hi).ravel(), return_inverse=True)
+    edge = edge.reshape(-1, 3)
+    Csum = np.zeros((edge.max() + 1, 3))
+    np.add.at(Csum, edge.ravel(), np.repeat(C, 3, axis=0))
+    Clen = np.linalg.norm(Csum, axis=1)
+    if np.any(Clen <= 1e-12):
+        raise ValidationError("Edge normal is undefined due to cancelling adjacent face normals")
     Jl = S / W
     alpha_lump = T / W
     h = thickness(h0, alpha_lump, Jl)
     return dict(A=A, N=N, C=C, L=L, d=d, Bvec=Bvec, J=J, W=W, Jl=Jl, h=h,
-                alpha=alpha, T=T, alpha_lump=alpha_lump)
+                alpha=alpha, T=T, alpha_lump=alpha_lump,
+                edge=edge, Ne=Csum / Clen[:, None], Clen=Clen)
 
 
 def _scatter(target, faces, values):
@@ -172,9 +184,14 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     alpha_inf = far_field_alpha(config["material"])
     lipid = 1 / (1 + alpha)
     nf = n[faces]
-    nbar = nf.mean(axis=1)
-    variance = np.sum((nf - nbar[:, None])**2, axis=(1, 2)) / 12
-    tilt_density = kt / 2 * (np.sum((nbar - N)**2, axis=1) + variance)
+    # Tilt of the P1 director against the Crouzeix-Raviart (edge-midpoint)
+    # interpolant of the edge normals N_e, integrated exactly by the
+    # edge-midpoint rule: A_T/3 sum_k |(n_k + n_{k+1})/2 - N_e(k)|^2. Unlike a
+    # constant face normal it carries no O(l^2) bias ~ l^2 |grad n|^2/12;
+    # unlike nodal normals it leaves no free crease (3 edges per vertex).
+    edge, Ne = z["edge"], z["Ne"]
+    tm = (nf + np.roll(nf, -1, axis=1)) / 2 - Ne[edge]
+    tilt_density = kt / 6 * np.sum(tm**2, axis=(1, 2))
     splay_density = B / 2 * ((J - J0)**2 - J0**2)
     components = {"membrane_excess": float(np.dot(A, splay_density + tilt_density)),
                   "stretch": float(K_a / 2 * (np.dot(A0, alpha * alpha)
@@ -188,8 +205,8 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     dF_dalpha = A * lipid * lipid * (K_a * alpha * (1 + alpha / 2) - sigma)
     adj_A = splay_density + tilt_density + (K_a / 2 * alpha * alpha + sigma) * lipid
     adj_J = A * B * (J - J0)
-    adj_N = -kt * A[:, None] * (nbar - N)
-    adj_nf = kt * A[:, None, None] * ((nbar - N)[:, None] / 3 + (nf - nbar[:, None]) / 12)
+    adj_tm = kt / 3 * A[:, None, None] * tm
+    adj_nf = (adj_tm + np.roll(adj_tm, 1, axis=1)) / 2
     if contact is not None:
         Y = X + h[:, None] * n
         g, dg_dY, f, dg_dw = contact["midplane"].gap_and_gradient(Y, contact["w"])
@@ -229,7 +246,11 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     adj_x = np.stack((adj_d[:, 1] - adj_d[:, 2], adj_d[:, 2] - adj_d[:, 0],
                       adj_d[:, 0] - adj_d[:, 1]), axis=1)
     adj_C += adj_A[:, None] * N / 2
-    adj_C += (adj_N - np.einsum("ij,ij->i", adj_N, N)[:, None] * N) / L[:, None]
+    # N_e = Csum_e/|Csum_e| with Csum_e the sum of C_T over the faces of e.
+    adj_Ne = np.zeros_like(Ne)
+    np.add.at(adj_Ne, edge.ravel(), -adj_tm.reshape(-1, 3))
+    adj_Ne = (adj_Ne - np.einsum("ij,ij->i", adj_Ne, Ne)[:, None] * Ne) / z["Clen"][:, None]
+    adj_C += adj_Ne[edge].sum(axis=1)
     e1, e2 = X[faces[:, 1]] - X[faces[:, 0]], X[faces[:, 2]] - X[faces[:, 0]]
     adj_e1, adj_e2 = np.cross(e2, adj_C), np.cross(adj_C, e1)
     adj_x[:, 0] -= adj_e1 + adj_e2
