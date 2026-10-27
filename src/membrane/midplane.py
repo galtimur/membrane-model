@@ -227,8 +227,8 @@ def generate_midplane(config: dict, z_mid: float = 0.0):
     return P, faces
 
 
-def generate_midplane_tube(config: dict):
-    """Coarse cylinder of radius tube_radius about the z axis, one spacing
+def generate_midplane_tube(config: dict, radius: float | None = None):
+    """Coarse cylinder of radius `radius` (default tube_radius) about the z axis, one spacing
     longer than the tube at each end (the end rings' tail ends must project
     inside it), with outward normals. Rows are staggered by half a step (a
     triangular lattice) with an irrational azimuthal offset, as in
@@ -237,7 +237,7 @@ def generate_midplane_tube(config: dict):
     """
     g = config["geometry"]
     spacing = config["numerics"]["midplane_spacing"]
-    R, half = g["tube_radius"], g["tube_length"] / 2 + spacing
+    R, half = radius or g["tube_radius"], g["tube_length"] / 2 + spacing
     m = max(6, round(2 * math.pi * R / spacing))
     rows = max(1, round(2 * half / (spacing * math.sqrt(3) / 2)))
     P = [(R * math.cos(2 * math.pi * (j + 0.381966 + 0.5 * (r % 2)) / m),
@@ -260,10 +260,12 @@ def generate_midplane_tube(config: dict):
     return P, faces
 
 
-def generate_reference_midplane(config: dict):
-    """Reference mid surface M0 of a `generate_*` initialization mode."""
+def generate_reference_midplane(config: dict, base_dir=None):
+    """Reference mid surface M0 of a `generate_*` initialization mode (a
+    tube's at the mid radius R_t of its generator, see `tube_parameters`)."""
     if config["initialization"]["mode"] == "generate_tube":
-        return generate_midplane_tube(config)
+        from .geometry import tube_parameters
+        return generate_midplane_tube(config, tube_parameters(config, base_dir)[0])
     return generate_midplane(config)
 
 

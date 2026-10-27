@@ -169,6 +169,9 @@
                 "generate_pore",
                 "generate_tube"
               ]
+            },
+            "base_run": {
+              "$ref": "#/$defs/path"
             }
           }
         },
@@ -438,6 +441,34 @@
                 "inward",
                 "outward"
               ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "group",
+            "center",
+            "tube_axis",
+            "pore_axis"
+          ],
+          "properties": {
+            "type": {
+              "const": "fix_cylinder_intersection"
+            },
+            "group": {
+              "$ref": "#/$defs/id"
+            },
+            "center": {
+              "$ref": "#/$defs/vec3"
+            },
+            "tube_axis": {
+              "$ref": "#/$defs/vec3"
+            },
+            "pore_axis": {
+              "$ref": "#/$defs/vec3"
             }
           }
         },
@@ -1391,7 +1422,6 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "tube_radius",
         "tube_length"
       ],
       "properties": {
@@ -1400,6 +1430,22 @@
         },
         "tube_length": {
           "$ref": "#/$defs/positive"
+        },
+        "pore": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "radius",
+            "rim_extent"
+          ],
+          "properties": {
+            "radius": {
+              "$ref": "#/$defs/positive"
+            },
+            "rim_extent": {
+              "$ref": "#/$defs/positive"
+            }
+          }
         }
       }
     },
@@ -1418,6 +1464,16 @@
         "azimuthal_intervals": {
           "type": "integer",
           "minimum": 8
+        },
+        "rim_meridional_intervals": {
+          "type": "integer",
+          "minimum": 2,
+          "multipleOf": 2
+        },
+        "pore_patch_intervals": {
+          "type": "integer",
+          "minimum": 4,
+          "multipleOf": 2
         }
       }
     }

@@ -65,7 +65,7 @@ def prepare(config_path: Path):
     validate_config(config, config_path.parent)
     generated = config["initialization"]["mode"] != "import"
     if generated:
-        mesh, state = generate_mesh(config)
+        mesh, state = generate_mesh(config, config_path.parent)
         A_flat = reference_area(config, mesh, state)
     else:
         setup = config["initialization"]
@@ -77,7 +77,7 @@ def prepare(config_path: Path):
     state = copy.deepcopy(state)
     state["state_id"] = "initial"
     if generated:
-        midplane = midplane_document(*generate_reference_midplane(config), mesh["mesh_id"])
+        midplane = midplane_document(*generate_reference_midplane(config, config_path.parent), mesh["mesh_id"])
     else:
         midplane = read_json(relative_path(config_path.parent, config["initialization"]["midplane_file"]))
     validate_midplane(mesh, midplane)

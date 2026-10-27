@@ -10,7 +10,8 @@ import numpy as np
 from .closure import Closure
 from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
 from .functional import energy_and_gradient, _geometry, mesh_regularization_reference
-from .geometry import face_components, reference_face_areas, tail_folds
+from .geometry import (intersection_angle, intersection_frame, intersection_point, lipid_regions,
+                       reference_face_areas, tail_folds)
 from .midplane import Midplane
 from .validation import validate_config, validate_midplane, validate_state
 
@@ -28,9 +29,10 @@ CFL_STEP_FRACTION = 0.1
 
 
 class ReducedProblem:
-    """Variables: free X, throat angles, radial positions of radially sliding
-    vertices, free directors, mid-surface heights w and the scaled logs of
-    the reservoir lipid-number scales s (one per mesh component)."""
+    """Variables: free X, throat angles (cylindrical and cylinder-intersection
+    throats), radial positions of radially sliding vertices, free directors,
+    mid-surface heights w and the scaled logs of the reservoir lipid-number
+    scales s (one per lipid region)."""
 
     def __init__(self, config, mesh, reference, initial, midplane):
         self.config, self.mesh, self.reference = config, mesh, reference
@@ -49,6 +51,7 @@ class ReducedProblem:
         self.fixed_n_values = self.n0.copy()
         cylindrical = {}
         sliding = {}
+        saddle = {}
         for rule in config["boundary_conditions"]:
             vertices = [self.ids[name] for name in self.groups[rule["group"]].get("vertex_ids", [])]
             if rule["type"] == "fix_position":
@@ -63,6 +66,10 @@ class ReducedProblem:
                     if i in cylindrical:
                         raise ValidationError("Overlapping cylindrical constraints")
                     cylindrical[i] = rule
+            elif rule["type"] == "fix_cylinder_intersection":
+                frame = intersection_frame(rule, self.X0[vertices])
+                for i in vertices:
+                    saddle[i] = frame
             elif rule["type"] in ("radial_slide", "fix_director_radial"):
                 center, axis = np.asarray(rule["center"]), np.asarray(rule["axis"])
                 for i in vertices:
@@ -75,6 +82,8 @@ class ReducedProblem:
                         # so the radial director is a constant vector.
                         self.fixed_n[i] = True
                         self.fixed_n_values[i] = radial if rule["orientation"] == "outward" else -radial
+        self.sad_ids = np.asarray(sorted(saddle), dtype=int)
+        self.sad_frame = [saddle[i] for i in self.sad_ids]
         self.ray_ids = np.asarray(sorted(sliding), dtype=int)
         self.ray_dir = np.asarray([sliding[i] for i in self.ray_ids]).reshape(-1, 3)
         self.ray_base = self.X0[self.ray_ids] - np.einsum("ij,ij->i", self.X0[self.ray_ids], self.ray_dir)[:, None] * self.ray_dir
@@ -102,14 +111,16 @@ class ReducedProblem:
             setattr(self, key, np.asarray(getattr(self, key)))
         self.free_x[self.cyl_ids] = False
         self.free_x[self.ray_ids] = False
+        self.free_x[self.sad_ids] = False
         self.free_n = ~self.fixed_n
         self.nx = int(np.sum(self.free_x))
         self.nc = len(self.cyl_ids)
+        self.nsd = len(self.sad_ids)
         self.nr = len(self.ray_ids)
-        self.nxc = self.nx + self.nc + self.nr
+        self.nxc = self.nx + self.nc + self.nsd + self.nr
         self.na = self.nxc + 3 * int(np.sum(self.free_n))
         self.A0 = reference_face_areas(self.X0, self.faces, config["material"])
-        self.component = face_components(self.faces)
+        self.component = lipid_regions(mesh, self.faces)
         self.ns = int(self.component.max()) + 1
         # Contact weights: lumped reference area per neutral vertex.
         self.contact_weight = np.zeros(len(self.X0))
@@ -145,13 +156,14 @@ class ReducedProblem:
             displacement = X[self.cyl_ids] - self.cyl_center - self.cyl_axial[:, None] * self.cyl_axis
             angles = np.arctan2(np.sum(displacement * self.cyl_e2, axis=1),
                                 np.sum(displacement * self.cyl_e1, axis=1))
+        saddle = np.asarray([intersection_angle(f, X[i]) for i, f in zip(self.sad_ids, self.sad_frame)])
         radii = np.einsum("ij,ij->i", X[self.ray_ids], self.ray_dir)
         w = np.zeros(self.nw) if w is None else np.asarray(w, float)
         s = np.atleast_1d(np.asarray(lipid_scale, float))
         s = np.full(self.ns, s[0]) if s.size == 1 else s
         if s.size != self.ns:
-            raise ValidationError(f"lipid_scale has {s.size} entries for {self.ns} mesh components")
-        return np.concatenate((X[self.free_x], angles, radii, n[self.free_n].ravel(), w,
+            raise ValidationError(f"lipid_scale has {s.size} entries for {self.ns} lipid regions")
+        return np.concatenate((X[self.free_x], angles, saddle, radii, n[self.free_n].ravel(), w,
                                np.log(s) * self.s_scale))
 
     def unpack(self, variables):
@@ -164,7 +176,12 @@ class ReducedProblem:
             radial = c[:, None] * self.cyl_e1 + s[:, None] * self.cyl_e2
             tangent = self.cyl_radius[:, None] * (-s[:, None] * self.cyl_e1 + c[:, None] * self.cyl_e2)
             X[self.cyl_ids] = self.cyl_center + self.cyl_axial[:, None] * self.cyl_axis + self.cyl_radius[:, None] * radial
-        radii = variables[self.nx + self.nc:self.nxc]
+        psi = variables[self.nx + self.nc:self.nx + self.nc + self.nsd]
+        saddle_tangent = np.empty((self.nsd, 3))
+        for k, (i, f) in enumerate(zip(self.sad_ids, self.sad_frame)):
+            X[i], saddle_tangent[k] = intersection_point(f, psi[k])
+        tangent = (tangent, saddle_tangent)
+        radii = variables[self.nx + self.nc + self.nsd:self.nxc]
         X[self.ray_ids] = self.ray_base + radii[:, None] * self.ray_dir
         raw = variables[self.nxc:self.na].reshape((-1, 3))
         norms = np.linalg.norm(raw, axis=1)
@@ -205,16 +222,20 @@ class ReducedProblem:
             raise ValidationError("Trial mesh quality below threshold")
         torque = gn - np.sum(gn * n, axis=1)[:, None] * n
         grad_n = torque[self.free_n] / norms[:, None]
+        tangent, saddle_tangent = tangent
         grad_c = np.sum(gx[self.cyl_ids] * tangent, axis=1)
+        grad_sd = np.sum(gx[self.sad_ids] * saddle_tangent, axis=1)
         grad_r = np.einsum("ij,ij->i", gx[self.ray_ids], self.ray_dir)
         grad_s = np.bincount(self.component, weights=fields["dF_dlog_s_face"], minlength=self.ns)
-        reduced = np.concatenate((gx[self.free_x], grad_c, grad_r, grad_n.ravel(), fields["grad_w"],
+        reduced = np.concatenate((gx[self.free_x], grad_c, grad_sd, grad_r, grad_n.ravel(), fields["grad_w"],
                                   grad_s / self.s_scale))
         reduced_x = np.where(self.free_x, gx, 0)
         force = np.linalg.norm(reduced_x, axis=1)
         if self.nc:
             force[self.cyl_ids] = np.abs(grad_c) / self.cyl_radius
         force[self.ray_ids] = np.abs(grad_r)
+        if self.nsd:
+            force[self.sad_ids] = np.abs(grad_sd) / np.linalg.norm(saddle_tangent, axis=1)
         diagnostics = {
             "force_max": float(np.max(force)),
             "director_torque_max": float(np.max(np.linalg.norm(torque[self.free_n], axis=1), initial=0)),
@@ -284,7 +305,12 @@ def _kkt_diagnostics(problem, variables, gradient, diagnostic):
     if problem.nc:
         force_norm[problem.cyl_ids] = (np.abs(gradient[problem.nx:problem.nx + problem.nc])
                                        / problem.cyl_radius)
-    force_norm[problem.ray_ids] = np.abs(gradient[problem.nx + problem.nc:problem.nxc])
+    if problem.nsd:
+        _, _, (_, saddle_tangent), _ = problem.unpack(variables)
+        start = problem.nx + problem.nc
+        force_norm[problem.sad_ids] = (np.abs(gradient[start:start + problem.nsd])
+                                       / np.linalg.norm(saddle_tangent, axis=1))
+    force_norm[problem.ray_ids] = np.abs(gradient[problem.nx + problem.nc + problem.nsd:problem.nxc])
     torque = gradient[problem.nxc:problem.na].reshape((-1, 3)) * director_norms[:, None]
     force_max = float(np.max(force_norm, initial=0))
     torque_max = float(np.max(np.linalg.norm(torque, axis=1), initial=0))

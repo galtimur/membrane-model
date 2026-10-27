@@ -68,6 +68,26 @@ uv run membrane solve examples/reference_tube_run
 сетки и тормозит большие изменения радиуса; на это нужно проверять
 (`numerics.mesh_regularization_scale`).
 
+### Трубка с порой
+
+[examples/reference_tube_pore.json](examples/reference_tube_pore.json) —
+та же трубка с порой радиуса `1.5 nm` в стенке. Начальная геометрия берётся
+из сошедшейся трубы без поры (`initialization.base_run:
+"reference_tube_run"`), края закреплены. Энергия поры — разность с
+[examples/reference_tube_fixed.json](examples/reference_tube_fixed.json)
+(та же труба тем же генератором, без поры):
+
+```bash
+uv run membrane solve examples/reference_tube_run --max-iterations-per-stage 400
+uv run membrane init examples/reference_tube_pore.json
+uv run membrane solve examples/reference_tube_pore_run --max-iterations-per-stage 400
+uv run membrane init examples/reference_tube_fixed.json
+uv run membrane solve examples/reference_tube_fixed_run --max-iterations-per-stage 400
+```
+
+Определение радиуса поры (проекционное, горло на средней цилиндрической
+поверхности) — в разделе «Трубка с порой» контракта данных.
+
 ## Пошаговый запуск
 
 Нужны `uv` и Python 3.10 или новее. Команды выполняйте из корня репозитория.

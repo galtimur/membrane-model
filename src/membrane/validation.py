@@ -8,7 +8,7 @@ import math
 import numpy as np
 
 from .formats import ValidationError, relative_path, validate_schema
-from .geometry import compute_fields
+from .geometry import compute_fields, intersection_frame
 
 
 def is_tube(config: dict) -> bool:
@@ -25,12 +25,21 @@ def validate_config(config: dict, base) -> None:
             raise ValidationError("outer_radius must exceed pore_radius + rim_radial_extent")
     for key in ("output_directory",):
         relative_path(base, config[key])
+    if config["initialization"].get("base_run"):
+        relative_path(base, config["initialization"]["base_run"])
+    if is_tube(config):
+        g, res = config["geometry"], config["mesh_resolution"]
+        if "tube_radius" not in g and not config["initialization"].get("base_run"):
+            raise ValidationError("geometry.tube_radius is required without initialization.base_run")
+        if "pore" in g and not {"rim_meridional_intervals", "pore_patch_intervals"} <= set(res):
+            raise ValidationError("a tube pore needs mesh_resolution.rim_meridional_intervals and pore_patch_intervals")
     if config["initialization"]["mode"] == "import":
         for key in ("mesh_file", "state_file", "midplane_file"):
             relative_path(base, config["initialization"][key])
     for rule in config["boundary_conditions"]:
-        if "axis" in rule and abs(np.linalg.norm(rule["axis"]) - 1) > 1e-8:
-            raise ValidationError(f"{rule['type']} axis must be unit length")
+        for key in ("axis", "tube_axis", "pore_axis"):
+            if key in rule and abs(np.linalg.norm(rule[key]) - 1) > 1e-8:
+                raise ValidationError(f"{rule['type']} {key} must be unit length")
         if "vector" in rule and abs(np.linalg.norm(rule["vector"]) - 1) > 1e-8:
             raise ValidationError(f"{rule['type']} vector must be unit length")
 
@@ -160,6 +169,7 @@ def validate_boundaries(config: dict, mesh: dict, state: dict, groups: dict,
     cylindrical = {}
     sliding = {}
     radial_n = {}
+    saddle = {}
     for rule in config["boundary_conditions"]:
         gid = rule["group"]
         if gid not in groups:
@@ -196,6 +206,10 @@ def validate_boundaries(config: dict, mesh: dict, state: dict, groups: dict,
                 tol = config["tolerances"]["boundary_radius"]
                 if max(abs(radial - rule["radius"]), abs(axial - rule["axial_coordinate"])) > tol:
                     raise ValidationError(f"Initial throat constraint fails at {vid}")
+            elif kind == "fix_cylinder_intersection":
+                if vid in saddle or vid in cylindrical or vid in sliding:
+                    raise ValidationError(f"Duplicate throat or radial constraint at {vid}")
+                saddle[vid] = rule
             elif kind == "radial_slide":
                 if vid in sliding or vid in cylindrical:
                     raise ValidationError(f"Duplicate radial or cylindrical constraint at {vid}")
@@ -219,6 +233,18 @@ def validate_boundaries(config: dict, mesh: dict, state: dict, groups: dict,
     for vid, rule in cylindrical.items():
         if len(fixed[vid]) == 3:
             raise ValidationError(f"Cylindrical constraint duplicates full position fixing at {vid}")
+    for gid in {rule["group"] for rule in config["boundary_conditions"] if rule["type"] == "fix_cylinder_intersection"}:
+        rule = next(r for r in config["boundary_conditions"] if r["type"] == "fix_cylinder_intersection" and r["group"] == gid)
+        vids = groups[gid]["vertex_ids"]
+        c, t, p, _, R_t, r_p = intersection_frame(rule, [X[v] for v in vids])
+        tol = config["tolerances"]["boundary_radius"]
+        for vid in vids:
+            v = X[vid] - c
+            if (abs(np.linalg.norm(v - np.dot(v, t) * t) - R_t) > tol
+                    or abs(np.linalg.norm(v - np.dot(v, p) * p) - r_p) > tol or np.dot(v, p) <= 0):
+                raise ValidationError(f"Initial throat is off the cylinder intersection at {vid}")
+            if fixed[vid]:
+                raise ValidationError(f"fix_cylinder_intersection combined with fix_position at {vid}")
     for vid in sliding:
         if fixed[vid]:
             raise ValidationError(f"radial_slide combined with fix_position at {vid}")
@@ -278,6 +304,12 @@ def validate_boundaries(config: dict, mesh: dict, state: dict, groups: dict,
         radial /= np.linalg.norm(radial)
         for basis in (axis, radial):
             rigid_rows.append(np.r_[basis, np.cross(X[vid], basis)])
+    for vid, rule in saddle.items():
+        c, t, p = (np.asarray(rule[k], float) for k in ("center", "tube_axis", "pore_axis"))
+        v = X[vid] - c
+        for normal in (v - np.dot(v, t) * t, v - np.dot(v, p) * p):
+            normal = normal / np.linalg.norm(normal)
+            rigid_rows.append(np.r_[normal, np.cross(X[vid], normal)])
     for vid, rule in sliding.items():
         axis, center = np.asarray(rule["axis"]), np.asarray(rule["center"])
         v = X[vid] - center
