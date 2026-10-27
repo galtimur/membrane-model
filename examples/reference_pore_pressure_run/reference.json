@@ -1,7 +1,0 @@
-{
-  "format": "membrane.reference",
-  "version": 2,
-  "mesh_id": "pore",
-  "initial_state_id": "initial",
-  "A_flat": 3619.1147369354417
-}

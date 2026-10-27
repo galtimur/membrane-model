@@ -36,11 +36,12 @@ def face_areas(X, faces):
 
 
 def reference_face_areas(X0, faces, material: dict):
-    """Per-triangle zero-strain reference area A0, s.t. alpha_T=A_T/A0_T-1.
+    """Per-triangle zero-strain reference area A0 of the initial lipid content.
 
-    The as-generated/as-given mesh already sits at the uniform far-field
-    strain alpha_inf (lipids under ambient tension sigma_m), so its own area
-    is A0*(1+alpha_inf), not A0 itself.
+    alpha_T = A_T/(s*A0_T) - 1 with the reservoir lipid-number scale s
+    (state["lipid_scale"], 1 initially). The as-generated/as-given mesh
+    already sits at the uniform far-field strain alpha_inf (lipids under
+    ambient tension sigma_m), so its own area is A0*(1+alpha_inf).
     """
     return face_areas(X0, faces) / (1 + far_field_alpha(material))
 
@@ -98,35 +99,6 @@ def generate_pore(config: dict) -> tuple[dict, dict]:
     return mesh, state
 
 
-def generate_pressure_closure(mesh: dict, config: dict) -> dict:
-    """Close the hydrophobic volume between the monolayers with a band at R_out.
-
-    The band joins `outer_top` and `outer_bottom` ring-to-ring (no extra
-    vertices). Together with the neutral surface taken with reversed
-    orientation (-N, since N points along the director into the tails) it
-    bounds the region between the two neutral surfaces, outward-oriented.
-    """
-    groups = {g["id"]: g for g in mesh["groups"]}
-    top, bottom = groups["outer_top"]["vertex_ids"], groups["outer_bottom"]["vertex_ids"]
-    if len(top) != len(bottom):
-        raise ValidationError("outer_top and outer_bottom must have the same vertex count")
-    m = len(top)
-    triangles = []
-    for j in range(m):
-        t0, t1, b0, b1 = top[j], top[(j + 1) % m], bottom[j], bottom[(j + 1) % m]
-        triangles.append({"id": f"band_{j:04d}_a", "vertex_ids": [t1, t0, b0]})
-        triangles.append({"id": f"band_{j:04d}_b", "vertex_ids": [t1, b0, b1]})
-    # The reversed neutral surface traverses each ring edge against the mesh,
-    # so the band must traverse it the same way as the mesh does.
-    mesh_edges = {(t["vertex_ids"][k], t["vertex_ids"][(k + 1) % 3])
-                  for t in mesh["triangles"] for k in range(3)}
-    if (top[1], top[0]) not in mesh_edges:
-        for t in triangles:
-            t["vertex_ids"].reverse()
-    return {"format": "membrane.pressure_closure", "version": 2, "mesh_id": mesh["mesh_id"],
-            "extra_vertices": [], "triangles": triangles}
-
-
 def terminal_face_triangles(X, n, h, faces):
     """Independent per-face terminal triangle via rigid translation.
 
@@ -176,7 +148,7 @@ def compute_fields(mesh: dict, state: dict, h0: float, material: dict,
         bad = int(np.argmin(double_area))
         raise ValidationError(f"Triangle {t_ids[bad]} has zero or near-zero area")
     area = double_area / 2
-    A0 = reference_face_areas(X0, faces, material)
+    A0 = state.get("lipid_scale", 1.0) * reference_face_areas(X0, faces, material)
     alpha_T = area / A0 - 1
     if np.any(alpha_T <= -1):
         bad = int(np.argmin(alpha_T))

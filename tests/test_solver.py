@@ -5,7 +5,8 @@ import unittest
 
 from membrane.cli import init, validate_run
 from membrane.optimizer import ReducedProblem, STAGES, solve
-from membrane.geometry import generate_pore, generate_pressure_closure, compute_fields
+from membrane.geometry import generate_pore, compute_fields
+from membrane.midplane import Midplane, generate_midplane
 import numpy as np
 
 
@@ -17,17 +18,19 @@ def _small_problem(example="reference_pore.json"):
     mesh, state = generate_pore(config)
     state, arrays = compute_fields(mesh, state, config["material"]["h0"], config["material"])
     reference = {"A_flat": 2 * np.pi * config["geometry"]["outer_radius"]**2}
-    pressure_closure = (generate_pressure_closure(mesh, config)
-                        if config["loads"]["pressure"]["closure_mesh_file"] else None)
-    problem = ReducedProblem(config, mesh, reference, state, pressure_closure)
-    variables = problem.pack(arrays["X"], arrays["n"])
+    problem = ReducedProblem(config, mesh, reference, state, Midplane(*generate_midplane(config)))
+    rng = np.random.default_rng(3)
+    # Nonzero multipliers, mid-surface heights and lipid scale exercise every
+    # gradient block, not just the trivial ones at the initial point.
+    problem.contact_lambda = rng.normal(0, 0.5, len(problem.X0))
+    variables = problem.pack(arrays["X"], arrays["n"], rng.normal(0, 0.05, problem.nw), 1.01)
     return problem, variables
 
 
 class SolverTests(unittest.TestCase):
     def test_reduced_gradient_matches_finite_differences(self):
         problem, variables = _small_problem()
-        stage = STAGES[0] + (0.0, 0.0)
+        stage = ("contact", 0.7, 30.0)
         energy, gradient, _, _, _ = problem.evaluate(variables, stage)
         rng = np.random.default_rng(14)
         direction = rng.normal(size=variables.shape)
@@ -56,9 +59,10 @@ class SolverTests(unittest.TestCase):
             self.assertTrue(iterations)
             self.assertIn("alpha", iterations[0])
             self.assertIn("kkt_force_max", iterations[0])
-            self.assertIn("closure", [entry["stage"] for entry in result["states"]])
+            self.assertIn("tighten", [entry["stage"] for entry in result["states"]])
             local_energy = result["states"][1]["energy"]
-            self.assertAlmostEqual(iterations[0]["energy_physical"],
+            last_contact = [entry for entry in iterations if entry["stage"] == "contact"][-1]
+            self.assertAlmostEqual(last_contact["energy_physical"],
                                    local_energy["membrane_excess"] + local_energy["stretch"]
                                    + local_energy["tension"] + local_energy["boundary"]
                                    + local_energy["external"])

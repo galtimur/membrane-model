@@ -151,25 +151,39 @@ class Midplane:
         return energy, grad
 
 
-def generate_midplane(config: dict, z_mid: float = 0.0, spacing: float | None = None):
-    """Coarse polar annulus at z = z_mid from pore_radius/2 to outer_radius.
+    @classmethod
+    def from_document(cls, document: dict) -> "Midplane":
+        return cls(np.asarray(document["vertices"], float), np.asarray(document["triangles"], dtype=int))
+
+
+def midplane_document(P, faces, mesh_id: str) -> dict:
+    return {"format": "membrane.midplane", "version": 2, "mesh_id": mesh_id,
+            "vertices": np.asarray(P, float).tolist(), "triangles": np.asarray(faces, int).tolist()}
+
+
+def generate_midplane(config: dict, z_mid: float = 0.0):
+    """Coarse polar annulus at z = z_mid from pore_radius/2 to one spacing
+    beyond outer_radius (so the frame's tail ends, which lie on the circle,
+    never fall outside the inscribed polygon of the outer ring).
 
     The mid surface must not be finer than the terminal points attached to
     it (node-to-surface contact): otherwise it ripples between attachment
     points and both monolayers sit on it at different heights, i.e. the
-    tails overlap or leave voids while every gap is formally zero. Default
-    spacing is h0.
+    tails overlap or leave voids while every gap is formally zero. The
+    spacing is numerics.midplane_spacing (~h0).
     """
     g = config["geometry"]
-    spacing = config["material"]["h0"] if spacing is None else spacing
-    r_in, r_out = g["pore_radius"] / 2, g["outer_radius"]
+    spacing = config["numerics"]["midplane_spacing"]
+    r_in, r_out = g["pore_radius"] / 2, g["outer_radius"] + spacing
     count = max(1, round((r_out - r_in) / spacing))
     radii = np.linspace(r_in, r_out, count + 1)
     rings, P = [], []
     for r in radii:
         m = max(6, round(2 * math.pi * r / spacing))
         rings.append((len(P), m))
-        P += [(r * math.cos(2 * math.pi * j / m), r * math.sin(2 * math.pi * j / m), z_mid)
+        # An irrational azimuthal offset keeps M edges off the symmetry lines of
+        # a generated neutral mesh (the gap is only C0 across M edges).
+        P += [(r * math.cos(2 * math.pi * (j + 0.381966) / m), r * math.sin(2 * math.pi * (j + 0.381966) / m), z_mid)
               for j in range(m)]
     faces = []
     for (s0, m0), (s1, m1) in zip(rings[:-1], rings[1:]):

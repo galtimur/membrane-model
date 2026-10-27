@@ -11,6 +11,7 @@ import numpy as np
 from membrane.cli import init, validate_run
 from membrane.formats import ValidationError, read_json, write_json
 from membrane.geometry import compute_fields, generate_pore
+from membrane.midplane import Midplane, generate_midplane
 from membrane.functional import energy_and_gradient
 from membrane.optimizer import ReducedProblem, STAGES, solve
 from membrane.validation import validate_state
@@ -33,7 +34,8 @@ def setup_problem():
     mesh, state = generate_pore(config)
     state, arrays = compute_fields(mesh, state, config["material"]["h0"], config["material"])
     reference = {"A_flat": 2 * np.pi * config["geometry"]["outer_radius"]**2}
-    return config, mesh, state, arrays, ReducedProblem(config, mesh, reference, state)
+    return config, mesh, state, arrays, ReducedProblem(config, mesh, reference, state,
+                                                       Midplane(*generate_midplane(config)))
 
 
 class Stage4VerificationTests(unittest.TestCase):
@@ -41,8 +43,8 @@ class Stage4VerificationTests(unittest.TestCase):
         _, _, _, arrays, problem = setup_problem()
         variables = problem.pack(arrays["X"], arrays["n"])
         rng = np.random.default_rng(913)
-        for base_stage in (STAGES[0], STAGES[1], STAGES[-1]):
-            stage = base_stage + (0.0, 0.0)
+        for name, mesh_weight, rho_key in STAGES:
+            stage = (name, mesh_weight, problem.config["numerics"][rho_key])
             with self.subTest(stage=stage[0]):
                 energy, gradient, _, _, _ = problem.evaluate(variables, stage)
                 self.assertTrue(np.isfinite(energy["total"]))
@@ -102,7 +104,7 @@ class Stage4VerificationTests(unittest.TestCase):
             with patch("membrane.optimizer._checkpoint", side_effect=interrupt_after_checkpoint):
                 interrupted = solve(paths[1], max_iterations_per_stage=1)
             self.assertEqual(interrupted["status"], "interrupted")
-            self.assertEqual(interrupted["states"][-1]["stage"], "local")
+            self.assertEqual(interrupted["states"][-1]["stage"], "contact")
             resumed = solve(paths[1], max_iterations_per_stage=1, resume=True)
             self.assertEqual([row["stage"] for row in resumed["states"]],
                              [row["stage"] for row in continuous["states"]])

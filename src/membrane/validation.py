@@ -9,7 +9,6 @@ import numpy as np
 
 from .formats import ValidationError, relative_path, validate_schema
 from .geometry import compute_fields
-from .pressure import enclosed_volume_and_gradient
 
 
 def validate_config(config: dict, base) -> None:
@@ -23,11 +22,8 @@ def validate_config(config: dict, base) -> None:
     for key in ("output_directory",):
         relative_path(base, config[key])
     if config["initialization"]["mode"] == "import":
-        for key in ("mesh_file", "state_file"):
+        for key in ("mesh_file", "state_file", "midplane_file"):
             relative_path(base, config["initialization"][key])
-    pressure = config["loads"]["pressure"]
-    if pressure["closure_mesh_file"]:
-        relative_path(base, pressure["closure_mesh_file"])
     for rule in config["boundary_conditions"]:
         if "axis" in rule and abs(np.linalg.norm(rule["axis"]) - 1) > 1e-8:
             raise ValidationError(f"{rule['type']} axis must be unit length")
@@ -35,39 +31,22 @@ def validate_config(config: dict, base) -> None:
             raise ValidationError(f"{rule['type']} vector must be unit length")
 
 
-def validate_pressure_closure(mesh: dict, state: dict, material: dict, pressure_closure: dict) -> None:
-    """Check a `membrane.pressure_closure` cap file against a mesh and state.
-
-    Verifies schema, `mesh_id` pairing, that every capping triangle resolves
-    into the two far-field boundary loops plus the cap's own extra vertices,
-    and that the resulting closed surface has positive signed volume for the
-    given state (catching inconsistent triangle winding in a hand- or
-    auto-generated cap file).
-    """
-    validate_schema(pressure_closure, "pressure_closure")
-    if pressure_closure["mesh_id"] != mesh["mesh_id"]:
-        raise ValidationError("pressure_closure.mesh_id does not match mesh.mesh_id")
-    groups = {g["id"]: g for g in mesh["groups"]}
-    allowed = set(groups["outer_top"]["vertex_ids"]) | set(groups["outer_bottom"]["vertex_ids"])
-    extra_ids = {v["id"] for v in pressure_closure["extra_vertices"]}
-    if extra_ids & allowed:
-        raise ValidationError("pressure_closure.extra_vertices ID collides with a mesh vertex")
-    allowed |= extra_ids
-    for triangle in pressure_closure["triangles"]:
-        if not set(triangle["vertex_ids"]) <= allowed:
-            raise ValidationError(f"Cap triangle {triangle['id']} references a vertex outside "
-                                  "outer_top, outer_bottom or extra_vertices")
-    _, arrays = compute_fields(mesh, state, material["h0"], material)
-    ids = {name: i for i, name in enumerate(mesh["vertices"])}
-    extra_index = {v["id"]: len(ids) + i for i, v in enumerate(pressure_closure["extra_vertices"])}
-    extra_X = np.asarray([v["X"] for v in pressure_closure["extra_vertices"]], float).reshape(-1, 3)
-    combined_ids = {**ids, **extra_index}
-    cap_faces = np.asarray([[combined_ids[name] for name in t["vertex_ids"]]
-                            for t in pressure_closure["triangles"]], dtype=int)
-    volume, _ = enclosed_volume_and_gradient(arrays["X"], arrays["faces"][:, ::-1], extra_X, cap_faces)
-    if volume <= 0:
-        raise ValidationError(f"pressure_closure encloses nonpositive volume ({volume:.6g}); "
-                              "check cap triangle winding")
+def validate_midplane(mesh: dict, midplane: dict) -> None:
+    """Check a `membrane.midplane` document: schema, mesh pairing, valid
+    nondegenerate consistently oriented triangles."""
+    validate_schema(midplane, "midplane")
+    if midplane["mesh_id"] != mesh["mesh_id"]:
+        raise ValidationError("midplane.mesh_id does not match mesh.mesh_id")
+    P = np.asarray(midplane["vertices"], float)
+    faces = np.asarray(midplane["triangles"], dtype=int)
+    if np.any(faces >= len(P)):
+        raise ValidationError("midplane triangle refers to a missing vertex")
+    x = P[faces]
+    if np.any(np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1) <= 1e-12):
+        raise ValidationError("midplane has a degenerate triangle")
+    directed = {(int(f[k]), int(f[(k + 1) % 3])) for f in faces for k in range(3)}
+    if len(directed) != 3 * len(faces):
+        raise ValidationError("midplane triangles are inconsistently oriented or repeated")
 
 
 def validate_topology(mesh: dict) -> dict:

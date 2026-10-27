@@ -37,3 +37,4 @@ analysis/stage4_scaling.json
 analysis/stage4_scaling_before.json
 analysis/stage4_scaling_profile.txt
 analysis/stage4_study.py
+examples/*_run/

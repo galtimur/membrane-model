@@ -83,6 +83,7 @@ class InitializationTests(unittest.TestCase):
             imported.pop("mesh_resolution")
             imported["initialization"] = {
                 "mode": "import", "mesh_file": "run/mesh.json", "state_file": "run/states/initial.json",
+                "midplane_file": "run/midplane.json",
                 "A_flat": read_json(run / "reference.json")["A_flat"]}
             imported["output_directory"] = "imported"
             write_json(root / "import.json", imported)

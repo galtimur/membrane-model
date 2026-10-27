@@ -9,7 +9,6 @@ def initial_diagnostics(config: dict, state: dict, arrays: dict) -> dict:
     return {
         "force_max": None,
         "director_torque_max": None,
-        "stretch_residual_max": None,
         "director_unit_max": float(np.max(np.abs(np.linalg.norm(arrays["n"], axis=1) - 1))),
         "boundary_position_max": 0.0,
         "boundary_director_angle_max": 0.0,
@@ -18,4 +17,7 @@ def initial_diagnostics(config: dict, state: dict, arrays: dict) -> dict:
         "triangle_quality_min": float(np.min(arrays["quality"])),
         "self_intersections": None,
         "intersection_depth_max": None,
+        "contact_rho": None,
+        "contact_gap_max": None,
+        "lipid_scale": state.get("lipid_scale", 1.0),
     }

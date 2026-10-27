@@ -12,9 +12,10 @@ import time
 
 from .diagnostics import initial_diagnostics
 from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
-from .geometry import generate_pore, generate_pressure_closure
-from .optimizer import STAGES, _success, physical_energy, reset_run, solve
-from .validation import validate_config, validate_pressure_closure, validate_state
+from .geometry import generate_pore
+from .midplane import generate_midplane, midplane_document
+from .optimizer import STAGES, _success, load_midplane, physical_energy, reset_run, solve
+from .validation import validate_config, validate_midplane, validate_state
 from .viewer import serve
 
 
@@ -34,25 +35,22 @@ def prepare(config_path: Path):
     validate_schema(mesh, "mesh")
     state = copy.deepcopy(state)
     state["state_id"] = "initial"
-    pressure_closure = None
-    closure_mesh_file = config["loads"]["pressure"]["closure_mesh_file"]
-    if closure_mesh_file:
-        if config["initialization"]["mode"] == "generate_pore":
-            pressure_closure = generate_pressure_closure(mesh, config)
-        else:
-            pressure_closure = read_json(relative_path(config_path.parent, closure_mesh_file))
-        validate_pressure_closure(mesh, state, config["material"], pressure_closure)
+    if config["initialization"]["mode"] == "generate_pore":
+        midplane = midplane_document(*generate_midplane(config), mesh["mesh_id"])
+    else:
+        midplane = read_json(relative_path(config_path.parent, config["initialization"]["midplane_file"]))
+    validate_midplane(mesh, midplane)
     computed, arrays = validate_state(config, mesh, state)
     reference = {
         "format": "membrane.reference", "version": 2, "mesh_id": mesh["mesh_id"],
         "initial_state_id": "initial", "A_flat": A_flat,
     }
     validate_schema(reference, "reference")
-    return config, mesh, computed, reference, arrays, pressure_closure
+    return config, mesh, computed, reference, arrays, midplane
 
 
 def init(config_path: Path, force: bool = False) -> Path:
-    config, mesh, state, reference, arrays, pressure_closure = prepare(config_path)
+    config, mesh, state, reference, arrays, midplane = prepare(config_path)
     output = relative_path(config_path.resolve().parent, config["output_directory"])
     if output == config_path.resolve().parent or config_path.resolve().is_relative_to(output):
         raise ValidationError("output_directory cannot contain the input configuration")
@@ -70,27 +68,24 @@ def init(config_path: Path, force: bool = False) -> Path:
     if snapshot["initialization"]["mode"] == "import":
         snapshot["initialization"]["mesh_file"] = "mesh.json"
         snapshot["initialization"]["state_file"] = "states/initial.json"
-    if pressure_closure is not None:
-        snapshot["loads"]["pressure"]["closure_mesh_file"] = "pressure_closure.json"
+        snapshot["initialization"]["midplane_file"] = "midplane.json"
     diagnostic = initial_diagnostics(config, state, arrays)
     trajectory = {
         "format": "membrane.trajectory", "version": 2, "mesh_id": mesh["mesh_id"],
         "config_file": "config.json", "mesh_file": "mesh.json", "reference_file": "reference.json",
+        "midplane_file": "midplane.json",
         "states": [{"state_id": "initial", "state_file": "states/initial.json", "stage": "initial",
                     "iteration": 0, "energy": None, "diagnostics": diagnostic}],
         "status": "initialized", "stop_reason": None,
     }
     for kind, data in (("config", snapshot), ("mesh", mesh), ("state", state),
-                       ("reference", reference), ("trajectory", trajectory)):
+                       ("reference", reference), ("trajectory", trajectory), ("midplane", midplane)):
         validate_schema(data, kind)
-    if pressure_closure is not None:
-        validate_schema(pressure_closure, "pressure_closure")
     write_json(output / "config.json", snapshot)
     write_json(output / "mesh.json", mesh)
     write_json(output / "states" / "initial.json", state)
     write_json(output / "reference.json", reference)
-    if pressure_closure is not None:
-        write_json(output / "pressure_closure.json", pressure_closure)
+    write_json(output / "midplane.json", midplane)
     write_json(output / "trajectory.json", trajectory)
     return output
 
@@ -108,11 +103,7 @@ def validate_run(directory: Path) -> str:
         raise ValidationError("Run mesh_id mismatch")
     if reference["initial_state_id"] != trajectory["states"][0]["state_id"]:
         raise ValidationError("reference.initial_state_id does not match first trajectory state")
-    closure_mesh_file = config["loads"]["pressure"]["closure_mesh_file"]
-    if closure_mesh_file:
-        pressure_closure = read_json(relative_path(directory, closure_mesh_file))
-        initial = read_json(relative_path(directory, trajectory["states"][0]["state_file"]))
-        validate_pressure_closure(mesh, initial, config["material"], pressure_closure)
+    load_midplane(directory, trajectory, mesh)
     state_ids = [entry["state_id"] for entry in trajectory["states"]]
     if len(set(state_ids)) != len(state_ids):
         raise ValidationError("Trajectory repeats state_id")
@@ -146,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
     p_validate = sub.add_parser("validate", help="validate a config or run directory")
     p_validate.add_argument("path", type=Path)
     for name in ("solve", "resume"):
-        p = sub.add_parser(name, help="run or continue five-stage 3D optimization")
+        p = sub.add_parser(name, help="run or continue the staged 3D optimization")
         p.add_argument("path", type=Path)
         p.add_argument("--max-iterations-per-stage", type=int, default=100)
         if name == "solve":
@@ -219,6 +210,7 @@ def main(argv: list[str] | None = None) -> int:
                       f"F_phys={physical_energy(energy):.6g} kT, "
                       f"force={diagnostic['force_max']:.4g}, "
                       f"torque={diagnostic['director_torque_max']:.4g}, "
+                      f"gap={diagnostic['contact_gap_max']:.3g} nm, s={diagnostic['lipid_scale']:.5f}, "
                       f"intersection_depth={diagnostic['intersection_depth_max']}", flush=True)
             result = solve(args.path, args.max_iterations_per_stage,
                            args.command == "resume", stage_progress,
