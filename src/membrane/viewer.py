@@ -1,4 +1,4 @@
-"""Read-only local HTTP viewer for version 2 membrane runs."""
+"""Read-only local HTTP viewer for version 3 membrane runs."""
 
 from __future__ import annotations
 

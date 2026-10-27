@@ -1,4 +1,4 @@
-"""Self-intersection transversality test over independent terminal triangles."""
+"""Self-intersection transversality test over a triangle soup (the neutral faces)."""
 
 from __future__ import annotations
 
@@ -105,11 +105,10 @@ def _intersection_depth(tri, tri_lo, tri_hi, lo, hi, left, right, start, count,
                         leaf_tri, excluded_offsets, excluded_indices):
     """Count transverse intersections and their maximal local depth.
 
-    `tri` holds the independent per-face terminal triangles (nF, 3, 3) built
-    by `geometry.terminal_face_triangles`; unlike the old shared-vertex tail
-    surface, these never share vertices across faces, so adjacency exclusion
-    is done entirely through the geodesic `excluded_offsets/indices` sets
-    rather than a vertex-equality check.
+    `tri` holds one triangle per mesh face (nF, 3, 3), in practice the
+    neutral faces X[faces], passed as a triangle soup without vertex
+    indices, so adjacency exclusion is done entirely through the geodesic
+    `excluded_offsets/indices` sets rather than a vertex-equality check.
     """
     pairs, max_depth = 0, 0.0
     for i in range(len(tri)):
@@ -144,7 +143,7 @@ def _intersection_depth(tri, tri_lo, tri_hi, lo, hi, left, right, start, count,
                 if _proper_intersection(tri[i], tri[j]):
                     pairs += 1
                 # Always check the projected overlap, not just on a proper
-                # edge crossing: two (near-)parallel terminal triangles that
+                # edge crossing: two (near-)parallel triangles that
                 # slide past each other along their shared normal overlap
                 # with no edge ever crossing a face, so gating this on
                 # `_proper_intersection` misses that "parallel
@@ -253,7 +252,7 @@ class Closure:
                         heapq.heappush(queue, (candidate, neighbor))
             self.excluded.append(set(distance))
             if len(distance) == len(faces):
-                raise ValidationError(f"No distant terminal triangle for source face {source}")
+                raise ValidationError(f"No geodesically distant triangle for source face {source}")
         self.excluded_offsets = np.zeros(len(faces) + 1, dtype=np.int64)
         indices = []
         for i, excluded in enumerate(self.excluded):
@@ -264,8 +263,7 @@ class Closure:
     def intersection_depth(self, tri):
         """Proper nonadjacent intersections and maximal transverse depth in nm.
 
-        `tri` is the independent per-face terminal-triangle array (nF, 3, 3),
-        see `geometry.terminal_face_triangles`.
+        `tri` is a per-face triangle array (nF, 3, 3), e.g. X[faces].
         """
         tri_lo, tri_hi = np.min(tri, axis=1), np.max(tri, axis=1)
         lo, hi = _refit_bounds(tri_lo, tri_hi, self.left, self.right,

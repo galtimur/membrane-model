@@ -1,6 +1,6 @@
 {
   "format": "membrane.config",
-  "version": 2,
+  "version": 3,
   "units": {
     "energy": "kT",
     "length": "nm",

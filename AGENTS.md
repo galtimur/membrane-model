@@ -84,8 +84,10 @@ strongly curved bilayers the reference \(M^0\) has to be built close to the
 expected shape. \(M\) must not be finer than the tail-end mesh.
 
 The bending stiffness \(\kappa_M\) of \(M\) (`numerics.midplane_bending`) is
-a virtual regularization parameter, not a physical modulus: it only removes
-the free modes of \(M\) beyond the hydrophobic edge. The physical energy is
-always reported without it (and without the contact multiplier/penalty and
-the mesh-shape regularization); its value is chosen so that its influence
-on the physical energy stays below 0.1 kT.
+a virtual regularization parameter, not a physical modulus. It acts only on
+the \(M\) nodes that carry less than one monolayer of tail ends (beyond the
+hydrophobic edge and the frame), with a Neumann Laplacian, so it removes
+their free modes without biasing the tail-carrying part. The physical energy
+is always reported without it (and without the contact multiplier/penalty and
+the mesh-shape regularization); its influence on the physical energy must
+stay below 0.1 kT.

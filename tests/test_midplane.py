@@ -64,6 +64,58 @@ class MidplaneTests(unittest.TestCase):
         tilt = 0.3 * self.mid.P0[:, 0] + 0.2 * self.mid.P0[:, 1] + 1.0
         self.assertLess(self.mid.regularization(tilt, 3.0)[0], 1e-20)
 
+    def test_free_node_regularization_has_no_bias(self):
+        # Free (tail-less) nodes: an inner disc, boundary ring included. For
+        # any heights of the carried nodes the free part admits a zero-energy
+        # (harmonic, Neumann at the hole) extension, and it is unique.
+        r = np.hypot(self.mid.P0[:, 0], self.mid.P0[:, 1])
+        free = r < 4.0
+        stiffness = 3.0
+        w = self.rng.normal(0, 0.3, len(self.mid.P0))
+        _, g0 = self.mid.regularization(np.zeros_like(w), stiffness, free)
+        columns = []
+        for k in np.nonzero(free)[0]:
+            e = np.zeros_like(w)
+            e[k] = 1.0
+            columns.append(self.mid.regularization(e, stiffness, free)[1][free] - g0[free])
+        H = np.array(columns).T  # Hessian block over free nodes (energy is quadratic)
+        w_free = w.copy()
+        w_free[free] = 0.0
+        rhs = self.mid.regularization(w_free, stiffness, free)[1][free]
+        w_free[free] = np.linalg.solve(H, -rhs)
+        self.assertLess(self.mid.regularization(w_free, stiffness, free)[0], 1e-18)
+        self.assertGreater(np.linalg.eigvalsh((H + H.T) / 2).min(), 1e-9)
+
+    def test_attachment_counts_tail_area(self):
+        Y = self.rng.uniform(-10, 10, (2000, 3))
+        Y[:, 2] = 0.0
+        weight = np.full(len(Y), 400.0 / len(Y))  # 400 nm^2 of tails on a 20x20 square
+        ratio = self.mid.attachment(Y, weight)
+        r = np.hypot(self.mid.P0[:, 0], self.mid.P0[:, 1])
+        self.assertAlmostEqual(np.sum(ratio * self.mid.vertex_area), 400.0, places=6)
+        self.assertEqual(np.max(ratio[r > 16]), 0.0)
+
+    def test_fitted_midplane_covers_tail_ends(self):
+        import tempfile
+        from membrane.cli import build_midplane
+        from membrane.formats import read_json, write_json
+        from membrane.validation import validate_midplane
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "config.json"
+            write_json(source, self.config)
+            out = Path(temp) / "midplane.json"
+            build_midplane(source, out)
+            document = read_json(out)
+        mesh, state = generate_pore(self.config)
+        validate_midplane(mesh, document)
+        _, arrays = compute_fields(mesh, state, self.config["material"]["h0"], self.config["material"])
+        fitted = Midplane.from_document(document)
+        _, b = fitted.locate(arrays["Y"])
+        self.assertGreaterEqual(b.min(), -1e-9)
+        # Symmetric bilayer: the fitted mid surface is the plane z = 0.
+        self.assertLess(np.abs(fitted.P0[:, 2]).max(), 1e-9)
+        self.assertTrue(np.all(fitted.nu_f[:, 2] > 0.999))
+
     def test_contact_energy_gradient(self):
         config = self.config
         mesh, state = generate_pore(config)

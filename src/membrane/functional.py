@@ -154,7 +154,8 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     `contact` (optional) enforces the tail-end contact Y_i = X_i + h_i n_i on
     the mid surface M by the augmented-Lagrangian term
     sum_i W_i (lam_i g_i + rho/2 g_i^2); keys: midplane, w, lam, rho, weight,
-    m_stiffness. dE/dw is returned in fields["grad_w"].
+    m_stiffness and optional m_mask (M nodes to regularize). dE/dw is
+    returned in fields["grad_w"].
     """
     ids = {name: i for i, name in enumerate(mesh["vertices"])}
     faces = np.asarray([[ids[v] for v in t["vertex_ids"]] for t in mesh["triangles"]], dtype=int)
@@ -198,7 +199,8 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
         adj_h = np.einsum("ij,ij->i", G, n)
         grad_w = np.zeros(len(contact["w"]))
         np.add.at(grad_w, contact["midplane"].faces[f].ravel(), (q[:, None] * dg_dw).ravel())
-        e_m, g_m = contact["midplane"].regularization(contact["w"], contact["m_stiffness"])
+        e_m, g_m = contact["midplane"].regularization(contact["w"], contact["m_stiffness"],
+                                                      contact.get("m_mask"))
         components["midplane"] = e_m
         z["grad_w"] = grad_w + g_m
         z["gap"] = g

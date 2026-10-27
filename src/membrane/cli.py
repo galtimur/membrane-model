@@ -13,8 +13,8 @@ import numpy as np
 
 from .diagnostics import initial_diagnostics
 from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
-from .geometry import generate_pore
-from .midplane import generate_midplane, midplane_document
+from .geometry import compute_fields, generate_pore
+from .midplane import Midplane, generate_midplane, midplane_document, midplane_from_tail_ends
 from .optimizer import STAGES, _success, load_midplane, physical_energy, reset_run, solve
 from .validation import validate_config, validate_midplane, validate_state
 from .viewer import serve
@@ -57,7 +57,7 @@ def prepare(config_path: Path):
     validate_midplane(mesh, midplane)
     computed, arrays = validate_state(config, mesh, state)
     reference = {
-        "format": "membrane.reference", "version": 2, "mesh_id": mesh["mesh_id"],
+        "format": "membrane.reference", "version": 3, "mesh_id": mesh["mesh_id"],
         "initial_state_id": "initial", "A_flat": A_flat,
     }
     validate_schema(reference, "reference")
@@ -88,7 +88,7 @@ def init(config_path: Path, force: bool = False) -> Path:
         snapshot["initialization"]["midplane_file"] = "midplane.json"
     diagnostic = initial_diagnostics(config, state, arrays)
     trajectory = {
-        "format": "membrane.trajectory", "version": 2, "mesh_id": mesh["mesh_id"],
+        "format": "membrane.trajectory", "version": 3, "mesh_id": mesh["mesh_id"],
         "config_file": "config.json", "mesh_file": "mesh.json", "reference_file": "reference.json",
         "midplane_file": "midplane.json",
         "states": [{"state_id": "initial", "state_file": "states/initial.json", "stage": "initial",
@@ -105,6 +105,37 @@ def init(config_path: Path, force: bool = False) -> Path:
     write_json(output / "midplane.json", midplane)
     write_json(output / "trajectory.json", trajectory)
     return output
+
+
+def build_midplane(config_path: Path, out: Path, state_path: Path | None = None) -> str:
+    """Write a reference mid surface fitted to the tail ends of a state.
+
+    The mesh and state come from the configuration (generated pore or
+    imported files); `state_path` overrides the state, e.g. to rebuild M0 for
+    a deformed checkpoint. Spacing is numerics.midplane_spacing.
+    """
+    config_path = config_path.resolve()
+    config = read_json(config_path)
+    validate_schema(config, "config")
+    if config["initialization"]["mode"] == "generate_pore":
+        mesh, state = generate_pore(config)
+    else:
+        setup = config["initialization"]
+        mesh = read_json(relative_path(config_path.parent, setup["mesh_file"]))
+        state = read_json(relative_path(config_path.parent, setup["state_file"]))
+    if state_path is not None:
+        state = read_json(state_path)
+    validate_schema(mesh, "mesh")
+    _, arrays = compute_fields(mesh, state, config["material"]["h0"], config["material"])
+    P, faces = midplane_from_tail_ends(arrays["Y"], config["numerics"]["midplane_spacing"])
+    document = midplane_document(P, faces, mesh["mesh_id"])
+    validate_midplane(mesh, document)
+    _, b = Midplane(P, faces).locate(arrays["Y"])
+    outside = int(np.sum(b.min(axis=1) < -1e-9))
+    if outside:
+        raise ValidationError(f"{outside} tail end(s) project outside the fitted mid surface")
+    write_json(out, document)
+    return f"Mid surface: {len(P)} vertices, {len(faces)} triangles -> {out}"
 
 
 def validate_run(directory: Path) -> str:
@@ -162,6 +193,10 @@ def main(argv: list[str] | None = None) -> int:
                            help="discard existing checkpoints and restart from the initial state")
         p.add_argument("--trace-iterations", action="store_true",
                        help="append per-iteration energy, step and KKT diagnostics to optimizer_trace.jsonl")
+    p_mid = sub.add_parser("midplane", help="fit a reference mid surface to the tail ends of a state")
+    p_mid.add_argument("config", type=Path)
+    p_mid.add_argument("--out", type=Path, required=True, help="output membrane.midplane file")
+    p_mid.add_argument("--state", type=Path, help="state to fit instead of the configuration's initial one")
     p_view = sub.add_parser("view", help="open a read-only local 3D viewer")
     p_view.add_argument("path", type=Path, help="initialized run directory")
     p_view.add_argument("--port", type=int, default=8765)
@@ -177,6 +212,8 @@ def main(argv: list[str] | None = None) -> int:
                 config, mesh, state, reference, arrays, _ = prepare(args.path)
                 print(f"Valid initial input: {len(mesh['vertices'])} vertices, {len(mesh['triangles'])} triangles; "
                       f"minimum thickness={arrays['h'].min():.6g} nm")
+        elif args.command == "midplane":
+            print(build_midplane(args.config, args.out, args.state))
         elif args.command == "view":
             if not 0 <= args.port <= 65535:
                 raise ValidationError("--port must be between 0 and 65535")

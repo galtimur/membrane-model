@@ -94,6 +94,10 @@ class ReducedProblem:
         for k in range(3):
             np.add.at(self.contact_weight, self.faces[:, k], self.A0 / 3)
         self.contact_lambda = np.zeros(len(self.X0))
+        # M nodes regularized by the bending term: those carrying less than
+        # one monolayer's worth of tail ends; refreshed every outer iteration
+        # (fixed within an inner solve, so the energy stays smooth).
+        self.midplane_free = midplane.interior.copy()
         # d^2F/dlog(s)^2 ~ K_a * total area; scale log(s) to O(1) curvature
         # so the first (steepest-descent) step is not dominated by it.
         self.s_scale = float(np.sqrt(max(config["material"]["K_a"], 1e-12) * self.A0.sum()))
@@ -150,7 +154,8 @@ class ReducedProblem:
         name, mesh_weight, rho = stage
         cfg = self.config
         contact = dict(midplane=self.midplane, w=w, lam=self.contact_lambda, rho=rho,
-                       weight=self.contact_weight, m_stiffness=cfg["numerics"]["midplane_bending"])
+                       weight=self.contact_weight, m_stiffness=cfg["numerics"]["midplane_bending"],
+                       m_mask=self.midplane_free)
         energy, gx, gn, fields = energy_and_gradient(
             cfg, self.mesh, X, n, self.A0, self.X0, self.reference["A_flat"],
             mesh_weight * cfg["numerics"].get("mesh_regularization_scale", 1.0),
@@ -188,13 +193,21 @@ class ReducedProblem:
         }
         return energy, reduced, diagnostics, X, n
 
+    def tail_ends(self, variables):
+        X, n, _, _ = self.unpack(variables)
+        _, lipid_scale = self.unpack_extra(variables)
+        fields = _geometry(X, n, self.faces, self.h0, lipid_scale * self.A0)
+        return X + fields["h"][:, None] * n
+
     def gaps(self, variables):
         """Signed tail-end gaps g_i to the mid surface at `variables`."""
-        X, n, _, _ = self.unpack(variables)
-        w, lipid_scale = self.unpack_extra(variables)
-        fields = _geometry(X, n, self.faces, self.h0, lipid_scale * self.A0)
-        Y = X + fields["h"][:, None] * n
-        return self.midplane.gap_and_gradient(Y, w)[0]
+        w, _ = self.unpack_extra(variables)
+        return self.midplane.gap_and_gradient(self.tail_ends(variables), w)[0]
+
+    def update_midplane_free(self, variables):
+        """Regularize the M nodes carrying < 1 monolayer of tail ends."""
+        ratio = self.midplane.attachment(self.tail_ends(variables), self.contact_weight)
+        self.midplane_free = ratio < 1.0
 
 
 def _stationary(config, diagnostic):
@@ -302,7 +315,7 @@ def _checkpoint(directory, trajectory, problem, variables, stage):
     energy, _, diagnostic, X, n = problem.evaluate(variables, stage)
     w, lipid_scale = problem.unpack_extra(variables)
     state_id = f"step{len(trajectory['states']):06d}"
-    bare = {"format": "membrane.state", "version": 2, "mesh_id": problem.mesh["mesh_id"],
+    bare = {"format": "membrane.state", "version": 3, "mesh_id": problem.mesh["mesh_id"],
             "state_id": state_id, "lipid_scale": lipid_scale, "midplane_w": w.tolist(),
             "vertices": [{"id": name, "X": X[i].tolist(), "n": n[i].tolist(),
                           "contact_lambda": float(problem.contact_lambda[i])}
@@ -445,6 +458,7 @@ def _advance_stage(problem, variables, stage, history, max_iterations_per_stage,
     reason = "iteration_limit"
     max_outer = config["numerics"]["contact_max_outer"]
     for outer in range(max_outer):
+        problem.update_midplane_free(variables)
         energy, gradient, diagnostic, _, _ = problem.evaluate(variables, stage)
         if _success(config, diagnostic):
             reason = "all_tolerances_satisfied"

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://membrane-model.local/schemas/v2.schema.json",
-  "title": "Membrane model file formats, version 2",
+  "$id": "https://membrane-model.local/schemas/v3.schema.json",
+  "title": "Membrane model file formats, version 3",
   "oneOf": [
     {
       "$ref": "#/$defs/config"
@@ -541,7 +541,7 @@
           "const": "membrane.config"
         },
         "version": {
-          "const": 2
+          "const": 3
         },
         "units": {
           "$ref": "#/$defs/units"
@@ -703,7 +703,7 @@
           "const": "membrane.mesh"
         },
         "version": {
-          "const": 2
+          "const": 3
         },
         "mesh_id": {
           "$ref": "#/$defs/id"
@@ -837,7 +837,7 @@
           "const": "membrane.state"
         },
         "version": {
-          "const": 2
+          "const": 3
         },
         "mesh_id": {
           "$ref": "#/$defs/id"
@@ -884,7 +884,7 @@
           "const": "membrane.reference"
         },
         "version": {
-          "const": 2
+          "const": 3
         },
         "mesh_id": {
           "$ref": "#/$defs/id"
@@ -1114,7 +1114,7 @@
           "const": "membrane.trajectory"
         },
         "version": {
-          "const": 2
+          "const": 3
         },
         "mesh_id": {
           "$ref": "#/$defs/id"
@@ -1202,7 +1202,7 @@
           "const": "membrane.midplane"
         },
         "version": {
-          "const": 2
+          "const": 3
         },
         "mesh_id": {
           "$ref": "#/$defs/id"

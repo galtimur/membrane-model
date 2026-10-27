@@ -115,15 +115,15 @@ def generate_pore(config: dict) -> tuple[dict, dict]:
         return {"id": name, "kind": kind, "vertex_ids": ring,
                 "edge_vertex_ids": [[ring[j], ring[(j + 1) % na]] for j in range(na)]}
 
-    mesh = {"format": "membrane.mesh", "version": 2, "mesh_id": "pore", "vertices": vertices,
+    mesh = {"format": "membrane.mesh", "version": 3, "mesh_id": "pore", "vertices": vertices,
             "triangles": triangles, "groups": [loop(0, "outer_top", "boundary"),
                                             loop(nf + nr // 2, "throat", "interior_loop"),
                                             loop(count_r - 1, "outer_bottom", "boundary")]}
-    state = {"format": "membrane.state", "version": 2, "mesh_id": "pore", "state_id": "initial", "vertices": state_vertices}
+    state = {"format": "membrane.state", "version": 3, "mesh_id": "pore", "state_id": "initial", "vertices": state_vertices}
     return mesh, state
 
 
-def tail_folds(X, n, h, faces, rel_tol=0.05):
+def tail_folds(X, n, h, faces, rel_tol=0.1):
     """Diagnostic for tails of one monolayer passing each other.
 
     The terminal triangle (Y_i = X_i + h_i n_i on the face's shared
@@ -131,7 +131,8 @@ def tail_folds(X, n, h, faces, rel_tol=0.05):
     normal. In a converging fan (the pore rim) this area tends to 0 from
     above; a negative value means neighbouring tail ends crossed. In a
     converged fan the area is O(discretization) noise around zero (about
-    -1% of A_T at 20/32/96), hence the count threshold. Returns (number of
+    -1% of A_T at 20/32/96, down to -5% at the throat at loose tolerances;
+    genuine crossings reach -20..-80%), hence the count threshold. Returns (number of
     faces with oriented terminal area < -rel_tol * A_T, total negative
     oriented area in nm^2). Not part of the energy or any barrier.
     """
@@ -143,24 +144,6 @@ def tail_folds(X, n, h, faces, rel_tol=0.05):
     oriented = np.einsum("ij,ij->i", np.cross(y[:, 1] - y[:, 0], y[:, 2] - y[:, 0]), N) / 2
     folded = oriented < -rel_tol * area
     return int(np.sum(folded)), float(-np.sum(np.minimum(oriented, 0.0)))
-
-
-def terminal_face_triangles(X, n, h, faces):
-    """Independent per-face terminal triangle via rigid translation.
-
-    Each neutral-mesh face's own 3 vertices are translated by the same
-    vector `h_T * n_hat_T` (face-mean thickness along the face-mean director,
-    renormalized). The result is congruent to the face (same shape and area,
-    so it cannot self-degenerate) and shares no vertices with any other
-    face's terminal triangle. Used only as the geometric input to the
-    self-intersection barrier (`closure.Closure.intersection_depth`), not as
-    part of the energy.
-    """
-    x = X[faces]
-    n_bar = n[faces].mean(axis=1)
-    n_hat = n_bar / np.linalg.norm(n_bar, axis=1, keepdims=True)
-    h_T = h[faces].mean(axis=1)
-    return x + (h_T[:, None] * n_hat)[:, None, :]
 
 
 def compute_fields(mesh: dict, state: dict, h0: float, material: dict,

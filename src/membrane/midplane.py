@@ -127,20 +127,36 @@ class Midplane:
         dg_dY = self.nu_f[f] - np.einsum("ik,ikj->ij", wf * cf, self.G[f])
         return g, dg_dY, f, -b * cf
 
-    def regularization(self, w, stiffness):
-        """Bending energy stiffness/2 * sum_k A_k (Lap w)_k^2 of the mid surface.
+    def attachment(self, Y, weight):
+        """Tail area carried by each M node per unit M area.
 
-        Purely numerical: M nodes that carry no tail ends (beyond the
-        hydrophobic edge) are otherwise free, and the tilted edge triangles
-        let the two monolayers' tails pass each other while every gap is
-        zero. A flat M costs nothing, so a symmetric bilayer is unbiased.
+        Barycentric shares of the tail weights W_i at the points' M faces,
+        divided by the node's lumped M area: ~2 inside the bilayer (both
+        monolayers), ~0 beyond the hydrophobic edge or the frame.
         """
+        f, b = self.locate(Y)
+        carried = np.zeros(len(self.P0))
+        np.add.at(carried, self.faces[f].ravel(), (np.asarray(weight)[:, None] * b).ravel())
+        return carried / self.vertex_area
+
+    def regularization(self, w, stiffness, mask=None):
+        """Bending energy stiffness/2 * sum_{k in mask} A_k (Lap w)_k^2.
+
+        Purely numerical: it only has to fix the M nodes that carry (almost)
+        no tail ends, `mask` (default: all interior nodes). On those nodes the
+        natural (Neumann) cotangent Laplacian is used, boundary nodes
+        included, so for any heights of the carried nodes the free part has a
+        harmonic extension of zero energy: no bias on the tail-carrying part
+        and no free modes left. Without it the free edge triangles of M tilt
+        and the two monolayers' tails pass each other with zero gaps.
+        """
+        mask = self.interior if mask is None else np.asarray(mask, dtype=bool)
         dw = w[self.edge_b] - w[self.edge_a]
         flux = self.edge_weight * dw
         lap = np.zeros_like(w)
         np.add.at(lap, self.edge_a, flux)
         np.add.at(lap, self.edge_b, -flux)
-        lap = np.where(self.interior, lap / self.vertex_area, 0.0)
+        lap = np.where(mask, lap / self.vertex_area, 0.0)
         energy = stiffness / 2 * float(np.dot(self.vertex_area, lap * lap))
         # d/dw of sum A lap^2 / 2 = L^T lap, with L the (unnormalized) graph Laplacian.
         u = stiffness * lap
@@ -150,14 +166,13 @@ class Midplane:
         np.add.at(grad, self.edge_a, -self.edge_weight * du)
         return energy, grad
 
-
     @classmethod
     def from_document(cls, document: dict) -> "Midplane":
         return cls(np.asarray(document["vertices"], float), np.asarray(document["triangles"], dtype=int))
 
 
 def midplane_document(P, faces, mesh_id: str) -> dict:
-    return {"format": "membrane.midplane", "version": 2, "mesh_id": mesh_id,
+    return {"format": "membrane.midplane", "version": 3, "mesh_id": mesh_id,
             "vertices": np.asarray(P, float).tolist(), "triangles": np.asarray(faces, int).tolist()}
 
 
@@ -201,5 +216,74 @@ def generate_midplane(config: dict, z_mid: float = 0.0):
     P = np.asarray(P)
     x = P[faces]
     if np.cross(x[0, 1] - x[0, 0], x[0, 2] - x[0, 0])[2] < 0:
+        faces = faces[:, ::-1].copy()
+    return P, faces
+
+
+def midplane_from_tail_ends(Y, spacing: float):
+    """Reference mid surface M0 fitted to tail ends Y of a (nearly) closed
+    bilayer: a triangular lattice of the given spacing on the best-fit plane
+    of Y (PCA), kept within 1.5 spacings of the projected tail ends, with
+    node heights = Gaussian-weighted local mean height of Y and a harmonic
+    fill where no tail ends are near (e.g. the pore lumen).
+
+    M0 is thereby a graph over one plane; geometries that are not (strongly
+    curved bilayers, vesicles) need a hand-built M0.
+    """
+    Y = np.asarray(Y, float)
+    center = Y.mean(axis=0)
+    _, _, axes = np.linalg.svd(Y - center, full_matrices=False)
+    e1, e2, normal = axes
+    # Deterministic orientation: the normal's largest component is positive.
+    if normal[np.argmax(np.abs(normal))] < 0:
+        normal, e2 = -normal, -e2
+    q = np.stack(((Y - center) @ e1, (Y - center) @ e2), axis=1)
+    t = (Y - center) @ normal
+    lo, hi = q.min(axis=0) - 2 * spacing, q.max(axis=0) + 2 * spacing
+    dy = spacing * math.sqrt(3) / 2
+    rows = int(math.ceil((hi[1] - lo[1]) / dy)) + 1
+    cols = int(math.ceil((hi[0] - lo[0]) / spacing)) + 2
+    grid = np.array([(lo[0] + spacing * (c + 0.5 * (r % 2)), lo[1] + dy * r)
+                     for r in range(rows) for c in range(cols)])
+    faces = []
+    for r in range(rows - 1):
+        for c in range(cols - 1):
+            a, b = r * cols + c, r * cols + c + 1
+            u, v = (r + 1) * cols + c, (r + 1) * cols + c + 1
+            # Odd rows are shifted right by half a step.
+            faces += [(a, b, u), (b, v, u)] if r % 2 == 0 else [(a, b, v), (a, v, u)]
+    faces = np.asarray(faces, dtype=int)
+    nearest = np.empty(len(grid))
+    near_t = np.zeros(len(grid))
+    near_w = np.zeros(len(grid))
+    sigma = spacing / 2
+    for start in range(0, len(grid), 256):
+        d2 = np.sum((grid[start:start + 256, None, :] - q[None]) ** 2, axis=2)
+        nearest[start:start + 256] = np.sqrt(d2.min(axis=1))
+        weight = np.exp(-d2 / (2 * sigma * sigma)) * (d2 <= spacing * spacing)
+        near_w[start:start + 256] = weight.sum(axis=1)
+        near_t[start:start + 256] = weight @ t
+    keep = nearest <= 1.5 * spacing
+    faces = faces[np.all(keep[faces], axis=1)]
+    used = np.unique(faces)
+    index = -np.ones(len(grid), dtype=int)
+    index[used] = np.arange(len(used))
+    faces, grid, near_t, near_w = index[faces], grid[used], near_t[used], near_w[used]
+    known = near_w > 1e-12
+    height = np.where(known, near_t / np.where(known, near_w, 1.0), 0.0)
+    neighbors = [set() for _ in grid]
+    for f in faces:
+        for k in range(3):
+            neighbors[f[k]].update((f[(k + 1) % 3], f[(k + 2) % 3]))
+    neighbors = [np.fromiter(item, dtype=int) for item in neighbors]
+    for _ in range(2000):
+        filled = np.array([height[item].mean() for item in neighbors])
+        change = np.max(np.abs(filled[~known] - height[~known]), initial=0.0)
+        height[~known] = filled[~known]
+        if change < 1e-10:
+            break
+    P = center + grid[:, :1] * e1 + grid[:, 1:] * e2 + height[:, None] * normal
+    x = P[faces]
+    if np.dot(np.cross(x[0, 1] - x[0, 0], x[0, 2] - x[0, 0]), normal) < 0:
         faces = faces[:, ::-1].copy()
     return P, faces

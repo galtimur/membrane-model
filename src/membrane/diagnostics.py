@@ -1,4 +1,4 @@
-"""Diagnostics stored with every state in the version 2 trajectory."""
+"""Diagnostics stored with every state in the version 3 trajectory."""
 
 from __future__ import annotations
 
