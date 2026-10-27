@@ -160,8 +160,10 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     from the current triangle area each call. The global lipid-number scale
     s (`lipid_scale`) is the reservoir degree of freedom: the frame is fixed
     but lipids are exchanged with the reservoir at chemical potential sigma_m,
-    so the total lipid number s*sum(A0_T)/a0 is free. dF/dlog(s) is returned
-    in fields["dF_dlog_s"].
+    so the total lipid number s*sum(A0_T)/a0 is free. `lipid_scale` is a
+    number or a per-triangle array (one s per mesh component, all at the same
+    sigma_m); dF/dlog(s) is returned in fields["dF_dlog_s"] (common s) and
+    per triangle in fields["dF_dlog_s_face"].
 
     `contact` (optional) enforces the tail-end contact Y_i = X_i + h_i n_i on
     the mid surface M by the augmented-Lagrangian term
@@ -237,7 +239,8 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
         dF_dalpha += A * face_T
     adj_A += dF_dalpha / A0
     # alpha_T = A_T/(s*A0_T) - 1, so dalpha_T/dlog(s) = -(1 + alpha_T).
-    z["dF_dlog_s"] = float(-np.dot(dF_dalpha, 1 + alpha))
+    z["dF_dlog_s_face"] = -dF_dalpha * (1 + alpha)
+    z["dF_dlog_s"] = float(np.sum(z["dF_dlog_s_face"]))
     L, C, Bvec, d = (z[k] for k in ("L", "C", "Bvec", "d"))
     adj_C = (adj_J / L**2)[:, None] * (Bvec - 2 * J[:, None] * C)
     adj_B = (adj_J / L**2)[:, None] * C

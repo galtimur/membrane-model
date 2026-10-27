@@ -1,4 +1,4 @@
-"""P1 triangle geometry, lumped splay, thickness and pore generation."""
+"""P1 triangle geometry, lumped splay, thickness and pore/tube generation."""
 
 from __future__ import annotations
 
@@ -32,11 +32,49 @@ def face_areas(X, faces):
     return np.linalg.norm(cross, axis=1) / 2
 
 
+def face_components(faces):
+    """Connected-component label of every triangle (vertex-sharing), numbered
+    in order of first appearance in `faces`. Each component (monolayer sheet)
+    carries its own lipid-number scale s."""
+    faces = np.asarray(faces, dtype=int)
+    parent = list(range(int(faces.max()) + 1))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for a, b, c in faces.tolist():
+        ra = find(a)
+        for v in (b, c):
+            rv = find(v)
+            if rv != ra:
+                parent[rv] = ra
+    roots = [find(int(a)) for a in faces[:, 0]]
+    labels = {}
+    return np.asarray([labels.setdefault(r, len(labels)) for r in roots], dtype=int)
+
+
+def face_lipid_scale(lipid_scale, component):
+    """Per-triangle s from a state's `lipid_scale`: one number (shared by all
+    components) or a list with one entry per connected component."""
+    count = int(component.max()) + 1
+    s = np.atleast_1d(np.asarray(lipid_scale, float))
+    if s.size == 1:
+        s = np.full(count, s[0])
+    if s.size != count:
+        raise ValidationError(f"lipid_scale has {s.size} entries for {count} mesh components")
+    if np.any(s <= 0):
+        raise ValidationError("lipid_scale must be positive")
+    return s[component]
+
+
 def reference_face_areas(X0, faces, material: dict):
     """Per-triangle zero-strain reference area A0 of the initial lipid content.
 
-    alpha_T = A_T/(s*A0_T) - 1 with the reservoir lipid-number scale s
-    (state["lipid_scale"], 1 initially). The as-generated/as-given mesh
+    alpha_T = A_T/(s*A0_T) - 1 with the reservoir lipid-number scale s of
+    the triangle's component (state["lipid_scale"], 1 initially). The as-generated/as-given mesh
     already sits at the uniform far-field strain alpha_inf (lipids under
     ambient tension sigma_m), so its own area is A0*(1+alpha_inf).
     """
@@ -120,6 +158,74 @@ def generate_pore(config: dict) -> tuple[dict, dict]:
     return mesh, state
 
 
+def tube_leaflet_radii(R: float, h0: float, material: dict) -> tuple[float, float]:
+    """Neutral-surface radii (outer, inner) of a cylindrical bilayer whose
+    initial tail ends Y = X + h n both lie on the mid cylinder of radius R.
+
+    With n = -e_r (outer) / +e_r (inner) on a cylinder of radius r,
+    J_n = -1/r / +1/r, so h = h0(1 - alpha_inf) +- h0^2/(2r) and
+    r -+ h = R is a quadratic in r.
+    """
+    h1 = h0 * (1 - far_field_alpha(material))
+    c = h0 * h0 / 2
+    outer = ((R + h1) + math.sqrt((R + h1) ** 2 + 4 * c)) / 2
+    inner = ((R - h1) + math.sqrt((R - h1) ** 2 + 4 * c)) / 2
+    return outer, inner
+
+
+def generate_tube(config: dict) -> tuple[dict, dict]:
+    """Cylindrical bilayer along z: two coaxial monolayer sheets (outer with
+    director -e_r, inner with +e_r), each an open cylinder of length L with
+    a boundary ring at z = +-L/2. The sheets are separate mesh components."""
+    g, resolution = config["geometry"], config["mesh_resolution"]
+    R, length = g["tube_radius"], g["tube_length"]
+    nz, na = resolution["axial_intervals"], resolution["azimuthal_intervals"]
+    h0 = config["material"]["h0"]
+    if R <= 2 * h0:
+        raise ValidationError("geometry.tube_radius must exceed 2*h0")
+    radii = tube_leaflet_radii(R, h0, config["material"])
+    vertices, state_vertices, triangles, groups = [], [], [], []
+    for prefix, name, r, sign in (("o", "outer_leaflet", radii[0], -1.0), ("i", "inner_leaflet", radii[1], 1.0)):
+        start = len(vertices)
+        for k in range(nz + 1):
+            z = length * (k / nz - 0.5)
+            for j in range(na):
+                theta = 2 * math.pi * j / na
+                c, s = math.cos(theta), math.sin(theta)
+                vertex_id = f"{prefix}{k:04d}_{j:04d}"
+                vertices.append(vertex_id)
+                state_vertices.append({"id": vertex_id, "X": [r * c, r * s, z], "n": [sign * c, sign * s, 0.0]})
+        ring = lambda k, j: vertices[start + k * na + j % na]
+        for k in range(nz):
+            for j in range(na):
+                a, b, c, d = ring(k, j), ring(k + 1, j), ring(k + 1, j + 1), ring(k, j + 1)
+                # Alternate the diagonal by row (no helical bias). Order
+                # (a, b, c) has normal -e_r; the face normal must point along
+                # the director (into the bilayer), so the inner sheet is flipped.
+                pair = ([a, b, c], [a, c, d]) if k % 2 == 0 else ([a, b, d], [b, c, d])
+                for tag, tri in zip("ab", pair):
+                    triangles.append({"id": f"t{prefix}{k:04d}_{j:04d}_{tag}",
+                                      "vertex_ids": tri if sign < 0 else tri[::-1]})
+        for k, end in ((0, "bottom"), (nz, "top")):
+            loop = [ring(k, j) for j in range(na)]
+            groups.append({"id": f"{name}_{end}", "kind": "boundary", "vertex_ids": loop,
+                           "edge_vertex_ids": [[loop[j], loop[(j + 1) % na]] for j in range(na)]})
+    mesh = {"format": "membrane.mesh", "version": 3, "mesh_id": "tube", "vertices": vertices,
+            "triangles": triangles, "groups": groups}
+    state = {"format": "membrane.state", "version": 3, "mesh_id": "tube", "state_id": "initial", "vertices": state_vertices}
+    return mesh, state
+
+
+def generate_mesh(config: dict) -> tuple[dict, dict]:
+    """Initial mesh and state of a `generate_*` initialization mode."""
+    mode = config["initialization"]["mode"]
+    if mode == "generate_pore":
+        return generate_pore(config)
+    if mode == "generate_tube":
+        return generate_tube(config)
+    raise ValidationError(f"initialization.mode {mode} does not generate a mesh")
+
+
 def tail_folds(X, n, h, faces, rel_tol=0.1):
     """Diagnostic for tails of one monolayer passing each other.
 
@@ -174,7 +280,8 @@ def compute_fields(mesh: dict, state: dict, h0: float, material: dict,
         bad = int(np.argmin(double_area))
         raise ValidationError(f"Triangle {t_ids[bad]} has zero or near-zero area")
     area = double_area / 2
-    A0 = state.get("lipid_scale", 1.0) * reference_face_areas(X0, faces, material)
+    component = face_components(faces)
+    A0 = face_lipid_scale(state.get("lipid_scale", 1.0), component) * reference_face_areas(X0, faces, material)
     alpha_T = area / A0 - 1
     if np.any(alpha_T <= -1):
         bad = int(np.argmin(alpha_T))
@@ -217,5 +324,5 @@ def compute_fields(mesh: dict, state: dict, h0: float, material: dict,
     result = {**state, "vertices": [by_id[name] for name in ids], "triangles": triangle_fields}
     arrays = {"X": X, "n": n, "alpha": alpha_T, "alpha_lump": alpha_lump, "A0": A0, "Y": Y, "h": h,
               "faces": faces, "area": area, "N": N, "J": J, "quality": quality, "ids": ids,
-              "triangle_ids": t_ids}
+              "triangle_ids": t_ids, "component": component}
     return result, arrays

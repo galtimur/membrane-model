@@ -165,7 +165,10 @@
           ],
           "properties": {
             "mode": {
-              "const": "generate_pore"
+              "enum": [
+                "generate_pore",
+                "generate_tube"
+              ]
             }
           }
         },
@@ -390,6 +393,61 @@
             "type",
             "group",
             "axis",
+            "center"
+          ],
+          "properties": {
+            "type": {
+              "const": "radial_slide"
+            },
+            "group": {
+              "$ref": "#/$defs/id"
+            },
+            "axis": {
+              "$ref": "#/$defs/vec3"
+            },
+            "center": {
+              "$ref": "#/$defs/vec3"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "group",
+            "axis",
+            "center",
+            "orientation"
+          ],
+          "properties": {
+            "type": {
+              "const": "fix_director_radial"
+            },
+            "group": {
+              "$ref": "#/$defs/id"
+            },
+            "axis": {
+              "$ref": "#/$defs/vec3"
+            },
+            "center": {
+              "$ref": "#/$defs/vec3"
+            },
+            "orientation": {
+              "enum": [
+                "inward",
+                "outward"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "group",
+            "axis",
             "center",
             "radius",
             "stiffness"
@@ -550,13 +608,27 @@
           "$ref": "#/$defs/material"
         },
         "geometry": {
-          "$ref": "#/$defs/geometry"
+          "oneOf": [
+            {
+              "$ref": "#/$defs/geometry"
+            },
+            {
+              "$ref": "#/$defs/geometry_tube"
+            }
+          ]
         },
         "geometry_init": {
           "$ref": "#/$defs/geometry_init"
         },
         "mesh_resolution": {
-          "$ref": "#/$defs/mesh_resolution"
+          "oneOf": [
+            {
+              "$ref": "#/$defs/mesh_resolution"
+            },
+            {
+              "$ref": "#/$defs/mesh_resolution_tube"
+            }
+          ]
         },
         "initialization": {
           "$ref": "#/$defs/initialization"
@@ -603,22 +675,84 @@
             "required": [
               "geometry_init",
               "mesh_resolution"
-            ]
+            ],
+            "properties": {
+              "geometry": {
+                "$ref": "#/$defs/geometry"
+              },
+              "mesh_resolution": {
+                "$ref": "#/$defs/mesh_resolution"
+              }
+            }
           },
           "else": {
             "not": {
-              "anyOf": [
-                {
-                  "required": [
-                    "geometry_init"
-                  ]
-                },
-                {
-                  "required": [
-                    "mesh_resolution"
-                  ]
-                }
+              "required": [
+                "geometry_init"
               ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "initialization": {
+                "properties": {
+                  "mode": {
+                    "const": "generate_tube"
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              }
+            },
+            "required": [
+              "initialization"
+            ]
+          },
+          "then": {
+            "required": [
+              "mesh_resolution"
+            ],
+            "properties": {
+              "geometry": {
+                "$ref": "#/$defs/geometry_tube"
+              },
+              "mesh_resolution": {
+                "$ref": "#/$defs/mesh_resolution_tube"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "initialization": {
+                "properties": {
+                  "mode": {
+                    "const": "import"
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              }
+            },
+            "required": [
+              "initialization"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "mesh_resolution"
+              ]
+            },
+            "properties": {
+              "geometry": {
+                "$ref": "#/$defs/geometry"
+              }
             }
           }
         }
@@ -858,8 +992,20 @@
           }
         },
         "lipid_scale": {
-          "type": "number",
-          "exclusiveMinimum": 0
+          "oneOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          ]
         },
         "midplane_w": {
           "type": "array",
@@ -893,7 +1039,7 @@
           "$ref": "#/$defs/id"
         },
         "A_flat": {
-          "$ref": "#/$defs/positive"
+          "$ref": "#/$defs/nonnegative"
         }
       }
     },
@@ -1033,9 +1179,20 @@
           "minimum": 0
         },
         "lipid_scale": {
-          "type": [
-            "number",
-            "null"
+          "oneOf": [
+            {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "number"
+              }
+            }
           ]
         },
         "tail_fold_count": {
@@ -1227,6 +1384,40 @@
             "maxItems": 3,
             "uniqueItems": true
           }
+        }
+      }
+    },
+    "geometry_tube": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tube_radius",
+        "tube_length"
+      ],
+      "properties": {
+        "tube_radius": {
+          "$ref": "#/$defs/positive"
+        },
+        "tube_length": {
+          "$ref": "#/$defs/positive"
+        }
+      }
+    },
+    "mesh_resolution_tube": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "axial_intervals",
+        "azimuthal_intervals"
+      ],
+      "properties": {
+        "axial_intervals": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "azimuthal_intervals": {
+          "type": "integer",
+          "minimum": 8
         }
       }
     }

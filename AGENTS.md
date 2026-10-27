@@ -28,9 +28,12 @@ The mesh is a physical (material) mesh: each triangle's area is tied to its
 lipid content, so \(\alpha\) is not an independent field but is derived per
 triangle from the current geometry, \(\alpha_T=A_T/(s\,A_{0,T})-1\), where
 \(A_{0,T}\) is a fixed reference area for that triangle (computed once from
-the initial mesh) and \(s\) is one global lipid-number scale: the frame is
-fixed but the lipid number is not (exchange with a reservoir at chemical
-potential \(\sigma_m\)), so \(s\) is optimized with the shape. A triangle may still stretch or compress relative to
+the initial mesh) and \(s\) is the lipid-number scale of the triangle's
+connected mesh component (monolayer sheet): the frame is fixed but the lipid
+number is not (every component exchanges with one reservoir at chemical
+potential \(\sigma_m\)), so each \(s\) is optimized with the shape. A pore
+is one component; a tube without a pore has two, so the inner/outer lipid
+ratio is not frozen by the initial mesh. A triangle may still stretch or compress relative to
 \(A_{0,T}\), but doing so costs the \(K_a/2\,\alpha^2\) energy above.  That
 cost stays bounded (\(\le a_0K_a/2\) per lipid as \(\alpha\to-1\)), so it is
 not a hard brake: \(\alpha>-1\) holds because \(A_{0,T}>0\) is finite and

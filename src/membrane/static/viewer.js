@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const scene = $("scene"), ctx = scene.getContext("2d");
 const palette = ["#3868b8", "#65d7c7", "#ffd36b", "#ed785d"];
 const groupColors = ["#f2a25c", "#c28afe", "#63d8d0", "#f17f9a", "#bdd782", "#8eb8fa"];
-const model = { run: null, state: null, index: 0, vertices: [], faces: [], groups: [], midplane: null, center: [0,0,0], radius: 1, yaw: -0.6, pitch: 0.4, zoom: 1, zStretch: 1, dragging: false, drawPending: false, missing: [] };
+const model = { run: null, state: null, index: 0, vertices: [], faces: [], groups: [], midplane: null, center: [0,0,0], radius: 1, yaw: -0.6, pitch: 0.4, zoom: 1, zStretch: 1, panX: 0, panY: 0, dragging: false, panning: false, drawPending: false, missing: [] };
 
 function error(message) { const e = $("error"); e.textContent = message; e.hidden = false; }
 async function getJSON(url) {
@@ -142,7 +142,7 @@ function project(point,w,h) {
   const cy=Math.cos(model.yaw), sy=Math.sin(model.yaw), cp=Math.cos(model.pitch), sp=Math.sin(model.pitch);
   const xr=cy*x-sy*y, yr=sy*x+cy*y;
   const scale=Math.min(w,h)*0.42*model.zoom/model.radius;
-  return [w/2+xr*scale,h/2-(z*cp-yr*sp)*scale,yr*cp+z*sp];
+  return [w/2+xr*scale+model.panX,h/2-(z*cp-yr*sp)*scale+model.panY,yr*cp+z*sp];
 }
 function drawLine(a,b,stroke,width=1) {
   ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();
@@ -193,6 +193,7 @@ function drawScene() {
       ctx.strokeStyle=group.color;ctx.lineWidth=0.7*dpr;ctx.stroke();
     }
   }
+  drawScaleBar(w,h,dpr);
   if($("show-fixings").checked) {
     const rules=model.run.config.boundary_conditions;
     for(const rule of rules) {
@@ -207,6 +208,24 @@ function drawScene() {
     }
   }
 }
+function niceLength(target) {
+  const magnitude=Math.pow(10,Math.floor(Math.log10(target)));
+  for(const step of [1,2,5,10]) if(step*magnitude>=target) return step*magnitude;
+  return 10*magnitude;
+}
+function drawScaleBar(w,h,dpr) {
+  const pxPerUnit=Math.min(w,h)*0.42*model.zoom/model.radius;
+  const targetPx=120*dpr;
+  const length=niceLength(targetPx/pxPerUnit);
+  const barPx=length*pxPerUnit;
+  const x1=w-40*dpr, x0=x1-barPx, y=50*dpr;
+  ctx.strokeStyle="#eef9ed";ctx.lineWidth=2*dpr;
+  ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();
+  for(const x of [x0,x1]) {ctx.beginPath();ctx.moveTo(x,y-5*dpr);ctx.lineTo(x,y+5*dpr);ctx.stroke();}
+  ctx.fillStyle="#eef9ed";ctx.font=`${12*dpr}px Segoe UI`;ctx.textAlign="right";ctx.textBaseline="bottom";
+  ctx.fillText(`${format(length,3)} nm`,x1,y-8*dpr);
+  ctx.textAlign="left";
+}
 function queueDraw() { if(!model.drawPending){model.drawPending=true;requestAnimationFrame(drawScene);} }
 
 function showGroups() {
@@ -220,16 +239,29 @@ function showGroups() {
     label.append(input,swatch,name);root.append(label);
   }
 }
+function tubeRingRadius(groupId) {
+  const group=model.groups.find(g=>g.id===groupId);
+  if(!group || !group.nodes.length) return null;
+  const sum=group.nodes.reduce((s,i)=>{const X=model.vertices[i].X; return s+Math.hypot(X[0],X[1]);},0);
+  return sum/group.nodes.length;
+}
 function showMetrics() {
   const entry=model.run.trajectory.states[model.index], d=entry.diagnostics, root=$("diagnostics");root.replaceChildren();
   addMetric(root,"Целевая энергия",entry.energy ? `${format(entry.energy.total)} kT` : "не вычислена");
   addMetric(root,"Очищенная физическая энергия",entry.energy ? `${format(physicalEnergy(entry.energy))} kT` : "не вычислена");
+  const tubeLength=model.run.config.initialization.mode==="generate_tube" ? model.run.config.geometry.tube_length : null;
+  if(tubeLength) {
+    addMetric(root,"Энергия на длину трубы",entry.energy ? `${format(entry.energy.total/tubeLength)} kT/nm` : "не вычислена");
+    const outerR=tubeRingRadius("outer_leaflet_top"), innerR=tubeRingRadius("inner_leaflet_top");
+    if(outerR!==null) addMetric(root,"Радиус внешнего монослоя (верх)",`${format(outerR)} nm`);
+    if(innerR!==null) addMetric(root,"Радиус внутреннего монослоя (верх)",`${format(innerR)} nm`);
+  }
   addMetric(root,"Толщина: запас",`${format(d.thickness_margin_min)} nm`);
   addMetric(root,"Качество: минимум",format(d.triangle_quality_min));
   addMetric(root,"Градиент X",format(d.force_max));
   addMetric(root,"Градиент n",format(d.director_torque_max));
   addMetric(root,"Зазор контакта max|g|",d.contact_gap_max===undefined || d.contact_gap_max===null ? "—" : `${format(d.contact_gap_max)} nm`);
-  addMetric(root,"Множитель числа липидов s",format(d.lipid_scale,6));
+  addMetric(root,"Множитель числа липидов s",Array.isArray(d.lipid_scale)?d.lipid_scale.map(v=>format(v,6)).join(", "):format(d.lipid_scale,6));
   addMetric(root,"Складки хвостов",d.tail_fold_count===undefined || d.tail_fold_count===null ? "—" : `${d.tail_fold_count} (${format(d.tail_fold_area,3)} nm²)`);
   const kkt=model.run.trajectory.kkt;
   if(kkt && model.index===model.run.trajectory.states.length-1) {
@@ -300,11 +332,15 @@ $("color-field").addEventListener("change",()=>{updateLegend($("color-field").va
 for(const id of ["show-neutral","show-terminal","show-midplane","show-directors","show-fixings"]) $(id).addEventListener("change",queueDraw);
 $("opacity").addEventListener("input",()=>{$("opacity-value").textContent=$("opacity").value+"%";queueDraw();});
 $("z-stretch").addEventListener("input",()=>{model.zStretch=Number($("z-stretch").value);$("z-stretch-value").textContent=model.zStretch+"×";queueDraw();});
-scene.addEventListener("pointerdown",e=>{model.dragging=true;scene.setPointerCapture(e.pointerId);model.lastX=e.clientX;model.lastY=e.clientY;});
-scene.addEventListener("pointermove",e=>{if(!model.dragging)return;model.yaw+=(e.clientX-model.lastX)*0.008;model.pitch=Math.max(-1.55,Math.min(1.55,model.pitch+(e.clientY-model.lastY)*0.008));model.lastX=e.clientX;model.lastY=e.clientY;queueDraw();});
-scene.addEventListener("pointerup",()=>{model.dragging=false;});
-scene.addEventListener("pointercancel",()=>{model.dragging=false;});
+scene.addEventListener("pointerdown",e=>{model.dragging=true;model.panning=e.shiftKey||e.button===1;scene.setPointerCapture(e.pointerId);model.lastX=e.clientX;model.lastY=e.clientY;});
+scene.addEventListener("pointermove",e=>{if(!model.dragging)return;
+  const dx=e.clientX-model.lastX,dy=e.clientY-model.lastY,dpr=Math.min(window.devicePixelRatio||1,2);
+  if(model.panning){model.panX+=dx*dpr;model.panY+=dy*dpr;}
+  else{model.yaw+=dx*0.008;model.pitch=Math.max(-1.55,Math.min(1.55,model.pitch+dy*0.008));}
+  model.lastX=e.clientX;model.lastY=e.clientY;queueDraw();});
+scene.addEventListener("pointerup",()=>{model.dragging=false;model.panning=false;});
+scene.addEventListener("pointercancel",()=>{model.dragging=false;model.panning=false;});
 scene.addEventListener("wheel",e=>{e.preventDefault();model.zoom=Math.max(0.2,Math.min(12,model.zoom*Math.exp(-e.deltaY*0.001)));queueDraw();},{passive:false});
-scene.addEventListener("dblclick",()=>{model.yaw=-0.6;model.pitch=0.4;model.zoom=1;model.zStretch=1;$("z-stretch").value=1;$("z-stretch-value").textContent="1×";queueDraw();});
+scene.addEventListener("dblclick",()=>{model.yaw=-0.6;model.pitch=0.4;model.zoom=1;model.zStretch=1;model.panX=0;model.panY=0;$("z-stretch").value=1;$("z-stretch-value").textContent="1×";queueDraw();});
 window.addEventListener("resize",()=>{queueDraw();if(model.run)showCharts();});
 load().catch(e=>error(e.message));

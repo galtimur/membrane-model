@@ -43,6 +43,7 @@ class Midplane:
         self.nu0 = normals / np.linalg.norm(normals, axis=1)[:, None]
         self.c = np.einsum("tkj,tj->tk", self.nu0[self.faces], self.nu_f)
         self.centers = x.mean(axis=1)
+        self.size = np.sqrt(double_area)
         # Vertex-adjacent face lists, padded with -1, for point-location walks.
         vertex_faces = [[] for _ in self.P0]
         for t, face in enumerate(self.faces):
@@ -108,13 +109,19 @@ class Midplane:
             todo = moved[worst[moved] < -1e-9]
         # The walk can stall (e.g. when started from a stale face); resolve
         # the rest exhaustively so the result never depends on the cache.
+        # Take the face nearest in 3D (height over its plane plus how far the
+        # projection falls outside it), not merely the least-outside one: on
+        # a curved closed M (a cylinder) a point just outside a convex edge
+        # projects into neither adjacent face but inside faces on the far side.
         stuck = np.nonzero(worst < -1e-9)[0]
         for start in range(0, len(stuck), 64):
             idx = stuck[start:start + 64]
             a = self.P0[self.faces[:, 0]]
             bc = np.einsum("tkj,itj->itk", self.G, Y[idx, None, :] - a[None])
             bc[:, :, 0] += 1
-            f[idx] = np.argmax(bc.min(axis=2), axis=1)
+            outside = np.maximum(-bc.min(axis=2), 0.0) * self.size
+            height = np.einsum("itj,tj->it", Y[idx, None, :] - a[None], self.nu_f)
+            f[idx] = np.argmin(height * height + outside * outside, axis=1)
         return f, self._bary(Y, f)
 
     def gap_and_gradient(self, Y, w):
@@ -218,6 +225,46 @@ def generate_midplane(config: dict, z_mid: float = 0.0):
     if np.cross(x[0, 1] - x[0, 0], x[0, 2] - x[0, 0])[2] < 0:
         faces = faces[:, ::-1].copy()
     return P, faces
+
+
+def generate_midplane_tube(config: dict):
+    """Coarse cylinder of radius tube_radius about the z axis, one spacing
+    longer than the tube at each end (the end rings' tail ends must project
+    inside it), with outward normals. Rows are staggered by half a step (a
+    triangular lattice) with an irrational azimuthal offset, as in
+    `generate_midplane`; M nodes move along the radial normals, so M stays a
+    graph over this cylinder for any radius change smaller than R.
+    """
+    g = config["geometry"]
+    spacing = config["numerics"]["midplane_spacing"]
+    R, half = g["tube_radius"], g["tube_length"] / 2 + spacing
+    m = max(6, round(2 * math.pi * R / spacing))
+    rows = max(1, round(2 * half / (spacing * math.sqrt(3) / 2)))
+    P = [(R * math.cos(2 * math.pi * (j + 0.381966 + 0.5 * (r % 2)) / m),
+          R * math.sin(2 * math.pi * (j + 0.381966 + 0.5 * (r % 2)) / m),
+          -half + 2 * half * r / rows)
+         for r in range(rows + 1) for j in range(m)]
+    faces = []
+    for r in range(rows):
+        for j in range(m):
+            a, b = r * m + j, r * m + (j + 1) % m
+            u, v = (r + 1) * m + j, (r + 1) * m + (j + 1) % m
+            # Row r+1 is shifted by +1/2 (r even) or -1/2 (r odd) of a step.
+            faces += [(a, b, u), (b, v, u)] if r % 2 == 0 else [(a, b, v), (a, v, u)]
+    faces = np.asarray(faces, dtype=int)
+    P = np.asarray(P)
+    x = P[faces[0]]
+    radial = x[0] - np.array([0.0, 0.0, x[0, 2]])
+    if np.dot(np.cross(x[1] - x[0], x[2] - x[0]), radial) < 0:
+        faces = faces[:, ::-1].copy()
+    return P, faces
+
+
+def generate_reference_midplane(config: dict):
+    """Reference mid surface M0 of a `generate_*` initialization mode."""
+    if config["initialization"]["mode"] == "generate_tube":
+        return generate_midplane_tube(config)
+    return generate_midplane(config)
 
 
 def midplane_from_tail_ends(Y, spacing: float):

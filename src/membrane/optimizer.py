@@ -10,7 +10,7 @@ import numpy as np
 from .closure import Closure
 from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
 from .functional import energy_and_gradient, _geometry, mesh_regularization_reference
-from .geometry import reference_face_areas, tail_folds
+from .geometry import face_components, reference_face_areas, tail_folds
 from .midplane import Midplane
 from .validation import validate_config, validate_midplane, validate_state
 
@@ -28,8 +28,9 @@ CFL_STEP_FRACTION = 0.1
 
 
 class ReducedProblem:
-    """Variables: free X, throat angles, free directors, mid-surface heights w
-    and the scaled log of the reservoir lipid-number scale s."""
+    """Variables: free X, throat angles, radial positions of radially sliding
+    vertices, free directors, mid-surface heights w and the scaled logs of
+    the reservoir lipid-number scales s (one per mesh component)."""
 
     def __init__(self, config, mesh, reference, initial, midplane):
         self.config, self.mesh, self.reference = config, mesh, reference
@@ -47,6 +48,7 @@ class ReducedProblem:
         self.fixed_n = np.zeros(len(self.X0), dtype=bool)
         self.fixed_n_values = self.n0.copy()
         cylindrical = {}
+        sliding = {}
         for rule in config["boundary_conditions"]:
             vertices = [self.ids[name] for name in self.groups[rule["group"]].get("vertex_ids", [])]
             if rule["type"] == "fix_position":
@@ -61,6 +63,21 @@ class ReducedProblem:
                     if i in cylindrical:
                         raise ValidationError("Overlapping cylindrical constraints")
                     cylindrical[i] = rule
+            elif rule["type"] in ("radial_slide", "fix_director_radial"):
+                center, axis = np.asarray(rule["center"]), np.asarray(rule["axis"])
+                for i in vertices:
+                    radial = self.X0[i] - center - np.dot(self.X0[i] - center, axis) * axis
+                    radial /= np.linalg.norm(radial)
+                    if rule["type"] == "radial_slide":
+                        sliding[i] = radial
+                    else:
+                        # The vertex cannot leave its initial ray (validated),
+                        # so the radial director is a constant vector.
+                        self.fixed_n[i] = True
+                        self.fixed_n_values[i] = radial if rule["orientation"] == "outward" else -radial
+        self.ray_ids = np.asarray(sorted(sliding), dtype=int)
+        self.ray_dir = np.asarray([sliding[i] for i in self.ray_ids]).reshape(-1, 3)
+        self.ray_base = self.X0[self.ray_ids] - np.einsum("ij,ij->i", self.X0[self.ray_ids], self.ray_dir)[:, None] * self.ray_dir
         self.cyl_ids = np.asarray(sorted(cylindrical), dtype=int)
         self.cyl_center = []
         self.cyl_axis = []
@@ -84,11 +101,16 @@ class ReducedProblem:
         for key in ("cyl_center", "cyl_axis", "cyl_e1", "cyl_e2", "cyl_radius", "cyl_axial"):
             setattr(self, key, np.asarray(getattr(self, key)))
         self.free_x[self.cyl_ids] = False
+        self.free_x[self.ray_ids] = False
         self.free_n = ~self.fixed_n
         self.nx = int(np.sum(self.free_x))
         self.nc = len(self.cyl_ids)
-        self.na = self.nx + self.nc + 3 * int(np.sum(self.free_n))
+        self.nr = len(self.ray_ids)
+        self.nxc = self.nx + self.nc + self.nr
+        self.na = self.nxc + 3 * int(np.sum(self.free_n))
         self.A0 = reference_face_areas(self.X0, self.faces, config["material"])
+        self.component = face_components(self.faces)
+        self.ns = int(self.component.max()) + 1
         # Contact weights: lumped reference area per neutral vertex.
         self.contact_weight = np.zeros(len(self.X0))
         for k in range(3):
@@ -100,7 +122,8 @@ class ReducedProblem:
         self.midplane_free = midplane.interior.copy()
         # d^2F/dlog(s)^2 ~ K_a * total area; scale log(s) to O(1) curvature
         # so the first (steepest-descent) step is not dominated by it.
-        self.s_scale = float(np.sqrt(max(config["material"]["K_a"], 1e-12) * self.A0.sum()))
+        self.s_scale = np.sqrt(max(config["material"]["K_a"], 1e-12)
+                               * np.bincount(self.component, weights=self.A0, minlength=self.ns))
         self.closure = Closure(self.faces, self.X0, config["numerics"]["ell_excl"])
         # Self-intersection is checked on the neutral surface X, not on the
         # tail ends: in a closed pore the tail ends of the two monolayers
@@ -122,9 +145,14 @@ class ReducedProblem:
             displacement = X[self.cyl_ids] - self.cyl_center - self.cyl_axial[:, None] * self.cyl_axis
             angles = np.arctan2(np.sum(displacement * self.cyl_e2, axis=1),
                                 np.sum(displacement * self.cyl_e1, axis=1))
+        radii = np.einsum("ij,ij->i", X[self.ray_ids], self.ray_dir)
         w = np.zeros(self.nw) if w is None else np.asarray(w, float)
-        return np.concatenate((X[self.free_x], angles, n[self.free_n].ravel(), w,
-                               [np.log(lipid_scale) * self.s_scale]))
+        s = np.atleast_1d(np.asarray(lipid_scale, float))
+        s = np.full(self.ns, s[0]) if s.size == 1 else s
+        if s.size != self.ns:
+            raise ValidationError(f"lipid_scale has {s.size} entries for {self.ns} mesh components")
+        return np.concatenate((X[self.free_x], angles, radii, n[self.free_n].ravel(), w,
+                               np.log(s) * self.s_scale))
 
     def unpack(self, variables):
         X = self.X0.copy()
@@ -136,7 +164,9 @@ class ReducedProblem:
             radial = c[:, None] * self.cyl_e1 + s[:, None] * self.cyl_e2
             tangent = self.cyl_radius[:, None] * (-s[:, None] * self.cyl_e1 + c[:, None] * self.cyl_e2)
             X[self.cyl_ids] = self.cyl_center + self.cyl_axial[:, None] * self.cyl_axis + self.cyl_radius[:, None] * radial
-        raw = variables[self.nx + self.nc:self.na].reshape((-1, 3))
+        radii = variables[self.nx + self.nc:self.nxc]
+        X[self.ray_ids] = self.ray_base + radii[:, None] * self.ray_dir
+        raw = variables[self.nxc:self.na].reshape((-1, 3))
         norms = np.linalg.norm(raw, axis=1)
         if np.any(norms < 1e-10):
             raise ValidationError("Trial director has near-zero length")
@@ -145,8 +175,13 @@ class ReducedProblem:
         return X, n, tangent, norms
 
     def unpack_extra(self, variables):
-        """Mid-surface heights w and lipid-number scale s."""
-        return variables[self.na:self.na + self.nw], float(np.exp(variables[-1] / self.s_scale))
+        """Mid-surface heights w and the per-component lipid-number scales s."""
+        return variables[self.na:self.na + self.nw], np.exp(variables[self.na + self.nw:] / self.s_scale)
+
+    @staticmethod
+    def lipid_scale_value(s):
+        """`lipid_scale` as stored: a number for one component, else a list."""
+        return float(s[0]) if len(s) == 1 else [float(v) for v in s]
 
     def evaluate(self, variables, stage):
         X, n, tangent, norms = self.unpack(variables)
@@ -159,7 +194,7 @@ class ReducedProblem:
         energy, gx, gn, fields = energy_and_gradient(
             cfg, self.mesh, X, n, self.A0, self.X0, self.reference["A_flat"],
             mesh_weight * cfg["numerics"].get("mesh_regularization_scale", 1.0),
-            self.mesh_reference, lipid_scale, contact)
+            self.mesh_reference, lipid_scale[self.component], contact)
         hmin = cfg["numerics"]["h_min"]
         if np.any(fields["h"] <= hmin):
             raise ValidationError("Trial thickness violates h_min")
@@ -171,12 +206,15 @@ class ReducedProblem:
         torque = gn - np.sum(gn * n, axis=1)[:, None] * n
         grad_n = torque[self.free_n] / norms[:, None]
         grad_c = np.sum(gx[self.cyl_ids] * tangent, axis=1)
-        reduced = np.concatenate((gx[self.free_x], grad_c, grad_n.ravel(), fields["grad_w"],
-                                  [fields["dF_dlog_s"] / self.s_scale]))
+        grad_r = np.einsum("ij,ij->i", gx[self.ray_ids], self.ray_dir)
+        grad_s = np.bincount(self.component, weights=fields["dF_dlog_s_face"], minlength=self.ns)
+        reduced = np.concatenate((gx[self.free_x], grad_c, grad_r, grad_n.ravel(), fields["grad_w"],
+                                  grad_s / self.s_scale))
         reduced_x = np.where(self.free_x, gx, 0)
         force = np.linalg.norm(reduced_x, axis=1)
         if self.nc:
             force[self.cyl_ids] = np.abs(grad_c) / self.cyl_radius
+        force[self.ray_ids] = np.abs(grad_r)
         diagnostics = {
             "force_max": float(np.max(force)),
             "director_torque_max": float(np.max(np.linalg.norm(torque[self.free_n], axis=1), initial=0)),
@@ -189,14 +227,14 @@ class ReducedProblem:
             "intersection_depth_max": None,
             "contact_rho": rho,
             "contact_gap_max": float(np.max(np.abs(fields["gap"]))),
-            "lipid_scale": lipid_scale,
+            "lipid_scale": self.lipid_scale_value(lipid_scale),
         }
         return energy, reduced, diagnostics, X, n
 
     def tail_ends(self, variables):
         X, n, _, _ = self.unpack(variables)
         _, lipid_scale = self.unpack_extra(variables)
-        fields = _geometry(X, n, self.faces, self.h0, lipid_scale * self.A0)
+        fields = _geometry(X, n, self.faces, self.h0, lipid_scale[self.component] * self.A0)
         return X + fields["h"][:, None] * n
 
     def gaps(self, variables):
@@ -246,7 +284,8 @@ def _kkt_diagnostics(problem, variables, gradient, diagnostic):
     if problem.nc:
         force_norm[problem.cyl_ids] = (np.abs(gradient[problem.nx:problem.nx + problem.nc])
                                        / problem.cyl_radius)
-    torque = gradient[problem.nx + problem.nc:problem.na].reshape((-1, 3)) * director_norms[:, None]
+    force_norm[problem.ray_ids] = np.abs(gradient[problem.nx + problem.nc:problem.nxc])
+    torque = gradient[problem.nxc:problem.na].reshape((-1, 3)) * director_norms[:, None]
     force_max = float(np.max(force_norm, initial=0))
     torque_max = float(np.max(np.linalg.norm(torque, axis=1), initial=0))
     adjusted = dict(diagnostic, force_max=force_max, director_torque_max=torque_max)
@@ -316,7 +355,8 @@ def _checkpoint(directory, trajectory, problem, variables, stage):
     w, lipid_scale = problem.unpack_extra(variables)
     state_id = f"step{len(trajectory['states']):06d}"
     bare = {"format": "membrane.state", "version": 3, "mesh_id": problem.mesh["mesh_id"],
-            "state_id": state_id, "lipid_scale": lipid_scale, "midplane_w": w.tolist(),
+            "state_id": state_id, "lipid_scale": problem.lipid_scale_value(lipid_scale),
+            "midplane_w": w.tolist(),
             "vertices": [{"id": name, "X": X[i].tolist(), "n": n[i].tolist(),
                           "contact_lambda": float(problem.contact_lambda[i])}
                          for i, name in enumerate(problem.mesh["vertices"])]}

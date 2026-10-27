@@ -11,6 +11,10 @@ from .formats import ValidationError, relative_path, validate_schema
 from .geometry import compute_fields
 
 
+def is_tube(config: dict) -> bool:
+    return config["initialization"]["mode"] == "generate_tube"
+
+
 def validate_config(config: dict, base) -> None:
     validate_schema(config, "config")
     if config["numerics"]["h_min"] >= config["material"]["h0"]:
@@ -49,7 +53,11 @@ def validate_midplane(mesh: dict, midplane: dict) -> None:
         raise ValidationError("midplane triangles are inconsistently oriented or repeated")
 
 
-def validate_topology(mesh: dict) -> dict:
+def validate_topology(mesh: dict, tube: bool = False) -> dict:
+    """Manifold, consistently oriented mesh with labeled boundary loops. A
+    pore (generated or imported) is one connected surface with the groups
+    outer_top, outer_bottom (its two boundary loops) and throat; a tube may
+    consist of several components (its monolayer sheets)."""
     validate_schema(mesh, "mesh")
     ids = mesh["vertices"]
     triangles = mesh["triangles"]
@@ -84,7 +92,7 @@ def validate_topology(mesh: dict) -> dict:
             if other not in visited:
                 visited.add(other)
                 queue.append(other)
-    if len(visited) != len(triangles):
+    if len(visited) != len(triangles) and not tube:
         raise ValidationError("Mesh triangles are disconnected")
     free_edges = {e for e, uses in edges.items() if len(uses) == 1}
     groups = {g["id"]: g for g in mesh["groups"]}
@@ -132,6 +140,8 @@ def validate_topology(mesh: dict) -> dict:
             raise ValidationError(f"Group {gid} may not contain loop edges")
     if free_edges != labeled_boundary:
         raise ValidationError("Unlabeled or multiply labeled outer boundary edges")
+    if tube:
+        return groups
     boundary_groups = [g for g in mesh["groups"] if g["kind"] == "boundary"]
     if len(boundary_groups) != 2:
         raise ValidationError("Expected exactly two outer boundary loops")
@@ -148,6 +158,8 @@ def validate_boundaries(config: dict, mesh: dict, state: dict, groups: dict,
     fixed = defaultdict(dict)
     fixed_n = {}
     cylindrical = {}
+    sliding = {}
+    radial_n = {}
     for rule in config["boundary_conditions"]:
         gid = rule["group"]
         if gid not in groups:
@@ -184,9 +196,39 @@ def validate_boundaries(config: dict, mesh: dict, state: dict, groups: dict,
                 tol = config["tolerances"]["boundary_radius"]
                 if max(abs(radial - rule["radius"]), abs(axial - rule["axial_coordinate"])) > tol:
                     raise ValidationError(f"Initial throat constraint fails at {vid}")
+            elif kind == "radial_slide":
+                if vid in sliding or vid in cylindrical:
+                    raise ValidationError(f"Duplicate radial or cylindrical constraint at {vid}")
+                axis, center = np.asarray(rule["axis"]), np.asarray(rule["center"])
+                v = X[vid] - center
+                if np.linalg.norm(v - np.dot(v, axis) * axis) <= 1e-9:
+                    raise ValidationError(f"radial_slide vertex {vid} lies on the axis")
+                sliding[vid] = rule
+            elif kind == "fix_director_radial":
+                if vid in fixed_n or vid in radial_n:
+                    raise ValidationError(f"Conflicting fixed directors at {vid}")
+                axis, center = np.asarray(rule["axis"]), np.asarray(rule["center"])
+                v = X[vid] - center
+                radial = v - np.dot(v, axis) * axis
+                if np.linalg.norm(radial) <= 1e-9:
+                    raise ValidationError(f"fix_director_radial vertex {vid} lies on the axis")
+                vec = radial / np.linalg.norm(radial) * (1 if rule["orientation"] == "outward" else -1)
+                radial_n[vid] = vec
+                if np.linalg.norm(np.asarray(vertices[vid]["n"]) - vec) > config["tolerances"]["boundary_director_angle"] + 1e-8:
+                    raise ValidationError(f"Initial director violates fix_director_radial at {vid}")
     for vid, rule in cylindrical.items():
         if len(fixed[vid]) == 3:
             raise ValidationError(f"Cylindrical constraint duplicates full position fixing at {vid}")
+    for vid in sliding:
+        if fixed[vid]:
+            raise ValidationError(f"radial_slide combined with fix_position at {vid}")
+    # A radial director stays radial only if the vertex cannot leave its ray.
+    for vid, vec in radial_n.items():
+        if vid not in sliding and len(fixed[vid]) != 3:
+            raise ValidationError(f"fix_director_radial at {vid} requires radial_slide or a fully fixed position")
+        if vid in fixed_n and np.linalg.norm(fixed_n[vid] - vec) > 1e-8:
+            raise ValidationError(f"Conflicting fixed directors at {vid}")
+        fixed_n[vid] = vec
     for rule in config["boundary_conditions"]:
         kind = rule["type"]
         for vid in groups[rule["group"]].get("vertex_ids", []):
@@ -210,12 +252,12 @@ def validate_boundaries(config: dict, mesh: dict, state: dict, groups: dict,
         if gid in seen or gid not in groups or groups[gid]["kind"] != "face_region" or not groups[gid].get("triangle_ids"):
             raise ValidationError(f"Invalid or repeated face traction group {gid}")
         seen.add(gid)
-    for name, z in (("outer_top", 1), ("outer_bottom", -1)):
+    for name, z in (() if is_tube(config) else (("outer_top", 1), ("outer_bottom", -1))):
         for vid in groups[name]["vertex_ids"]:
             pos = X[vid]
             if abs(np.hypot(*pos[:2]) - config["geometry"]["outer_radius"]) > 1e-7 or abs(pos[2] - z * config["geometry"]["far_field_half_spacing"]) > 1e-7:
                 raise ValidationError(f"{name} has incorrect geometry at {vid}")
-    for vid in groups["throat"]["vertex_ids"]:
+    for vid in ([] if is_tube(config) else groups["throat"]["vertex_ids"]):
         pos = X[vid]
         if abs(np.hypot(*pos[:2]) - config["geometry"]["pore_radius"]) > 1e-7 or abs(pos[2]) > 1e-7:
             raise ValidationError(f"Throat geometry mismatch at {vid}")
@@ -236,6 +278,13 @@ def validate_boundaries(config: dict, mesh: dict, state: dict, groups: dict,
         radial /= np.linalg.norm(radial)
         for basis in (axis, radial):
             rigid_rows.append(np.r_[basis, np.cross(X[vid], basis)])
+    for vid, rule in sliding.items():
+        axis, center = np.asarray(rule["axis"]), np.asarray(rule["center"])
+        v = X[vid] - center
+        radial = v - np.dot(v, axis) * axis
+        radial /= np.linalg.norm(radial)
+        for basis in (axis, np.cross(axis, radial)):
+            rigid_rows.append(np.r_[basis, np.cross(X[vid], basis)])
     if not rigid_rows or np.linalg.matrix_rank(np.asarray(rigid_rows), tol=1e-9) < 6:
         raise ValidationError("Boundary conditions leave global translation or rotation modes free")
     return {"fixed_position": fixed, "fixed_director": fixed_n}
@@ -246,7 +295,7 @@ def validate_state(config: dict, mesh: dict, state: dict, reference: dict | None
     validate_schema(state, "state")
     if state["mesh_id"] != mesh["mesh_id"]:
         raise ValidationError("state.mesh_id does not match mesh.mesh_id")
-    groups = validate_topology(mesh)
+    groups = validate_topology(mesh, is_tube(config))
     n = np.asarray([v["n"] for v in state["vertices"]])
     if np.max(np.abs(np.linalg.norm(n, axis=1) - 1)) > config["tolerances"]["director_unit"] + 1e-12:
         raise ValidationError("Initial directors are not unit vectors")
