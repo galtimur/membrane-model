@@ -93,40 +93,50 @@ def _boundary(config, mesh, X, n, X0, gx, gn):
 
 
 def mesh_regularization_reference(faces, X0):
-    """Geometry fixed for the entire run, shared by repeated trial evaluations."""
+    """Reference triangle shapes, fixed for the run: cot of each reference
+    angle (opposite edge k -> k+1) and the reference area."""
     x = X0[faces]
-    cross = np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0])
-    area = np.linalg.norm(cross, axis=1) / 2
-    normals = np.zeros_like(X0)
+    cot = []
     for k in range(3):
-        np.add.at(normals, faces[:, k], cross)
-    length = np.linalg.norm(normals, axis=1)
-    normals /= length[:, None]
-    edge_faces = np.concatenate((faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]))
-    edge_area = np.tile(area / 3, 3)
-    edges, inverse = np.unique(np.sort(edge_faces, axis=1), axis=0, return_inverse=True)
-    dual_area = np.bincount(inverse, weights=edge_area, minlength=len(edges))
-    a, b = edges[:, 0], edges[:, 1]
-    length2 = np.sum((X0[b] - X0[a])**2, axis=1)
-    tangent_normal = normals[a] + normals[b]
-    tangent_normal /= np.linalg.norm(tangent_normal, axis=1)[:, None]
-    return a, b, tangent_normal, dual_area / length2
+        u, v = x[:, k] - x[:, (k + 2) % 3], x[:, (k + 1) % 3] - x[:, (k + 2) % 3]
+        cot.append(np.einsum("ij,ij->i", u, v) / np.linalg.norm(np.cross(u, v), axis=1))
+    area = np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1) / 2
+    return np.stack(cot, axis=1), area
 
 
 def _mesh_regularization(config, faces, X, X0, gx, weight, reference=None):
-    """Weak fixed-reference tangent gauge; zero for rigidly undeformed mesh."""
+    """Conformal (MIPS) shape distortion of every triangle against its
+    reference shape, gamma * sum_T A0_T (tr C / (2 det F) - 1).
+
+    Depends only on triangle shape, not on area (that is K_a's job) or on
+    position, so for a fluid membrane it is a pure gauge on the mesh's
+    shear; it vanishes for any similarity of the reference triangle and
+    grows like 1/quality as a triangle degenerates, a smooth barrier
+    instead of the hard quality wall. For a linear map of the reference
+    triangle, A0 tr C = sum_k cot(theta0_k) |e_k|^2 / 2 and det F = A/A0.
+    """
     if weight <= 0:
         return 0.0
-    a, b, tangent_normal, base_factor = (
-        mesh_regularization_reference(faces, X0) if reference is None else reference)
-    displacement = (X[b] - X[a]) - (X0[b] - X0[a])
-    tangent = displacement - np.sum(displacement * tangent_normal, axis=1)[:, None] * tangent_normal
-    gamma = 0.01 * config["material"]["k_t"] * weight
-    factor = gamma * base_factor
-    force = factor[:, None] * tangent
-    np.add.at(gx, a, -force)
-    np.add.at(gx, b, force)
-    return float(np.dot(factor, np.sum(tangent * tangent, axis=1)) / 2)
+    cot, area0 = mesh_regularization_reference(faces, X0) if reference is None else reference
+    x = X[faces]
+    edges = np.stack([x[:, (k + 1) % 3] - x[:, k] for k in range(3)], axis=1)
+    S = np.einsum("tk,tkj,tkj->t", cot, edges, edges)
+    C = np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0])
+    L = np.linalg.norm(C, axis=1)
+    A, N = L / 2, C / L[:, None]
+    gamma = 0.1 * config["material"]["k_t"] * weight
+    energy = float(gamma * np.sum(area0 * (S / (4 * A) - 1)))
+    dS = gamma * area0 / (4 * A)
+    dA = -gamma * area0 * S / (4 * A * A)
+    grad = np.zeros_like(x)
+    for k in range(3):
+        g = 2 * (dS * cot[:, k])[:, None] * edges[:, k]
+        grad[:, (k + 1) % 3] += g
+        grad[:, k] -= g
+        # dA/dx_k = N x (x_{k+2} - x_{k+1}) / 2
+        grad[:, k] += dA[:, None] * np.cross(N, x[:, (k + 2) % 3] - x[:, (k + 1) % 3]) / 2
+    _scatter(gx, faces, grad)
+    return energy
 
 
 def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,

@@ -74,8 +74,10 @@ def init(config_path: Path, force: bool = False) -> Path:
             raise ValidationError(f"Output directory exists: {output}; use --force to replace a previous run")
         if not (output / "trajectory.json").is_file():
             raise ValidationError(f"--force only replaces a recognized membrane run: {output}")
-        old = read_json(output / "trajectory.json")
-        validate_schema(old, "trajectory")
+        # Recognize the run by its manifest format only, so a run written by
+        # an older schema can still be replaced.
+        if read_json(output / "trajectory.json").get("format") != "membrane.trajectory":
+            raise ValidationError(f"--force only replaces a recognized membrane run: {output}")
         shutil.rmtree(output)
     output.mkdir(parents=True)
     snapshot = copy.deepcopy(config)
