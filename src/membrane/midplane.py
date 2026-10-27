@@ -1,0 +1,191 @@
+"""Inter-monolayer (mid) surface M carrying the tail-end contact condition.
+
+M is its own triangulated surface. Its vertices move only along the fixed
+reference vertex normals, M_k = P0_k + w_k nu0_k, so its triangles cannot
+collapse in-plane. Every terminal point Y_i = X_i + h_i n_i of the neutral
+surface must lie on M (tails of both monolayers meet on M: no void, no
+overlap). The signed gap of Y_i is measured to the plane of the M face that
+contains the projection of Y_i onto the reference M0:
+
+    g_i = (Y_i - P0_a) . nu_f - sum_k b_k(Y_i) w_k (nu0_k . nu_f),
+
+with b_k the P1 barycentric coordinates in that (fixed) reference face. The
+gap is smooth inside a face and continuous across faces. No correspondence
+between the two monolayers is needed.
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from .formats import ValidationError
+
+
+class Midplane:
+    def __init__(self, P0, faces):
+        self.P0 = np.asarray(P0, float)
+        self.faces = np.asarray(faces, dtype=int)
+        x = self.P0[self.faces]
+        cross = np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0])
+        double_area = np.linalg.norm(cross, axis=1)
+        if np.any(double_area <= 1e-12):
+            raise ValidationError("Degenerate midplane triangle")
+        self.nu_f = cross / double_area[:, None]
+        # P1 basis gradients (in-plane), b_k(p) = delta_k0 + G_k . (p - P_a).
+        self.G = np.stack((np.cross(self.nu_f, x[:, 2] - x[:, 1]),
+                           np.cross(self.nu_f, x[:, 0] - x[:, 2]),
+                           np.cross(self.nu_f, x[:, 1] - x[:, 0])), axis=1) / double_area[:, None, None]
+        normals = np.zeros_like(self.P0)
+        for k in range(3):
+            np.add.at(normals, self.faces[:, k], cross)
+        self.nu0 = normals / np.linalg.norm(normals, axis=1)[:, None]
+        self.c = np.einsum("tkj,tj->tk", self.nu0[self.faces], self.nu_f)
+        self.centers = x.mean(axis=1)
+        # Vertex-adjacent face lists, padded with -1, for point-location walks.
+        vertex_faces = [[] for _ in self.P0]
+        for t, face in enumerate(self.faces):
+            for v in face:
+                vertex_faces[v].append(t)
+        neighbors = [sorted(set(sum((vertex_faces[v] for v in face), []))) for face in self.faces]
+        width = max(len(item) for item in neighbors)
+        self.neighbors = np.full((len(self.faces), width), -1, dtype=int)
+        for t, item in enumerate(neighbors):
+            self.neighbors[t, :len(item)] = item
+        # Cotangent Laplacian: edge (k, k+1) of a face gets cot of the angle
+        # at the opposite vertex k+2, halved.
+        edge_faces = np.concatenate((self.faces[:, [0, 1]], self.faces[:, [1, 2]], self.faces[:, [2, 0]]))
+        cot = []
+        for k in range(3):
+            u, v = x[:, k] - x[:, (k + 2) % 3], x[:, (k + 1) % 3] - x[:, (k + 2) % 3]
+            cot.append(np.einsum("ij,ij->i", u, v) / np.linalg.norm(np.cross(u, v), axis=1))
+        edges, inverse, counts = np.unique(np.sort(edge_faces, axis=1), axis=0,
+                                           return_inverse=True, return_counts=True)
+        self.edge_a, self.edge_b = edges[:, 0], edges[:, 1]
+        self.edge_weight = np.bincount(inverse.ravel(), weights=np.concatenate(cot) / 2,
+                                       minlength=len(edges))
+        # Boundary vertices get no Laplacian term of their own (free boundary).
+        self.interior = np.ones(len(self.P0), dtype=bool)
+        self.interior[edges[counts == 1].ravel()] = False
+        self.vertex_area = np.zeros(len(self.P0))
+        for k in range(3):
+            np.add.at(self.vertex_area, self.faces[:, k], double_area / 6)
+        self.assign = None
+
+    def _bary(self, p, f):
+        a = self.P0[self.faces[f, 0]]
+        b = np.einsum("ikj,ij->ik", self.G[f], p - a)
+        b[:, 0] += 1
+        return b
+
+    def locate(self, Y):
+        """Face containing the projection of each Y onto M0 (walk from cache)."""
+        if self.assign is None or len(self.assign) != len(Y):
+            self.assign = np.empty(len(Y), dtype=int)
+            for start in range(0, len(Y), 512):
+                chunk = Y[start:start + 512]
+                d = np.sum((chunk[:, None, :] - self.centers[None]) ** 2, axis=2)
+                self.assign[start:start + 512] = np.argmin(d, axis=1)
+        f = self.assign
+        b = self._bary(Y, f)
+        worst = b.min(axis=1)
+        todo = np.nonzero(worst < -1e-9)[0]
+        for _ in range(20):
+            if not len(todo):
+                break
+            cand = self.neighbors[f[todo]]
+            valid = cand >= 0
+            safe = np.where(valid, cand, 0)
+            p = np.repeat(Y[todo], cand.shape[1], axis=0)
+            bc = self._bary(p, safe.ravel()).min(axis=1).reshape(cand.shape)
+            bc[~valid] = -np.inf
+            best = np.argmax(bc, axis=1)
+            improved = bc[np.arange(len(todo)), best] > worst[todo] + 1e-12
+            moved = todo[improved]
+            f[moved] = safe[improved, best[improved]]
+            worst[moved] = bc[improved, best[improved]]
+            todo = moved[worst[moved] < -1e-9]
+        # The walk can stall (e.g. when started from a stale face); resolve
+        # the rest exhaustively so the result never depends on the cache.
+        stuck = np.nonzero(worst < -1e-9)[0]
+        for start in range(0, len(stuck), 64):
+            idx = stuck[start:start + 64]
+            a = self.P0[self.faces[:, 0]]
+            bc = np.einsum("tkj,itj->itk", self.G, Y[idx, None, :] - a[None])
+            bc[:, :, 0] += 1
+            f[idx] = np.argmax(bc.min(axis=2), axis=1)
+        return f, self._bary(Y, f)
+
+    def gap_and_gradient(self, Y, w):
+        """Signed gaps g, dg/dY (per point, 3-vector) and the sparse dg/dw."""
+        f, b = self.locate(Y)
+        a = self.P0[self.faces[f, 0]]
+        wf = w[self.faces[f]]
+        cf = self.c[f]
+        g = np.einsum("ij,ij->i", Y - a, self.nu_f[f]) - np.sum(b * wf * cf, axis=1)
+        dg_dY = self.nu_f[f] - np.einsum("ik,ikj->ij", wf * cf, self.G[f])
+        return g, dg_dY, f, -b * cf
+
+    def regularization(self, w, stiffness):
+        """Bending energy stiffness/2 * sum_k A_k (Lap w)_k^2 of the mid surface.
+
+        Purely numerical: M nodes that carry no tail ends (beyond the
+        hydrophobic edge) are otherwise free, and the tilted edge triangles
+        let the two monolayers' tails pass each other while every gap is
+        zero. A flat M costs nothing, so a symmetric bilayer is unbiased.
+        """
+        dw = w[self.edge_b] - w[self.edge_a]
+        flux = self.edge_weight * dw
+        lap = np.zeros_like(w)
+        np.add.at(lap, self.edge_a, flux)
+        np.add.at(lap, self.edge_b, -flux)
+        lap = np.where(self.interior, lap / self.vertex_area, 0.0)
+        energy = stiffness / 2 * float(np.dot(self.vertex_area, lap * lap))
+        # d/dw of sum A lap^2 / 2 = L^T lap, with L the (unnormalized) graph Laplacian.
+        u = stiffness * lap
+        du = u[self.edge_a] - u[self.edge_b]
+        grad = np.zeros_like(w)
+        np.add.at(grad, self.edge_b, self.edge_weight * du)
+        np.add.at(grad, self.edge_a, -self.edge_weight * du)
+        return energy, grad
+
+
+def generate_midplane(config: dict, z_mid: float = 0.0, spacing: float | None = None):
+    """Coarse polar annulus at z = z_mid from pore_radius/2 to outer_radius.
+
+    The mid surface must not be finer than the terminal points attached to
+    it (node-to-surface contact): otherwise it ripples between attachment
+    points and both monolayers sit on it at different heights, i.e. the
+    tails overlap or leave voids while every gap is formally zero. Default
+    spacing is h0.
+    """
+    g = config["geometry"]
+    spacing = config["material"]["h0"] if spacing is None else spacing
+    r_in, r_out = g["pore_radius"] / 2, g["outer_radius"]
+    count = max(1, round((r_out - r_in) / spacing))
+    radii = np.linspace(r_in, r_out, count + 1)
+    rings, P = [], []
+    for r in radii:
+        m = max(6, round(2 * math.pi * r / spacing))
+        rings.append((len(P), m))
+        P += [(r * math.cos(2 * math.pi * j / m), r * math.sin(2 * math.pi * j / m), z_mid)
+              for j in range(m)]
+    faces = []
+    for (s0, m0), (s1, m1) in zip(rings[:-1], rings[1:]):
+        # Zip two rings with different counts by advancing along angle.
+        i = j = 0
+        while i < m0 or j < m1:
+            a, b = s0 + i % m0, s1 + j % m1
+            if j >= m1 or (i < m0 and (i + 1) / m0 < (j + 1) / m1):
+                faces.append((a, s0 + (i + 1) % m0, b))
+                i += 1
+            else:
+                faces.append((a, s1 + (j + 1) % m1, b))
+                j += 1
+    faces = np.asarray(faces, dtype=int)
+    P = np.asarray(P)
+    x = P[faces]
+    if np.cross(x[0, 1] - x[0, 0], x[0, 2] - x[0, 0])[2] < 0:
+        faces = faces[:, ::-1].copy()
+    return P, faces

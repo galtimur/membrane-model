@@ -6,7 +6,6 @@ import numpy as np
 
 from .formats import ValidationError
 from .geometry import far_field_alpha, thickness
-from .pressure import enclosed_volume_and_gradient
 
 
 def _geometry(X, n, faces, h0, A0):
@@ -131,18 +130,26 @@ def _mesh_regularization(config, faces, X, X0, gx, weight, reference=None):
 
 
 def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
-                        mesh_weight=0.0, mesh_reference=None, closure_lambda=0.0,
-                        closure_rho=0.0, extra_X=None, cap_faces=None):
+                        mesh_weight=0.0, mesh_reference=None, lipid_scale=1.0,
+                        contact=None):
     """Return (energy components, dF/dX, dF/dn, geometric fields).
 
-    alpha is not an independent DOF: alpha_T = A_T/A0_T - 1 is derived from
-    the current triangle area each call, so its stationarity folds into the
-    ordinary dF/dX residual (no separate dF/dalpha).
+    alpha is not an independent DOF: alpha_T = A_T/(s*A0_T) - 1 is derived
+    from the current triangle area each call. The global lipid-number scale
+    s (`lipid_scale`) is the reservoir degree of freedom: the frame is fixed
+    but lipids are exchanged with the reservoir at chemical potential sigma_m,
+    so the total lipid number s*sum(A0_T)/a0 is free. dF/dlog(s) is returned
+    in fields["dF_dlog_s"].
+
+    `contact` (optional) enforces the tail-end contact Y_i = X_i + h_i n_i on
+    the mid surface M by the augmented-Lagrangian term
+    sum_i W_i (lam_i g_i + rho/2 g_i^2); keys: midplane, w, lam, rho, weight,
+    m_stiffness. dE/dw is returned in fields["grad_w"].
     """
     ids = {name: i for i, name in enumerate(mesh["vertices"])}
     faces = np.asarray([[ids[v] for v in t["vertex_ids"]] for t in mesh["triangles"]], dtype=int)
     X, n, X0 = np.asarray(X, float), np.asarray(n, float), np.asarray(X0, float)
-    A0 = np.asarray(A0, float)
+    A0 = lipid_scale * np.asarray(A0, float)
     h0 = config["material"]["h0"]
     z = _geometry(X, n, faces, h0, A0)
     A, N, J, h, alpha = (z[k] for k in ("A", "N", "J", "h", "alpha"))
@@ -160,43 +167,45 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     components = {"membrane_excess": float(np.dot(A, splay_density + tilt_density)),
                   "stretch": float(K_a / 2 * (np.dot(A, alpha * alpha) - A_flat * alpha_inf**2)),
                   "tension": float(sigma * (np.dot(A, lipid) - A_flat / (1 + alpha_inf))),
-                  "pressure": 0.0, "mesh": 0.0, "boundary": 0.0, "external": 0.0}
+                  "contact": 0.0, "midplane": 0.0, "mesh": 0.0, "boundary": 0.0, "external": 0.0}
     gx, gn = np.zeros_like(X), np.zeros_like(n)
-    # d(stretch+tension)/dA_T, alpha_T(A_T) chain included (dalpha_T/dA_T=1/A0_T).
-    adj_A = (splay_density + tilt_density + K_a / 2 * alpha * alpha + sigma * lipid
-              + A / A0 * (K_a * alpha - sigma * lipid * lipid))
+    # dF/dalpha_T at fixed A_T (stretch + tension); the thickness chain adds
+    # to it below. Then d/dA_T includes dalpha_T/dA_T = 1/A0_T.
+    dF_dalpha = A * (K_a * alpha - sigma * lipid * lipid)
+    adj_A = splay_density + tilt_density + K_a / 2 * alpha * alpha + sigma * lipid
     adj_J = A * B * (J - J0)
     adj_N = -kt * A[:, None] * (nbar - N)
     adj_nf = kt * A[:, None, None] * ((nbar - N)[:, None] / 3 + (nf - nbar[:, None]) / 12)
-    if cap_faces is not None and len(cap_faces) and (closure_lambda != 0.0 or closure_rho != 0.0):
-        # V_free = V_enclosed(X) - V_lipid, V_lipid = sum_T A_T*h_T, is the
-        # hydrophobic free volume between the monolayers, enforced to zero by
-        # an augmented-Lagrangian term lambda*V_free + rho/2*V_free^2 whose
-        # gradient is coeff*dV_free/dX with coeff = lambda + rho*V_free (the
-        # same chain as a plain P*V term with pressure_value -> coeff, since
-        # V_free does not depend on X through coeff itself: coeff is fixed
-        # per call, evaluated at this trial X's V_free below).
-        # N points into the tails, so the hydrophobic volume is bounded by -N.
-        V_X, gradV_X = enclosed_volume_and_gradient(X, faces[:, ::-1], extra_X, cap_faces)
-        h_T = h[faces].mean(axis=1)
-        V_lipid = float(np.dot(A, h_T))
-        V_free = V_X - V_lipid
-        z["volume"] = V_free
-        coeff = closure_lambda + closure_rho * V_free
-        components["pressure"] += float(closure_lambda * V_free + 0.5 * closure_rho * V_free * V_free)
-        gx += coeff * gradV_X
-        adj_A += -coeff * h_T
-        adj_h = -coeff * z["W"] / 3
-        adj_alpha_lump = -h0 * adj_h
+    if contact is not None:
+        Y = X + h[:, None] * n
+        g, dg_dY, f, dg_dw = contact["midplane"].gap_and_gradient(Y, contact["w"])
+        W, lam, rho = contact["weight"], contact["lam"], contact["rho"]
+        components["contact"] = float(np.dot(W, lam * g + rho / 2 * g * g))
+        q = W * (lam + rho * g)
+        G = q[:, None] * dg_dY
+        gx += G
+        gn += h[:, None] * G
+        adj_h = np.einsum("ij,ij->i", G, n)
+        grad_w = np.zeros(len(contact["w"]))
+        np.add.at(grad_w, contact["midplane"].faces[f].ravel(), (q[:, None] * dg_dw).ravel())
+        e_m, g_m = contact["midplane"].regularization(contact["w"], contact["m_stiffness"])
+        components["midplane"] = e_m
+        z["grad_w"] = grad_w + g_m
+        z["gap"] = g
+        # h_i = h0 - h0*alpha_i - h0^2/2*J_i with lumped alpha_i = T_i/W_i,
+        # J_i = S_i/W_i (sums of A_T*alpha_T, A_T*J_T over incident faces).
         adj_Jl = -(h0 * h0 / 2) * adj_h
-        adj_S = adj_Jl / z["W"]
-        adj_T = adj_alpha_lump / z["W"]
-        adj_W = -(adj_Jl * z["Jl"] + adj_alpha_lump * z["alpha_lump"]) / z["W"]
+        adj_al = -h0 * adj_h
+        adj_S, adj_T = adj_Jl / z["W"], adj_al / z["W"]
+        adj_W = -(adj_Jl * z["Jl"] + adj_al * z["alpha_lump"]) / z["W"]
         face_S = adj_S[faces].sum(axis=1)
         face_T = adj_T[faces].sum(axis=1)
         adj_J += A * face_S
         adj_A += J * face_S + alpha * face_T + adj_W[faces].sum(axis=1)
-        adj_A += A * face_T / A0
+        dF_dalpha += A * face_T
+    adj_A += dF_dalpha / A0
+    # alpha_T = A_T/(s*A0_T) - 1, so dalpha_T/dlog(s) = -(1 + alpha_T).
+    z["dF_dlog_s"] = float(-np.dot(dF_dalpha, 1 + alpha))
     L, C, Bvec, d = (z[k] for k in ("L", "C", "Bvec", "d"))
     adj_C = (adj_J / L**2)[:, None] * (Bvec - 2 * J[:, None] * C)
     adj_B = (adj_J / L**2)[:, None] * C
