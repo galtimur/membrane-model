@@ -87,19 +87,20 @@
     },
     "numerics": {
       "type": "object", "additionalProperties": false,
-      "required": ["k_c", "delta", "h_min", "epsilon_q", "ell_excl"],
+      "required": ["delta", "h_min", "ell_excl", "closure_rho0", "closure_rho_growth", "closure_max_outer"],
       "properties": {
-        "k_c": { "$ref": "#/$defs/nonnegative" },
         "delta": { "$ref": "#/$defs/positive" },
         "h_min": { "$ref": "#/$defs/positive" },
-        "epsilon_q": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
         "ell_excl": { "$ref": "#/$defs/positive" },
-        "mesh_regularization_scale": { "$ref": "#/$defs/nonnegative" }
+        "mesh_regularization_scale": { "$ref": "#/$defs/nonnegative" },
+        "closure_rho0": { "$ref": "#/$defs/positive" },
+        "closure_rho_growth": { "type": "number", "exclusiveMinimum": 1 },
+        "closure_max_outer": { "type": "integer", "exclusiveMinimum": 0 }
       }
     },
     "tolerances": {
       "type": "object", "additionalProperties": false,
-      "required": ["force", "director_torque", "stretch_residual", "director_unit", "boundary_position", "boundary_director_angle", "boundary_radius", "closure_gap", "thickness_margin", "wedge_min_ratio", "terminal_ratio_margin", "min_triangle_quality"],
+      "required": ["force", "director_torque", "stretch_residual", "director_unit", "boundary_position", "boundary_director_angle", "boundary_radius", "thickness_margin", "min_triangle_quality", "closure_volume"],
       "properties": {
         "force": { "$ref": "#/$defs/positive" },
         "director_torque": { "$ref": "#/$defs/positive" },
@@ -108,11 +109,9 @@
         "boundary_position": { "$ref": "#/$defs/nonnegative" },
         "boundary_director_angle": { "$ref": "#/$defs/nonnegative" },
         "boundary_radius": { "$ref": "#/$defs/nonnegative" },
-        "closure_gap": { "$ref": "#/$defs/nonnegative" },
         "thickness_margin": { "$ref": "#/$defs/positive" },
-        "wedge_min_ratio": { "$ref": "#/$defs/positive" },
-        "terminal_ratio_margin": { "$ref": "#/$defs/nonnegative" },
-        "min_triangle_quality": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+        "min_triangle_quality": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "closure_volume": { "$ref": "#/$defs/positive" }
       }
     },
     "boundary_rule": {
@@ -213,9 +212,8 @@
         },
         "pressure": {
           "type": "object", "additionalProperties": false,
-          "required": ["value", "closure_mesh_file"],
+          "required": ["closure_mesh_file"],
           "properties": {
-            "value": { "type": "number" },
             "closure_mesh_file": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/path" }] }
           }
         }
@@ -326,9 +324,7 @@
         "area": { "$ref": "#/$defs/positive" },
         "N": { "$ref": "#/$defs/vec3" },
         "J_n": { "type": "number" },
-        "quality": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-        "wedge_min_ratio": { "$ref": "#/$defs/positive" },
-        "terminal_ratio": { "$ref": "#/$defs/positive" }
+        "quality": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
       }
     },
     "state": {
@@ -345,38 +341,23 @@
     },
     "reference": {
       "type": "object", "additionalProperties": false,
-      "required": ["format", "version", "mesh_id", "initial_state_id", "A_flat", "q_ref"],
+      "required": ["format", "version", "mesh_id", "initial_state_id", "A_flat"],
       "properties": {
         "format": { "const": "membrane.reference" },
         "version": { "const": 2 },
         "mesh_id": { "$ref": "#/$defs/id" },
         "initial_state_id": { "$ref": "#/$defs/id" },
-        "A_flat": { "$ref": "#/$defs/positive" },
-        "q_ref": {
-          "type": "array",
-          "items": {
-            "type": "object", "additionalProperties": false,
-            "required": ["triangle_id", "values"],
-            "properties": {
-              "triangle_id": { "$ref": "#/$defs/id" },
-              "values": {
-                "type": "array", "items": { "$ref": "#/$defs/positive" },
-                "minItems": 3, "maxItems": 3
-              }
-            }
-          }
-        },
-        "pressure_volume_ref": { "type": "number" }
+        "A_flat": { "$ref": "#/$defs/positive" }
       }
     },
     "energy": {
       "type": "object", "additionalProperties": false,
-      "required": ["membrane_excess", "stretch", "tension", "closure", "mesh", "boundary", "external", "total"],
+      "required": ["membrane_excess", "stretch", "tension", "pressure", "mesh", "boundary", "external", "total"],
       "properties": {
         "membrane_excess": { "type": "number" },
         "stretch": { "type": "number" },
         "tension": { "type": "number" },
-        "closure": { "type": "number" },
+        "pressure": { "type": "number" },
         "mesh": { "type": "number" },
         "boundary": { "type": "number" },
         "external": { "type": "number" },
@@ -385,7 +366,7 @@
     },
     "diagnostics": {
       "type": "object", "additionalProperties": false,
-      "required": ["force_max", "director_torque_max", "stretch_residual_max", "director_unit_max", "boundary_position_max", "boundary_director_angle_max", "boundary_radius_max", "closure_gap_max", "thickness_margin_min", "wedge_min_ratio", "terminal_ratio_margin_min", "triangle_quality_min", "self_intersections"],
+      "required": ["force_max", "director_torque_max", "stretch_residual_max", "director_unit_max", "boundary_position_max", "boundary_director_angle_max", "boundary_radius_max", "thickness_margin_min", "triangle_quality_min", "self_intersections", "intersection_depth_max"],
       "properties": {
         "force_max": { "type": ["number", "null"] },
         "director_torque_max": { "type": ["number", "null"] },
@@ -394,23 +375,13 @@
         "boundary_position_max": { "type": ["number", "null"] },
         "boundary_director_angle_max": { "type": ["number", "null"] },
         "boundary_radius_max": { "type": ["number", "null"] },
-        "closure_gap_max": { "type": ["number", "null"] },
-        "closure_gap_quantiles": {
-          "type": ["object", "null"], "additionalProperties": false,
-          "properties": {
-            "0.5": { "type": "number" },
-            "0.9": { "type": "number" },
-            "0.99": { "type": "number" }
-          },
-          "required": ["0.5", "0.9", "0.99"]
-        },
-        "closure_far_fraction": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
         "thickness_margin_min": { "type": ["number", "null"] },
-        "wedge_min_ratio": { "type": ["number", "null"] },
-        "terminal_ratio_margin_min": { "type": ["number", "null"] },
         "triangle_quality_min": { "type": ["number", "null"] },
         "self_intersections": { "type": ["integer", "null"], "minimum": 0 },
-        "intersection_depth_max": { "type": ["number", "null"], "minimum": 0 }
+        "intersection_depth_max": { "type": ["number", "null"], "minimum": 0 },
+        "closure_lambda": { "type": ["number", "null"] },
+        "closure_rho": { "type": ["number", "null"] },
+        "closure_volume": { "type": ["number", "null"] }
       }
     },
     "trajectory_entry": {
@@ -439,14 +410,12 @@
         "status": { "enum": ["initialized", "running", "converged", "failed", "interrupted"] },
         "kkt": {
           "type": "object", "additionalProperties": false,
-          "required": ["status", "force_max", "director_torque_max", "stretch_residual_max", "active_terminal_constraints", "complementarity_max"],
+          "required": ["status", "force_max", "director_torque_max", "stretch_residual_max"],
           "properties": {
             "status": { "enum": ["converged", "failed", "not_evaluated"] },
             "force_max": { "type": ["number", "null"], "minimum": 0 },
             "director_torque_max": { "type": ["number", "null"], "minimum": 0 },
-            "stretch_residual_max": { "type": ["number", "null"], "minimum": 0 },
-            "active_terminal_constraints": { "type": "integer", "minimum": 0 },
-            "complementarity_max": { "type": ["number", "null"], "minimum": 0 }
+            "stretch_residual_max": { "type": ["number", "null"], "minimum": 0 }
           }
         },
         "stop_reason": { "type": ["string", "null"] }

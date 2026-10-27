@@ -9,7 +9,7 @@ from .geometry import far_field_alpha, thickness
 from .pressure import enclosed_volume_and_gradient
 
 
-def _geometry(X, n, alpha, faces, h0):
+def _geometry(X, n, faces, h0, A0):
     x = X[faces]
     e1, e2 = x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]
     C = np.cross(e1, e2)
@@ -17,21 +17,24 @@ def _geometry(X, n, alpha, faces, h0):
     if np.any(L <= 1e-12):
         raise ValidationError("Zero or near-zero neutral triangle area")
     A, N = L / 2, C / L[:, None]
+    alpha = A / A0 - 1
+    if np.any(alpha <= -1):
+        raise ValidationError("Area strain alpha must exceed -1")
     d = np.stack((x[:, 2] - x[:, 1], x[:, 0] - x[:, 2], x[:, 1] - x[:, 0]), axis=1)
     Bvec = np.cross(d, n[faces]).sum(axis=1)
     J = np.einsum("ij,ij->i", C, Bvec) / L**2
-    W, S = np.zeros(len(X)), np.zeros(len(X))
+    W, S, T = np.zeros(len(X)), np.zeros(len(X)), np.zeros(len(X))
     for k in range(3):
         np.add.at(W, faces[:, k], A)
         np.add.at(S, faces[:, k], A * J)
+        np.add.at(T, faces[:, k], A * alpha)
     if np.any(W <= 0):
         raise ValidationError("Isolated neutral vertex")
-    if np.any(alpha <= -1):
-        raise ValidationError("Area strain alpha must exceed -1")
     Jl = S / W
-    h = thickness(h0, alpha, Jl)
-    return dict(A=A, N=N, C=C, L=L, d=d, Bvec=Bvec, J=J,
-                W=W, Jl=Jl, h=h, Y=X + h[:, None] * n)
+    alpha_lump = T / W
+    h = thickness(h0, alpha_lump, Jl)
+    return dict(A=A, N=N, C=C, L=L, d=d, Bvec=Bvec, J=J, W=W, Jl=Jl, h=h,
+                alpha=alpha, T=T, alpha_lump=alpha_lump)
 
 
 def _scatter(target, faces, values):
@@ -127,24 +130,27 @@ def _mesh_regularization(config, faces, X, X0, gx, weight, reference=None):
     return float(np.dot(factor, np.sum(tangent * tangent, axis=1)) / 2)
 
 
-def energy_and_gradient(config, mesh, X, n, alpha, X0, A_flat,
-                        closure=None, k_c=0.0, delta=None, mesh_weight=0.0,
-                        mesh_reference=None, pressure_value=0.0,
-                        extra_X=None, cap_faces=None):
-    """Return (energy components, dF/dX, dF/dn, dF/dalpha, geometric fields)."""
+def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
+                        mesh_weight=0.0, mesh_reference=None, closure_lambda=0.0,
+                        closure_rho=0.0, extra_X=None, cap_faces=None):
+    """Return (energy components, dF/dX, dF/dn, geometric fields).
+
+    alpha is not an independent DOF: alpha_T = A_T/A0_T - 1 is derived from
+    the current triangle area each call, so its stationarity folds into the
+    ordinary dF/dX residual (no separate dF/dalpha).
+    """
     ids = {name: i for i, name in enumerate(mesh["vertices"])}
     faces = np.asarray([[ids[v] for v in t["vertex_ids"]] for t in mesh["triangles"]], dtype=int)
     X, n, X0 = np.asarray(X, float), np.asarray(n, float), np.asarray(X0, float)
-    alpha = np.asarray(alpha, float)
+    A0 = np.asarray(A0, float)
     h0 = config["material"]["h0"]
-    z = _geometry(X, n, alpha, faces, h0)
-    A, N, J, h, Y = (z[k] for k in ("A", "N", "J", "h", "Y"))
+    z = _geometry(X, n, faces, h0, A0)
+    A, N, J, h, alpha = (z[k] for k in ("A", "N", "J", "h", "alpha"))
     B, kt, J0, sigma, K_a = (config["material"][k] for k in ("B", "k_t", "J0", "sigma_m", "K_a"))
-    # Lumped nodal measure M_i; sigma_m acts on the lipid number
-    # N = sum M_i/(a0(1+alpha_i)), K_a on the area per lipid. Both are
-    # measured relative to the uniform flat reference at alpha_inf.
+    # sigma_m acts on the lipid number N = sum A_T/(a0(1+alpha_T)), K_a on
+    # the area per lipid; both measured relative to the uniform flat
+    # reference at alpha_inf.
     alpha_inf = far_field_alpha(config["material"])
-    M = z["W"] / 3
     lipid = 1 / (1 + alpha)
     nf = n[faces]
     nbar = nf.mean(axis=1)
@@ -152,42 +158,45 @@ def energy_and_gradient(config, mesh, X, n, alpha, X0, A_flat,
     tilt_density = kt / 2 * (np.sum((nbar - N)**2, axis=1) + variance)
     splay_density = B / 2 * ((J - J0)**2 - J0**2)
     components = {"membrane_excess": float(np.dot(A, splay_density + tilt_density)),
-                  "stretch": float(K_a / 2 * (np.dot(M, alpha * alpha) - A_flat * alpha_inf**2)),
-                  "tension": float(sigma * (np.dot(M, lipid) - A_flat / (1 + alpha_inf))),
-                  "closure": 0.0, "mesh": 0.0, "boundary": 0.0, "external": 0.0}
+                  "stretch": float(K_a / 2 * (np.dot(A, alpha * alpha) - A_flat * alpha_inf**2)),
+                  "tension": float(sigma * (np.dot(A, lipid) - A_flat / (1 + alpha_inf))),
+                  "pressure": 0.0, "mesh": 0.0, "boundary": 0.0, "external": 0.0}
     gx, gn = np.zeros_like(X), np.zeros_like(n)
-    galpha = M * (K_a * alpha - sigma * lipid * lipid)
-    node_density = K_a / 2 * alpha * alpha + sigma * lipid
-    adj_A = splay_density + tilt_density + node_density[faces].sum(axis=1) / 3
+    # d(stretch+tension)/dA_T, alpha_T(A_T) chain included (dalpha_T/dA_T=1/A0_T).
+    adj_A = (splay_density + tilt_density + K_a / 2 * alpha * alpha + sigma * lipid
+              + A / A0 * (K_a * alpha - sigma * lipid * lipid))
     adj_J = A * B * (J - J0)
     adj_N = -kt * A[:, None] * (nbar - N)
     adj_nf = kt * A[:, None, None] * ((nbar - N)[:, None] / 3 + (nf - nbar[:, None]) / 12)
-    adj_Y = np.zeros_like(Y)
-    closure_active = False
-    if closure is not None and k_c > 0:
-        eclose, adj_Y_attr, extra_A, gaps = closure.evaluate(Y, A, delta)
-        components["closure"] += float(k_c * eclose)
-        adj_A += k_c * extra_A
-        adj_Y += k_c * adj_Y_attr
-        z["gaps"] = gaps
-        closure_active = True
-    if pressure_value != 0.0:
-        V, gradV = enclosed_volume_and_gradient(Y, faces, extra_X, cap_faces)
-        components["closure"] += float(pressure_value * V)
-        adj_Y += pressure_value * gradV
-        z["volume"] = V
-        closure_active = True
-    if closure_active:
-        gx += adj_Y
-        gn += h[:, None] * adj_Y
-        adj_h = np.einsum("ij,ij->i", adj_Y, n)
-        galpha -= h0 * adj_h
+    if cap_faces is not None and len(cap_faces) and (closure_lambda != 0.0 or closure_rho != 0.0):
+        # V_free = V_enclosed(X) - V_lipid, V_lipid = sum_T A_T*h_T, is the
+        # hydrophobic free volume between the monolayers, enforced to zero by
+        # an augmented-Lagrangian term lambda*V_free + rho/2*V_free^2 whose
+        # gradient is coeff*dV_free/dX with coeff = lambda + rho*V_free (the
+        # same chain as a plain P*V term with pressure_value -> coeff, since
+        # V_free does not depend on X through coeff itself: coeff is fixed
+        # per call, evaluated at this trial X's V_free below).
+        # N points into the tails, so the hydrophobic volume is bounded by -N.
+        V_X, gradV_X = enclosed_volume_and_gradient(X, faces[:, ::-1], extra_X, cap_faces)
+        h_T = h[faces].mean(axis=1)
+        V_lipid = float(np.dot(A, h_T))
+        V_free = V_X - V_lipid
+        z["volume"] = V_free
+        coeff = closure_lambda + closure_rho * V_free
+        components["pressure"] += float(closure_lambda * V_free + 0.5 * closure_rho * V_free * V_free)
+        gx += coeff * gradV_X
+        adj_A += -coeff * h_T
+        adj_h = -coeff * z["W"] / 3
+        adj_alpha_lump = -h0 * adj_h
         adj_Jl = -(h0 * h0 / 2) * adj_h
         adj_S = adj_Jl / z["W"]
-        adj_W = -adj_Jl * z["Jl"] / z["W"]
+        adj_T = adj_alpha_lump / z["W"]
+        adj_W = -(adj_Jl * z["Jl"] + adj_alpha_lump * z["alpha_lump"]) / z["W"]
         face_S = adj_S[faces].sum(axis=1)
+        face_T = adj_T[faces].sum(axis=1)
         adj_J += A * face_S
-        adj_A += J * face_S + adj_W[faces].sum(axis=1)
+        adj_A += J * face_S + alpha * face_T + adj_W[faces].sum(axis=1)
+        adj_A += A * face_T / A0
     L, C, Bvec, d = (z[k] for k in ("L", "C", "Bvec", "d"))
     adj_C = (adj_J / L**2)[:, None] * (Bvec - 2 * J[:, None] * C)
     adj_B = (adj_J / L**2)[:, None] * C
@@ -226,54 +235,5 @@ def energy_and_gradient(config, mesh, X, n, alpha, X0, A_flat,
         for k in range(3):
             np.add.at(gx, tri[:, k], -initial_area[:, None] * traction / 3)
     components["total"] = float(sum(components.values()))
-    return components, gx, gn, galpha, z
+    return components, gx, gn, z
 
-
-def terminal_ratio_gradient(config, faces, X, n, alpha, q_ref, face_index, local_index,
-                            geometry=None, incident_faces=None):
-    """Gradient of q_T,i(1)/q_ref for an active terminal constraint."""
-    h0 = config["material"]["h0"]
-    z = _geometry(X, n, alpha, faces, h0) if geometry is None else geometry
-    face = faces[face_index]
-    Y = z["Y"]
-    e1, e2 = Y[face[1]] - Y[face[0]], Y[face[2]] - Y[face[0]]
-    D = Y[face[local_index]] - X[face[local_index]]
-    cross = np.cross(e1, e2)
-    adj_Y = np.zeros_like(Y)
-    gx = np.zeros_like(X)
-    adj_Y[face[local_index]] += cross
-    gx[face[local_index]] -= cross
-    de1, de2 = np.cross(e2, D), np.cross(D, e1)
-    adj_Y[face[0]] -= de1 + de2
-    adj_Y[face[1]] += de1
-    adj_Y[face[2]] += de2
-    gx += adj_Y
-    gn = z["h"][:, None] * adj_Y
-    adj_h = np.einsum("ij,ij->i", adj_Y, n)
-    galpha = -h0 * adj_h
-    adj_Jl = -(h0 * h0 / 2) * adj_h
-    adj_S = adj_Jl / z["W"]
-    adj_W = -adj_Jl * z["Jl"] / z["W"]
-    selected = slice(None) if incident_faces is None else incident_faces
-    local_faces = faces[selected]
-    adj_J = z["A"][selected] * adj_S[local_faces].sum(axis=1)
-    adj_A = (z["J"][selected] * adj_S[local_faces].sum(axis=1)
-             + adj_W[local_faces].sum(axis=1))
-    L, C, J, Bvec, d = (z[k][selected] for k in ("L", "C", "J", "Bvec", "d"))
-    adj_C = (adj_J / L**2)[:, None] * (Bvec - 2 * J[:, None] * C)
-    adj_B = (adj_J / L**2)[:, None] * C
-    nf = n[local_faces]
-    adj_nf = np.cross(adj_B[:, None, :], d)
-    adj_d = np.cross(nf, adj_B[:, None, :])
-    adj_x = np.stack((adj_d[:, 1] - adj_d[:, 2], adj_d[:, 2] - adj_d[:, 0],
-                      adj_d[:, 0] - adj_d[:, 1]), axis=1)
-    adj_C += adj_A[:, None] * z["N"][selected] / 2
-    x = X[local_faces]
-    adj_e1 = np.cross(x[:, 2] - x[:, 0], adj_C)
-    adj_e2 = np.cross(adj_C, x[:, 1] - x[:, 0])
-    adj_x[:, 0] -= adj_e1 + adj_e2
-    adj_x[:, 1] += adj_e1
-    adj_x[:, 2] += adj_e2
-    _scatter(gx, local_faces, adj_x)
-    _scatter(gn, local_faces, adj_nf)
-    return gx / q_ref, gn / q_ref, galpha / q_ref

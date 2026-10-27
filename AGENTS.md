@@ -18,9 +18,16 @@ In the local planar/small-slope description, \(\mathbf n\) denotes the
 in-surface projection of the director.  No cross terms between \(\alpha\)
 and splay are included.
 
-The mesh is not attached to lipids; \(\alpha\) is an independent nodal
-field.  The tension \(\sigma_m\) acts on the lipid number (a chemical
-potential per lipid), not on the area:
+The mesh is a physical (material) mesh: each triangle's area is tied to its
+lipid content, so \(\alpha\) is not an independent field but is derived per
+triangle from the current geometry, \(\alpha_T=A_T/A_{0,T}-1\), where
+\(A_{0,T}\) is a fixed reference area for that triangle (computed once from
+the initial mesh). A triangle may still stretch or compress relative to
+\(A_{0,T}\), but doing so costs the \(K_a/2\,\alpha^2\) energy above — this
+is also the brake that keeps \(\alpha>-1\): since \(A_{0,T}>0\) is finite,
+\(\alpha_T\to-1\) only as \(A_T\to0\), which is already rejected as a
+degenerate triangle. The tension \(\sigma_m\) acts on the lipid number (a
+chemical potential per lipid), not on the area:
 
 \[
 F_\sigma=\sigma_m a_0\,(N-N_{\rm flat})

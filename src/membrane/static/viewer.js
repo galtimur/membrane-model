@@ -52,7 +52,7 @@ function buildGeometry() {
     const count = model.vertices.filter(v => v[key] === undefined).length;
     if (count) missing.push(`${key}: нет у ${count} из ${model.vertices.length} узлов`);
   }
-  for (const key of ["J_n","wedge_min_ratio","terminal_ratio"]) {
+  for (const key of ["J_n"]) {
     const count = model.faces.filter(f => f.data?.[key] === undefined).length;
     if (count) missing.push(`${key}: нет у ${count} из ${model.faces.length} треугольников`);
   }
@@ -80,10 +80,6 @@ function scalar(face, kind) {
     return values.some(x => x === null) ? null : Math.min(...values) - model.run.config.numerics.h_min;
   }
   if (kind === "splay") return field(face.data,"J_n");
-  if (kind === "margin") {
-    const a = field(face.data,"wedge_min_ratio"), b = field(face.data,"terminal_ratio");
-    return a === null || b === null ? null : Math.min(a,b-model.run.config.numerics.epsilon_q);
-  }
   return null;
 }
 function updateLegend(kind, config) {
@@ -92,7 +88,6 @@ function updateLegend(kind, config) {
     alpha:"α = (a − a₀)/a₀, узловое среднее · 1",
     splay:"Jₙ на треугольнике · nm⁻¹",
     tilt:"|n − N|, узловое среднее · 1",
-    margin:`min(wedge_min_ratio, terminal_ratio − εq), εq = ${format(config.numerics.epsilon_q)} · порог > 0`,
     "thickness-margin":`min(hᵢ) − h_min на треугольнике, h_min = ${format(config.numerics.h_min)} nm · порог > 0`
   };
   const values = model.faces.map(f => scalar(f,kind)).filter(v => v !== null);
@@ -206,8 +201,6 @@ function showMetrics() {
   addMetric(root,"Целевая энергия",entry.energy ? `${format(entry.energy.total)} kT` : "не вычислена");
   addMetric(root,"Очищенная физическая энергия",entry.energy ? `${format(physicalEnergy(entry.energy))} kT` : "не вычислена");
   addMetric(root,"Толщина: запас",`${format(d.thickness_margin_min)} nm`);
-  addMetric(root,"Wedge: минимум",format(d.wedge_min_ratio));
-  addMetric(root,"Терминальный запас",format(d.terminal_ratio_margin_min));
   addMetric(root,"Качество: минимум",format(d.triangle_quality_min));
   addMetric(root,"Градиент X",format(d.force_max));
   addMetric(root,"Градиент n",format(d.director_torque_max));
@@ -217,13 +210,9 @@ function showMetrics() {
     addMetric(root,"KKT: градиент X",format(kkt.force_max));
     addMetric(root,"KKT: градиент n",format(kkt.director_torque_max));
     addMetric(root,"KKT: остаток α",format(kkt.stretch_residual_max));
-    addMetric(root,"KKT: активные ограничения",String(kkt.active_terminal_constraints));
-    addMetric(root,"KKT: комплементарность",format(kkt.complementarity_max));
   }
-  addMetric(root,"Щель: нарушение",format(d.closure_gap_max));
-  if(d.closure_gap_quantiles) addMetric(root,"Щель: медиана / 90% / 99%",["0.5","0.9","0.99"].map(k=>format(d.closure_gap_quantiles[k])).join(" / ")+" nm");
-  if(d.closure_far_fraction!==undefined && d.closure_far_fraction!==null) addMetric(root,"Вне полосы 2δ",format(100*d.closure_far_fraction)+"%");
   addMetric(root,"Самопересечения",d.self_intersections===null?"не проверено":String(d.self_intersections));
+  addMetric(root,"Глубина пересечения",format(d.intersection_depth_max));
   $("state-meta").textContent=`Стадия: ${entry.stage} · итерация: ${entry.iteration} · ID: ${entry.state_id}`;
 }
 function chart(canvas, series, selected, empty) {
@@ -256,13 +245,10 @@ function showCharts(){
     ],model.index,"Градиент ещё не вычислен");
   } else {
     const t=model.run.config.tolerances;
-    const excess=(value,limit)=>value===null ? null : Math.max(0,value-limit);
     const deficit=(value,limit)=>value===null ? null : Math.max(0,limit-value);
     chart($("diagnostic-chart"),[
-      {label:"щель · nm",color:"#ec8292",values:entries.map(e=>excess(e.diagnostics.closure_gap_max,t.closure_gap))},
       {label:"толщина · nm",color:"#75d8cb",values:entries.map(e=>deficit(e.diagnostics.thickness_margin_min,t.thickness_margin))},
-      {label:"wedge · 1",color:"#efc575",values:entries.map(e=>deficit(e.diagnostics.wedge_min_ratio,t.wedge_min_ratio))},
-      {label:"терминал · 1",color:"#ae9ef5",values:entries.map(e=>deficit(e.diagnostics.terminal_ratio_margin_min,t.terminal_ratio_margin))}
+      {label:"глубина пересечения · nm",color:"#ae9ef5",values:entries.map(e=>e.diagnostics.intersection_depth_max)}
     ],model.index,"Нарушения ещё не измерены");
   }
 }

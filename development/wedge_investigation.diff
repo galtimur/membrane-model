@@ -1,0 +1,469 @@
+diff --git a/development/plot_wedge.py b/development/plot_wedge.py
+new file mode 100644
+index 0000000..d70ded5
+--- /dev/null
++++ b/development/plot_wedge.py
+@@ -0,0 +1,126 @@
++"""Visualize a single wedge element (X-triangle + Y-triangle) from a saved run.
++
++Standalone diagnostic script, not part of the package. Reads a mesh + state
++pair from a `membrane solve` run directory and draws the base (neutral
++surface) triangle and the roof (tail-terminus) triangle of one wedge in 3D,
++so the twist between them (the thing the admissibility certificate checks)
++is visible directly.
++
++Usage:
++    .venv/bin/python development/plot_wedge.py \
++        examples/reference_pore_run t0030_0000_a states/step000001.json
++"""
++
++from __future__ import annotations
++
++import json
++import sys
++from pathlib import Path
++
++import numpy as np
++import matplotlib.pyplot as plt
++from mpl_toolkits.mplot3d.art3d import Poly3DCollection
++
++BASE_COLOR = "#3A6EA5"   # X-triangle (neutral surface) — muted blue
++ROOF_COLOR = "#D98A3D"   # Y-triangle (tail terminus) — muted orange
++EDGE_COLOR = "#6B6B6B"   # connecting d_i = Y_i - X_i edges — neutral gray
++
++
++def load_wedge(run_dir: Path, triangle_id: str, state_file: str):
++    mesh = json.load(open(run_dir / "mesh.json"))
++    state = json.load(open(run_dir / state_file))
++    face = next(f for f in mesh["triangles"] if f["id"] == triangle_id)
++    vids = face["vertex_ids"]
++    vmap = {v["id"]: v for v in state["vertices"]}
++    X = np.array([vmap[v]["X"] for v in vids])
++    Y = np.array([vmap[v]["Y"] for v in vids])
++    return vids, X, Y
++
++
++def face_normal(tri: np.ndarray) -> np.ndarray:
++    n = np.cross(tri[1] - tri[0], tri[2] - tri[0])
++    return n / np.linalg.norm(n)
++
++
++def plot_wedge(vids, X, Y, title: str, out_path: Path):
++    fig = plt.figure(figsize=(7, 6))
++    ax = fig.add_subplot(111, projection="3d")
++
++    base = Poly3DCollection([X], facecolor=BASE_COLOR, alpha=0.55, edgecolor=BASE_COLOR, linewidth=1.5)
++    roof = Poly3DCollection([Y], facecolor=ROOF_COLOR, alpha=0.55, edgecolor=ROOF_COLOR, linewidth=1.5)
++    ax.add_collection3d(base)
++    ax.add_collection3d(roof)
++
++    for i in range(3):
++        ax.plot(*zip(X[i], Y[i]), color=EDGE_COLOR, linewidth=1.2, linestyle="--")
++
++    for i, vid in enumerate(vids):
++        ax.text(*X[i], f"X{i}", color=BASE_COLOR, fontsize=9, ha="right")
++        ax.text(*Y[i], f"Y{i}", color=ROOF_COLOR, fontsize=9, ha="left")
++
++    nX, nY = face_normal(X), face_normal(Y)
++    angle = np.degrees(np.arccos(np.clip(nX.dot(nY), -1, 1)))
++
++    all_pts = np.vstack([X, Y])
++    center = all_pts.mean(axis=0)
++    radius = np.max(np.linalg.norm(all_pts - center, axis=1)) * 1.2
++    ax.set_xlim(center[0] - radius, center[0] + radius)
++    ax.set_ylim(center[1] - radius, center[1] + radius)
++    ax.set_zlim(center[2] - radius, center[2] + radius)
++
++    ax.set_title(f"{title}\nX-face / Y-face tilt: {angle:.1f} deg", fontsize=11)
++    ax.plot([], [], color=BASE_COLOR, linewidth=4, label="X-triangle (neutral surface)")
++    ax.plot([], [], color=ROOF_COLOR, linewidth=4, label="Y-triangle (tail terminus)")
++    ax.legend(loc="upper left", fontsize=9, frameon=False)
++    ax.set_box_aspect([1, 1, 1])
++
++    fig.tight_layout()
++    fig.savefig(out_path, dpi=70)
++    print(f"wrote {out_path}  (X/Y face tilt = {angle:.1f} deg)")
++
++
++def plot_face_comparison(vids, X, Y, title: str, out_path: Path):
++    """Side-by-side zoomed views of the X-face and Y-face alone, each with its
++    own normal vector drawn to scale with the triangle — this is where the
++    tilt between the two faces actually becomes visible (the full wedge view
++    hides it because the 1.6-long displacement dwarfs the ~0.15-0.25 triangles)."""
++    fig = plt.figure(figsize=(11, 5.5))
++
++    def draw_face(ax, tri, color, label):
++        poly = Poly3DCollection([tri], facecolor=color, alpha=0.55, edgecolor=color, linewidth=1.5)
++        ax.add_collection3d(poly)
++        centroid = tri.mean(axis=0)
++        normal = face_normal(tri)
++        scale = np.max(np.linalg.norm(tri - centroid, axis=1))
++        ax.quiver(*centroid, *(normal * scale * 1.3), color="black", linewidth=1.5, arrow_length_ratio=0.2)
++        for i, p in enumerate(tri):
++            ax.text(*p, f"{label}{i}", fontsize=9, ha="center")
++        radius = scale * 1.6
++        ax.set_xlim(centroid[0] - radius, centroid[0] + radius)
++        ax.set_ylim(centroid[1] - radius, centroid[1] + radius)
++        ax.set_zlim(centroid[2] - radius, centroid[2] + radius)
++        ax.set_box_aspect([1, 1, 1])
++        ax.set_title(f"{label}-face (zoomed), normal shown in black", fontsize=10)
++
++    ax1 = fig.add_subplot(121, projection="3d")
++    draw_face(ax1, X, BASE_COLOR, "X")
++    ax2 = fig.add_subplot(122, projection="3d")
++    draw_face(ax2, Y, ROOF_COLOR, "Y")
++
++    angle = np.degrees(np.arccos(np.clip(face_normal(X).dot(face_normal(Y)), -1, 1)))
++    fig.suptitle(f"{title}\nangle between the two normals: {angle:.1f} deg", fontsize=11)
++    fig.tight_layout()
++    fig.savefig(out_path, dpi=70)
++    print(f"wrote {out_path}")
++
++
++if __name__ == "__main__":
++    run_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("examples/reference_pore_run")
++    triangle_id = sys.argv[2] if len(sys.argv) > 2 else "t0030_0000_a"
++    state_file = sys.argv[3] if len(sys.argv) > 3 else "states/step000001.json"
++
++    vids, X, Y = load_wedge(run_dir, triangle_id, state_file)
++    out = Path("development") / f"wedge_{triangle_id}.png"
++    plot_wedge(vids, X, Y, f"Wedge {triangle_id} ({state_file})", out)
++    out2 = Path("development") / f"wedge_{triangle_id}_faces.png"
++    plot_face_comparison(vids, X, Y, f"Wedge {triangle_id} ({state_file})", out2)
+diff --git a/docs/wedge_offset_jacobian.tex b/docs/wedge_offset_jacobian.tex
+new file mode 100644
+index 0000000..473a762
+--- /dev/null
++++ b/docs/wedge_offset_jacobian.tex
+@@ -0,0 +1,331 @@
++\documentclass[12pt]{article}
++\usepackage{fontspec}
++\usepackage{polyglossia}
++\setmainlanguage{russian}
++\setmainfont{Droid Serif}
++\usepackage{amsmath,amssymb}
++\usepackage[margin=1in]{geometry}
++\usepackage{tikz}
++\usepackage{pgfplots}
++\pgfplotsset{compat=1.17}
++\usetikzlibrary{arrows.meta,calc}
++
++\title{Почему офсет на $h$ может инвертировать искривлённую поверхность:\\
++якобиан параллельной поверхности}
++\author{}
++\date{}
++
++\begin{document}
++\maketitle
++
++\section*{Цель}
++
++Эта заметка выводит с нуля, в полном объёме, утверждение, использованное
++при диагностике горловины поры: когда поверхность концов хвостов
++$Y=X+h\mathbf n$ строится офсетом нейтральной поверхности $X$ на расстояние
++$h$ (приблизительно) вдоль нормали, локальный масштабный множитель
++площади/ориентации между гранью $X$ и гранью $Y$ — это \emph{произведение}
++\begin{equation}
++  (1-h\kappa_1)(1-h\kappa_2),
++  \label{eq:product-goal}
++\end{equation}
++а не сумма $\kappa_1+\kappa_2$, которая фигурирует в законе толщины
++монослоя. Именно поэтому клин может вырождаться даже там, где поле сплея
++$J_{\mathbf n}=\kappa_1+\kappa_2$ выглядит небольшим.
++
++\section{Постановка: оператор формы}
++
++Пусть $\mathbf X(u,v)$ — гладкий кусок поверхности с единичной нормалью
++$\mathbf N$. В точке $p$ \textbf{оператор формы} (отображение Вайнгартена)
++$S$ — это линейное отображение касательной плоскости, определённое как
++\begin{equation}
++  S(\mathbf X_u) = -\mathbf N_u, \qquad S(\mathbf X_v) = -\mathbf N_v,
++  \label{eq:shape-operator-def}
++\end{equation}
++т.е.\ $S=-dN$. Это определение корректно, поскольку из $\mathbf N\cdot
++\mathbf N=1$ следует $\mathbf N_u\cdot\mathbf N=0$, значит $\mathbf N_u,
++\mathbf N_v$ — касательные векторы, и $S$ действительно отображает
++касательную плоскость саму в себя.
++
++$S$ самосопряжён относительно первой квадратичной формы, поэтому имеет два
++вещественных собственных значения $\kappa_1,\kappa_2$ --- \textbf{главные
++кривизны} --- с соответствующими ортогональными собственными векторами
++$\mathbf e_1,\mathbf e_2$, \textbf{главными направлениями}. Если выбрать
++параметризацию так, чтобы $u,v$ шли вдоль главных направлений в точке $p$
++(это всегда возможно, по крайней мере локально, вне омбилических точек), то
++\begin{equation}
++  \mathbf N_u = -\kappa_1\,\mathbf X_u,
++  \qquad
++  \mathbf N_v = -\kappa_2\,\mathbf X_v.
++  \label{eq:rodrigues}
++\end{equation}
++Уравнение~\eqref{eq:rodrigues} — это \textbf{формула Родрига}. Соглашение
++о знаках: сфера радиуса $R$ с внешней нормалью имеет
++$\kappa_1=\kappa_2=1/R>0$ (при движении вдоль поверхности внешняя нормаль
++«смыкается» к поверхности со скоростью $1/R$ на единицу касательного
++расстояния --- это согласуется с расчётом кромки поры в основном
++обсуждении, где азимутальный радиус кривизны в горловине в точности
++совпал с $\rho=R$).
++
++Ниже понадобятся два скалярных инварианта $S$:
++\begin{align}
++  J_{\mathbf n} &:= \operatorname{tr} S = \kappa_1+\kappa_2
++  &&\text{(удвоенная средняя кривизна; сплей модели при } \mathbf n\approx\mathbf N\text{)},\\
++  K &:= \det S = \kappa_1\kappa_2
++  &&\text{(гауссова кривизна).}
++\end{align}
++
++\section{Офсетное отображение и его якобиан}
++
++Теперь сдвинем поверхность на (локально постоянное) расстояние $h$ вдоль
++нормали:
++\begin{equation}
++  \mathbf Y(u,v) = \mathbf X(u,v) + h\,\mathbf N(u,v).
++\end{equation}
++Продифференцируем и подставим формулу Родрига \eqref{eq:rodrigues}:
++\begin{align}
++  \mathbf Y_u &= \mathbf X_u + h\,\mathbf N_u = \mathbf X_u - h\kappa_1\mathbf X_u = (1-h\kappa_1)\,\mathbf X_u,\\
++  \mathbf Y_v &= \mathbf X_v + h\,\mathbf N_v = \mathbf X_v - h\kappa_2\mathbf X_v = (1-h\kappa_2)\,\mathbf X_v.
++\end{align}
++Поскольку $\mathbf X_u,\mathbf X_v$ — главные направления (ортогональны),
++каждый касательный вектор просто \emph{масштабируется} своим собственным
++множителем --- смешивания между двумя направлениями в этой точке нет.
++Элемент площади и ориентация куска $Y$ относительно куска $X$ получаются
++из векторного произведения:
++\begin{equation}
++  \mathbf Y_u \times \mathbf Y_v
++  = (1-h\kappa_1)(1-h\kappa_2)\;\big(\mathbf X_u\times \mathbf X_v\big).
++  \label{eq:jacobian-product}
++\end{equation}
++Это в точности утверждение~\eqref{eq:product-goal}. Скалярный множитель
++\begin{equation}
++  \det(I-hS) = (1-h\kappa_1)(1-h\kappa_2) = 1 - h\,\underbrace{(\kappa_1+\kappa_2)}_{J_{\mathbf n}} + h^2\underbrace{\kappa_1\kappa_2}_{K}
++  = 1 - h\,J_{\mathbf n} + h^2 K
++  \label{eq:det-identity}
++\end{equation}
++— это определитель Якоби офсетного отображения, разложенный по двум
++инвариантам $J_{\mathbf n}$ и $K$. При малых $h$ он положителен и близок к
++$1$, а в момент, когда $h$ достигает одного из главных радиусов кривизны,
++он \textbf{обращается в ноль и меняет знак}:
++\begin{equation}
++  h = \frac{1}{\kappa_1} \quad\text{или}\quad h=\frac{1}{\kappa_2}.
++  \label{eq:focal-condition}
++\end{equation}
++Геометрически каждое $h=1/\kappa_i$ — точка на \textbf{фокальной
++поверхности} (огибающей нормальных прямых, классически — эволюте в 2D):
++при превышении этого расстояния офсета нормальные прямые из соседних
++точек $X$ уже пересеклись, и офсетная поверхность складывается сама на
++себя вдоль этого главного направления. Условие~\eqref{eq:focal-condition}
++зависит от $\kappa_1$ и $\kappa_2$ \emph{по отдельности} --- достижения
++любого одного из них уже достаточно, чтобы всё сломалось. Сумма
++$J_{\mathbf n}=\kappa_1+\kappa_2$ сама по себе никогда не выступает
++простым порогом; она входит только вместе с $K$, через полное тождество
++для произведения~\eqref{eq:det-identity}.
++
++\subsection*{Классическая картина: офсет окружности}
++
++Рисунок~\ref{fig:circle} показывает простейший пример
++условия~\eqref{eq:focal-condition}: дуга окружности радиуса $\rho$,
++сдвинутая внутрь на $h$. При $h<\rho$ офсетная кривая — меньшая, всё ещё
++простая дуга. Ровно при $h=\rho$ офсетная кривая схлопывается в центр.
++При $h>\rho$ построение проскакивает центр и выходит с другой стороны ---
++«офсетная» кривая теперь находится на дальней стороне от той, где
++начиналась, т.е.\ ориентация перевернулась. Это
++условие~\eqref{eq:focal-condition} в одномерном случае ($\kappa=1/\rho$,
++единственная главная кривизна).
++
++\begin{figure}[h]
++\centering
++\begin{tikzpicture}[scale=1.0]
++  \def\R{2.4}
++  \coordinate (O) at (0,0);
++  % base circle
++  \draw[thick, blue!60!black] (O) circle (\R);
++  \node[blue!60!black] at ({\R*cos(35)},{\R*sin(35)+0.35}) {$X$ (радиус $\rho$)};
++  % offset h < rho
++  \def\hA{1.2}
++  \draw[thick, orange!80!black] (O) circle ({\R-\hA});
++  \node[orange!80!black] at ({(\R-\hA)*cos(55)},{(\R-\hA)*sin(55)+0.3}) {$h<\rho$};
++  % offset h = rho (point)
++  \fill[red] (O) circle (1.6pt);
++  \node[red] at (-0.05,-0.55) {$h=\rho$};
++  % offset h > rho (overshoot, radius h-rho on the far side, drawn dashed)
++  \def\hB{3.4}
++  \draw[thick, red!70!black, dashed] (O) circle ({\hB-\R});
++  \node[red!70!black] at (0,-1.6) {$h>\rho$ (перевёрнуто)};
++  % a sample normal line from a point on X, going inward, showing the overshoot
++  \coordinate (P) at ({\R*cos(100)},{\R*sin(100)});
++  \draw[-{Stealth[length=2.2mm]}, gray] (P) -- ($(O)!{\hB/\R}!(P)$);
++  \fill[gray] (P) circle (1.3pt);
++\end{tikzpicture}
++\caption{Сдвиг дуги окружности радиуса $\rho$ внутрь на $h$ вдоль
++нормали. При $h<\rho$ (оранжевый) офсет — меньшая концентрическая дуга с
++той же ориентацией. При $h=\rho$ (красная точка) все нормальные прямые
++сходятся в центре -- офсет вырождается в точку: это ровно
++$1-h\kappa=0$. При $h>\rho$ (красный пунктир) построение проходит через
++центр, и получившаяся кривая имеет ориентацию, противоположную $X$.}
++\label{fig:circle}
++\end{figure}
++
++У реальной поверхности есть \emph{два} таких радиуса, по одному на
++главное направление, и каждый может пересечь свой порог независимо.
++
++\subsection*{Кромка поры — седловая точка: одно направление пересекает порог, другое нет}
++
++В горловине поры две главные кривизны имеют \textbf{противоположные знаки}
++(рисунок~\ref{fig:saddle}): меридиональный профиль изгибается в одну
++сторону (кромка выпячивается от оси поры, $\kappa_{\mathrm{mer}}>0$ по
++принятому выше соглашению о знаках), а азимутальное направление
++изгибается в другую сторону относительно $S$ (кольца вокруг отверстия),
++$\kappa_{\mathrm{az}}<0$. Это классическая седловая точка (гиперболическая,
++$K=\kappa_{\mathrm{mer}}\kappa_{\mathrm{az}}<0$), та же форма, что и у
++внутреннего экватора тора или поверхности чипса Pringle's.
++
++\begin{figure}[h]
++\centering
++\begin{tikzpicture}[scale=1.0]
++  % meridional curve: concave, curves "up" toward viewer (large kappa_mer)
++  \draw[thick, blue!60!black, domain=-1.6:1.6, samples=60] plot (\x, {0.55*\x*\x});
++  \node[blue!60!black] at (2.3,2.0) {меридиан};
++  \node[blue!60!black] at (2.3,1.65) {$\kappa_{\mathrm{mer}}=4/3$};
++  % azimuthal curve: convex, curves "down" (opposite sign, smaller magnitude)
++  \draw[thick, orange!80!black, domain=-2.2:2.2, samples=60, rotate around={20:(0,0)}]
++    plot (\x, {-0.12*\x*\x});
++  \node[orange!80!black] at (2.4,-1.3) {азимут};
++  \node[orange!80!black] at (2.4,-1.65) {$\kappa_{\mathrm{az}}=-1/2$};
++  % throat point
++  \fill[black] (0,0) circle (1.4pt);
++  \node[below left] at (0,-0.15) {горловина};
++  % normal arrow
++  \draw[-{Stealth[length=2.5mm]}, gray] (0,0) -- (0,1.9);
++  \node[gray] at (0.35,1.9) {$\mathbf N$};
++\end{tikzpicture}
++\caption{Схема двух главных направлений в горловине поры (не в масштабе).
++Меридиональная кривая резко изгибается к оси поры ($\kappa_{\mathrm{mer}}=4/3$,
++малый радиус $\rho=3/4$); азимутальная кривая изгибается в
++противоположную сторону и более полого ($\kappa_{\mathrm{az}}=-1/2$,
++радиус $\rho=2$, равный радиусу поры $R$). Это седловая точка:
++$K=\kappa_{\mathrm{mer}}\kappa_{\mathrm{az}}=-2/3<0$.}
++\label{fig:saddle}
++\end{figure}
++
++\section{Численный расчёт для эталонной поры}
++
++Для эталонной поры $\mathbf r(\varphi)=\big(R+e(1-\sin\varphi),\,H\cos\varphi\big)$
++с $R=2.0$ (радиус поры), $e=3.0$ (радиальная протяжённость кромки),
++$H=1.5$ (половина межслоевого расстояния). В горловине ($\varphi=\pi/2$)
++две главные кривизны поверхности вращения равны
++\begin{align}
++  \kappa_{\mathrm{mer}} &= \frac{e}{H^2} = \frac{3.0}{1.5^2} = \frac{4}{3}\approx 1.333,
++  &\rho_{\mathrm{mer}} &= 0.75,\\
++  \kappa_{\mathrm{az}} &= -\frac{1}{R} = -\frac{1}{2.0} = -0.5,
++  &\rho_{\mathrm{az}} &= 2.0 = R.
++\end{align}
++Измеренная толщина монослоя там $h\approx 1.6$. Вычислим каждый
++множитель из \eqref{eq:jacobian-product} при этом $h$:
++\begin{align}
++  1-h\kappa_{\mathrm{mer}} &= 1 - 1.6\times 1.333 = -1.133 && (\text{знак сменился: } h>\rho_{\mathrm{mer}}),\\
++  1-h\kappa_{\mathrm{az}}  &= 1 - 1.6\times(-0.5)  = 1.8 && (\text{знак в порядке: } h<\rho_{\mathrm{az}}).
++\end{align}
++Таким образом, ровно один из двух множителей пересёк ноль. Произведение
++отрицательно,
++\begin{equation}
++  \det(I-hS) = (-1.133)(1.8) = -2.04,
++\end{equation}
++что подтверждает: офсет (локально) инвертировал ориентацию вдоль
++меридионального направления, тогда как азимутальное направление пока в
++порядке --- \emph{частичный} переворот, а не схлопывание в точку. Именно
++это и наблюдается в сетке: нормаль грани $Y$ повёрнута примерно на
++$70^\circ$ относительно нормали грани $X$ (большой, несимметричный
++поворот), а не равномерное стягивание треугольника в точку.
++
++Сравним это с подходом через сплей/среднюю кривизну, используемым в
++законе толщины:
++\begin{equation}
++  J_{\mathbf n} = \kappa_{\mathrm{mer}}+\kappa_{\mathrm{az}} = 1.333-0.5=0.833,
++\end{equation}
++скромное число, которое через $h\approx h_0-\tfrac{h_0^2}{2}J_{\mathbf n}$
++предсказывает лишь умеренное утолщение -- ничего тревожного. Тождество
++\eqref{eq:det-identity} показывает, где именно эта оптимистичная картина
++ломается:
++\begin{equation}
++  \det(I-hS) = 1 - h\,J_{\mathbf n} + h^2 K
++  = 1 - 1.6\times 0.833 + 1.6^2\times(-0.667) = 1 - 1.333 - 1.707 = -2.04,
++\end{equation}
++что совпадает с прямым расчётом произведения выше. Один линейный член
++$-hJ_{\mathbf n}$ опустил бы якобиан лишь до примерно $-0.33$ от $1$ ---
++тоже отрицательно, что любопытно, но основной урон наносит именно
++\emph{квадратичный} член гауссовой кривизны $h^2K=-1.707$. $K$ здесь
++большая и отрицательная именно \emph{потому}, что две главные кривизны
++седла частично сокращаются в сумме, но не сокращаются в произведении ---
++$|K|=|\kappa_{\mathrm{mer}}\kappa_{\mathrm{az}}|$ остаётся большой, даже
++когда $|J_{\mathbf n}|=|\kappa_{\mathrm{mer}}+\kappa_{\mathrm{az}}|$ мала.
++Небольшое, обнадёживающее значение $J_{\mathbf n}$ поэтому не является
++надёжным индикатором состояния офсетного отображения в седловой точке:
++нужно проверять $\kappa_{\mathrm{mer}}$ и $\kappa_{\mathrm{az}}$
++(эквивалентно -- $J_{\mathbf n}$ \emph{и} $K$) по отдельности, а не только
++их сумму.
++
++Рисунок~\ref{fig:jacobian-plot} показывает $\det(I-hS)$ и оба его
++множителя как функции $h$, с отмеченными модельными значениями.
++
++\begin{figure}[h]
++\centering
++\begin{tikzpicture}
++\begin{axis}[
++  width=0.95\textwidth, height=7cm,
++  xlabel={$h$}, ylabel={значение},
++  domain=0:3, samples=200,
++  legend pos=south west,
++  grid=major, grid style={gray!25},
++  axis lines=middle,
++  ymin=-3, ymax=2.2,
++]
++\addplot[blue!60!black, thick] {1 - x*1.3333};
++\addlegendentry{$1-h\kappa_{\mathrm{mer}}$}
++\addplot[orange!80!black, thick] {1 - x*(-0.5)};
++\addlegendentry{$1-h\kappa_{\mathrm{az}}$}
++\addplot[red!70!black, thick, dashed] {(1 - x*1.3333)*(1-x*(-0.5))};
++\addlegendentry{$\det(I-hS)=$ произведение}
++\addplot[green!45!black, thick, dash dot] coordinates {(1.6,-3) (1.6,2.2)};
++\addlegendentry{$h\approx 1.6$ (модельное значение)}
++\end{axis}
++\end{tikzpicture}
++\caption{Оба отдельных множителя и их произведение как функции расстояния
++офсета $h$, при значениях в горловине $\kappa_{\mathrm{mer}}=4/3$,
++$\kappa_{\mathrm{az}}=-1/2$. Меридиональный множитель пересекает ноль при
++$h=\rho_{\mathrm{mer}}=0.75$; азимутальный множитель пересёк бы ноль
++только при $h=\rho_{\mathrm{az}}=2.0$ (правее, ещё не достигнуто).
++Реальное модельное $h\approx1.6$ (штрихпунктирная линия) находится после
++первого пересечения, но до второго -- именно режим частичного переворота.}
++\label{fig:jacobian-plot}
++\end{figure}
++
++\section{Выводы}
++
++\begin{itemize}
++\item Закон толщины монослоя
++  $h=h_0-h_0\alpha-\tfrac{h_0^2}{2}J_{\mathbf n}$ (из
++  \texttt{AGENTS.md}) — это утверждение о \emph{сохранении объёма}: в нём
++  используется \textbf{след} оператора формы, $J_{\mathbf n}=\kappa_1+
++  \kappa_2$, потому что объём, заметаемый офсетом, в первом порядке по $h$
++  зависит от суммы расширений площади вдоль каждого главного направления.
++\item То, остаётся ли офсетное отображение $X\mapsto X+h\mathbf n$
++  несамопересекающимся (это именно то, что проверяет сертификат
++  допустимости клина в \texttt{constraints.py}, используя исходные
++  координаты вершин), определяется \textbf{произведением}
++  $(1-h\kappa_1)(1-h\kappa_2)=1-hJ_{\mathbf n}+h^2K$. Сюда входит ещё и
++  гауссова кривизна $K=\kappa_1\kappa_2$, и условие может нарушиться даже
++  когда сам $J_{\mathbf n}$ выглядит небольшим -- как здесь, в седловой
++  точке, где $\kappa_{\mathrm{mer}}$ и $\kappa_{\mathrm{az}}$ частично
++  сокращаются в сумме, но не в произведении.
++\item В горловине эталонной поры $h\approx1.6$ превышает меридиональный
++  радиус кривизны $\rho_{\mathrm{mer}}=0.75$, но не азимутальный
++  $\rho_{\mathrm{az}}=R=2.0$: одно главное направление прошло свою
++  фокальную точку, другое -- нет. Результат -- частичная инверсия грани
++  $Y$ относительно грани $X$ (численно -- поворот примерно на
++  $70^\circ$ между нормалями граней), а не равномерное схлопывание --
++  что согласуется со всем, что наблюдается в решённой сетке.
++\end{itemize}
++
++\end{document}

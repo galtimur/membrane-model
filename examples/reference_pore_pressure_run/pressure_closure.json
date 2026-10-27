@@ -1,0 +1,1561 @@
+{
+  "format": "membrane.pressure_closure",
+  "version": 2,
+  "mesh_id": "pore",
+  "extra_vertices": [
+    {
+      "id": "outer_top_apex",
+      "X": [
+        0.0,
+        0.0,
+        1.5
+      ]
+    },
+    {
+      "id": "outer_bottom_apex",
+      "X": [
+        0.0,
+        0.0,
+        -1.5
+      ]
+    }
+  ],
+  "triangles": [
+    {
+      "id": "outer_top_cap_0000",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0000",
+        "v0000_0001"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0001",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0001",
+        "v0000_0002"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0002",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0002",
+        "v0000_0003"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0003",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0003",
+        "v0000_0004"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0004",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0004",
+        "v0000_0005"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0005",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0005",
+        "v0000_0006"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0006",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0006",
+        "v0000_0007"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0007",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0007",
+        "v0000_0008"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0008",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0008",
+        "v0000_0009"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0009",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0009",
+        "v0000_0010"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0010",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0010",
+        "v0000_0011"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0011",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0011",
+        "v0000_0012"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0012",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0012",
+        "v0000_0013"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0013",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0013",
+        "v0000_0014"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0014",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0014",
+        "v0000_0015"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0015",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0015",
+        "v0000_0016"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0016",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0016",
+        "v0000_0017"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0017",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0017",
+        "v0000_0018"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0018",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0018",
+        "v0000_0019"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0019",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0019",
+        "v0000_0020"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0020",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0020",
+        "v0000_0021"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0021",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0021",
+        "v0000_0022"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0022",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0022",
+        "v0000_0023"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0023",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0023",
+        "v0000_0024"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0024",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0024",
+        "v0000_0025"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0025",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0025",
+        "v0000_0026"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0026",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0026",
+        "v0000_0027"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0027",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0027",
+        "v0000_0028"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0028",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0028",
+        "v0000_0029"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0029",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0029",
+        "v0000_0030"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0030",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0030",
+        "v0000_0031"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0031",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0031",
+        "v0000_0032"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0032",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0032",
+        "v0000_0033"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0033",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0033",
+        "v0000_0034"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0034",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0034",
+        "v0000_0035"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0035",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0035",
+        "v0000_0036"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0036",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0036",
+        "v0000_0037"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0037",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0037",
+        "v0000_0038"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0038",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0038",
+        "v0000_0039"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0039",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0039",
+        "v0000_0040"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0040",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0040",
+        "v0000_0041"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0041",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0041",
+        "v0000_0042"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0042",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0042",
+        "v0000_0043"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0043",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0043",
+        "v0000_0044"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0044",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0044",
+        "v0000_0045"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0045",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0045",
+        "v0000_0046"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0046",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0046",
+        "v0000_0047"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0047",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0047",
+        "v0000_0048"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0048",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0048",
+        "v0000_0049"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0049",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0049",
+        "v0000_0050"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0050",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0050",
+        "v0000_0051"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0051",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0051",
+        "v0000_0052"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0052",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0052",
+        "v0000_0053"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0053",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0053",
+        "v0000_0054"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0054",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0054",
+        "v0000_0055"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0055",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0055",
+        "v0000_0056"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0056",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0056",
+        "v0000_0057"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0057",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0057",
+        "v0000_0058"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0058",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0058",
+        "v0000_0059"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0059",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0059",
+        "v0000_0060"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0060",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0060",
+        "v0000_0061"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0061",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0061",
+        "v0000_0062"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0062",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0062",
+        "v0000_0063"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0063",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0063",
+        "v0000_0064"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0064",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0064",
+        "v0000_0065"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0065",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0065",
+        "v0000_0066"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0066",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0066",
+        "v0000_0067"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0067",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0067",
+        "v0000_0068"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0068",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0068",
+        "v0000_0069"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0069",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0069",
+        "v0000_0070"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0070",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0070",
+        "v0000_0071"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0071",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0071",
+        "v0000_0072"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0072",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0072",
+        "v0000_0073"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0073",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0073",
+        "v0000_0074"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0074",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0074",
+        "v0000_0075"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0075",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0075",
+        "v0000_0076"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0076",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0076",
+        "v0000_0077"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0077",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0077",
+        "v0000_0078"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0078",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0078",
+        "v0000_0079"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0079",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0079",
+        "v0000_0080"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0080",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0080",
+        "v0000_0081"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0081",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0081",
+        "v0000_0082"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0082",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0082",
+        "v0000_0083"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0083",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0083",
+        "v0000_0084"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0084",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0084",
+        "v0000_0085"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0085",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0085",
+        "v0000_0086"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0086",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0086",
+        "v0000_0087"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0087",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0087",
+        "v0000_0088"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0088",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0088",
+        "v0000_0089"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0089",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0089",
+        "v0000_0090"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0090",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0090",
+        "v0000_0091"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0091",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0091",
+        "v0000_0092"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0092",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0092",
+        "v0000_0093"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0093",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0093",
+        "v0000_0094"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0094",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0094",
+        "v0000_0095"
+      ]
+    },
+    {
+      "id": "outer_top_cap_0095",
+      "vertex_ids": [
+        "outer_top_apex",
+        "v0000_0095",
+        "v0000_0000"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0000",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0001",
+        "v0064_0000"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0001",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0002",
+        "v0064_0001"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0002",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0003",
+        "v0064_0002"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0003",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0004",
+        "v0064_0003"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0004",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0005",
+        "v0064_0004"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0005",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0006",
+        "v0064_0005"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0006",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0007",
+        "v0064_0006"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0007",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0008",
+        "v0064_0007"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0008",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0009",
+        "v0064_0008"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0009",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0010",
+        "v0064_0009"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0010",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0011",
+        "v0064_0010"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0011",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0012",
+        "v0064_0011"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0012",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0013",
+        "v0064_0012"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0013",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0014",
+        "v0064_0013"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0014",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0015",
+        "v0064_0014"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0015",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0016",
+        "v0064_0015"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0016",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0017",
+        "v0064_0016"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0017",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0018",
+        "v0064_0017"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0018",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0019",
+        "v0064_0018"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0019",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0020",
+        "v0064_0019"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0020",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0021",
+        "v0064_0020"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0021",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0022",
+        "v0064_0021"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0022",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0023",
+        "v0064_0022"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0023",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0024",
+        "v0064_0023"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0024",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0025",
+        "v0064_0024"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0025",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0026",
+        "v0064_0025"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0026",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0027",
+        "v0064_0026"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0027",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0028",
+        "v0064_0027"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0028",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0029",
+        "v0064_0028"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0029",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0030",
+        "v0064_0029"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0030",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0031",
+        "v0064_0030"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0031",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0032",
+        "v0064_0031"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0032",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0033",
+        "v0064_0032"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0033",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0034",
+        "v0064_0033"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0034",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0035",
+        "v0064_0034"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0035",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0036",
+        "v0064_0035"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0036",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0037",
+        "v0064_0036"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0037",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0038",
+        "v0064_0037"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0038",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0039",
+        "v0064_0038"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0039",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0040",
+        "v0064_0039"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0040",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0041",
+        "v0064_0040"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0041",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0042",
+        "v0064_0041"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0042",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0043",
+        "v0064_0042"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0043",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0044",
+        "v0064_0043"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0044",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0045",
+        "v0064_0044"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0045",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0046",
+        "v0064_0045"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0046",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0047",
+        "v0064_0046"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0047",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0048",
+        "v0064_0047"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0048",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0049",
+        "v0064_0048"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0049",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0050",
+        "v0064_0049"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0050",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0051",
+        "v0064_0050"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0051",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0052",
+        "v0064_0051"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0052",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0053",
+        "v0064_0052"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0053",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0054",
+        "v0064_0053"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0054",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0055",
+        "v0064_0054"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0055",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0056",
+        "v0064_0055"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0056",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0057",
+        "v0064_0056"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0057",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0058",
+        "v0064_0057"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0058",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0059",
+        "v0064_0058"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0059",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0060",
+        "v0064_0059"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0060",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0061",
+        "v0064_0060"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0061",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0062",
+        "v0064_0061"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0062",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0063",
+        "v0064_0062"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0063",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0064",
+        "v0064_0063"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0064",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0065",
+        "v0064_0064"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0065",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0066",
+        "v0064_0065"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0066",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0067",
+        "v0064_0066"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0067",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0068",
+        "v0064_0067"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0068",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0069",
+        "v0064_0068"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0069",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0070",
+        "v0064_0069"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0070",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0071",
+        "v0064_0070"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0071",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0072",
+        "v0064_0071"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0072",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0073",
+        "v0064_0072"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0073",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0074",
+        "v0064_0073"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0074",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0075",
+        "v0064_0074"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0075",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0076",
+        "v0064_0075"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0076",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0077",
+        "v0064_0076"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0077",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0078",
+        "v0064_0077"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0078",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0079",
+        "v0064_0078"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0079",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0080",
+        "v0064_0079"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0080",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0081",
+        "v0064_0080"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0081",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0082",
+        "v0064_0081"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0082",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0083",
+        "v0064_0082"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0083",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0084",
+        "v0064_0083"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0084",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0085",
+        "v0064_0084"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0085",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0086",
+        "v0064_0085"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0086",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0087",
+        "v0064_0086"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0087",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0088",
+        "v0064_0087"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0088",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0089",
+        "v0064_0088"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0089",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0090",
+        "v0064_0089"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0090",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0091",
+        "v0064_0090"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0091",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0092",
+        "v0064_0091"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0092",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0093",
+        "v0064_0092"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0093",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0094",
+        "v0064_0093"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0094",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0095",
+        "v0064_0094"
+      ]
+    },
+    {
+      "id": "outer_bottom_cap_0095",
+      "vertex_ids": [
+        "outer_bottom_apex",
+        "v0064_0000",
+        "v0064_0095"
+      ]
+    }
+  ]
+}

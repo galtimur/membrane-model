@@ -13,7 +13,7 @@ import time
 from .diagnostics import initial_diagnostics
 from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
 from .geometry import generate_pore, generate_pressure_closure
-from .optimizer import STAGES, _success, reset_run, solve
+from .optimizer import STAGES, _success, physical_energy, reset_run, solve
 from .validation import validate_config, validate_pressure_closure, validate_state
 from .viewer import serve
 
@@ -41,13 +41,11 @@ def prepare(config_path: Path):
             pressure_closure = generate_pressure_closure(mesh, config)
         else:
             pressure_closure = read_json(relative_path(config_path.parent, closure_mesh_file))
-        validate_pressure_closure(mesh, state, config["material"]["h0"], pressure_closure)
-    computed, arrays, q_ref = validate_state(config, mesh, state)
+        validate_pressure_closure(mesh, state, config["material"], pressure_closure)
+    computed, arrays = validate_state(config, mesh, state)
     reference = {
         "format": "membrane.reference", "version": 2, "mesh_id": mesh["mesh_id"],
         "initial_state_id": "initial", "A_flat": A_flat,
-        "q_ref": [{"triangle_id": name, "values": values.tolist()}
-                  for name, values in zip(arrays["triangle_ids"], q_ref)],
     }
     validate_schema(reference, "reference")
     return config, mesh, computed, reference, arrays, pressure_closure
@@ -114,7 +112,7 @@ def validate_run(directory: Path) -> str:
     if closure_mesh_file:
         pressure_closure = read_json(relative_path(directory, closure_mesh_file))
         initial = read_json(relative_path(directory, trajectory["states"][0]["state_file"]))
-        validate_pressure_closure(mesh, initial, config["material"]["h0"], pressure_closure)
+        validate_pressure_closure(mesh, initial, config["material"], pressure_closure)
     state_ids = [entry["state_id"] for entry in trajectory["states"]]
     if len(set(state_ids)) != len(state_ids):
         raise ValidationError("Trajectory repeats state_id")
@@ -148,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
     p_validate = sub.add_parser("validate", help="validate a config or run directory")
     p_validate.add_argument("path", type=Path)
     for name in ("solve", "resume"):
-        p = sub.add_parser(name, help="run or continue six-stage 3D optimization")
+        p = sub.add_parser(name, help="run or continue five-stage 3D optimization")
         p.add_argument("path", type=Path)
         p.add_argument("--max-iterations-per-stage", type=int, default=100)
         if name == "solve":
@@ -156,15 +154,6 @@ def main(argv: list[str] | None = None) -> int:
                            help="discard existing checkpoints and restart from the initial state")
         p.add_argument("--trace-iterations", action="store_true",
                        help="append per-iteration energy, step and KKT diagnostics to optimizer_trace.jsonl")
-        p.add_argument("--active-method", choices=("legacy", "sqp", "adaptive"), default="legacy",
-                       help="terminal-Jacobian search direction; sqp and adaptive are experimental")
-        p.add_argument("--active-window", type=float, default=1e-5,
-                       help="terminal-ratio window used for SQP directions (default: 1e-5)")
-        p.add_argument("--step-selection", choices=("energy", "equilibrium"),
-                       default="energy",
-                       help="choose minimum objective or lower KKT residual within an energy band")
-        p.add_argument("--energy-window", type=float, default=0.1,
-                       help="energy band in kT for equilibrium step selection (default: 0.1)")
     p_view = sub.add_parser("view", help="open a read-only local 3D viewer")
     p_view.add_argument("path", type=Path, help="initialized run directory")
     p_view.add_argument("--port", type=int, default=8765)
@@ -213,10 +202,9 @@ def main(argv: list[str] | None = None) -> int:
                 dF = energy["total"] - last.get("F", energy["total"])
                 last["F"] = energy["total"]
                 text = (f"  [{'#' * (20 * iteration // total):<20}] {iteration}/{total} "
-                        f"F={energy['total']:.6g} kT dF={dF:+.2e} "
+                        f"F={energy['total']:.6g} kT F_phys={physical_energy(energy):.6g} kT dF={dF:+.2e} "
                         f"force/tol={diagnostic['force_max'] / tol['force']:.3g} "
                         f"torque/tol={diagnostic['director_torque_max'] / tol['director_torque']:.3g} "
-                        f"alpha/tol={diagnostic['stretch_residual_max'] / tol['stretch_residual']:.3g} "
                         f"[{clock()}]")
                 if live:
                     sys.stderr.write("\r" + text.ljust(last["len"]))
@@ -228,18 +216,14 @@ def main(argv: list[str] | None = None) -> int:
             def stage_progress(stage, diagnostic, energy):
                 end_line()
                 print(f"[{clock()}] {stage} done: F={energy['total']:.6g} kT, "
+                      f"F_phys={physical_energy(energy):.6g} kT, "
                       f"force={diagnostic['force_max']:.4g}, "
                       f"torque={diagnostic['director_torque_max']:.4g}, "
-                      f"alpha={diagnostic['stretch_residual_max']:.4g}, "
-                      f"gap={diagnostic['closure_gap_max']}", flush=True)
+                      f"intersection_depth={diagnostic['intersection_depth_max']}", flush=True)
             result = solve(args.path, args.max_iterations_per_stage,
                            args.command == "resume", stage_progress,
                            iteration_observer=iteration_progress,
-                           trace_iterations=args.trace_iterations,
-                           active_method=args.active_method,
-                           active_window=args.active_window,
-                           step_selection=args.step_selection,
-                           energy_window=args.energy_window)
+                           trace_iterations=args.trace_iterations)
             print(f"strict={result['status']}, KKT={result.get('kkt', {}).get('status', 'not_evaluated')}: "
                   f"{result['stop_reason']} ({len(result['states'])} states)")
         else:

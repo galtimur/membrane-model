@@ -31,11 +31,12 @@
     "mode": "generate_pore"
   },
   "numerics": {
-    "k_c": 1000.0,
     "delta": 0.1,
     "h_min": 0.1,
-    "epsilon_q": 0.05,
-    "ell_excl": 2.0
+    "ell_excl": 2.0,
+    "closure_rho0": 1.0,
+    "closure_rho_growth": 2.0,
+    "closure_max_outer": 20
   },
   "boundary_conditions": [
     {
@@ -73,23 +74,19 @@
     "nodal_forces": [],
     "face_tractions": [],
     "pressure": {
-      "value": 0.0,
       "closure_mesh_file": null
     }
   },
   "tolerances": {
     "force": 0.1,
     "director_torque": 0.1,
-    "stretch_residual": 0.0001,
     "director_unit": 1e-8,
     "boundary_position": 1e-8,
     "boundary_director_angle": 1e-8,
     "boundary_radius": 1e-8,
-    "closure_gap": 0.2,
     "thickness_margin": 0.0001,
-    "wedge_min_ratio": 0.0001,
-    "terminal_ratio_margin": 0.0,
-    "min_triangle_quality": 0.05
+    "min_triangle_quality": 0.05,
+    "closure_volume": 1e-4
   },
   "output_directory": "reference_pore_run"
 }

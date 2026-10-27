@@ -7,7 +7,6 @@ import math
 
 import numpy as np
 
-from .constraints import certificate
 from .formats import ValidationError, relative_path, validate_schema
 from .geometry import compute_fields
 from .pressure import enclosed_volume_and_gradient
@@ -27,8 +26,6 @@ def validate_config(config: dict, base) -> None:
         for key in ("mesh_file", "state_file"):
             relative_path(base, config["initialization"][key])
     pressure = config["loads"]["pressure"]
-    if (pressure["value"] == 0) != (pressure["closure_mesh_file"] is None):
-        raise ValidationError("Nonzero pressure requires closure_mesh_file; zero pressure requires null")
     if pressure["closure_mesh_file"]:
         relative_path(base, pressure["closure_mesh_file"])
     for rule in config["boundary_conditions"]:
@@ -38,7 +35,7 @@ def validate_config(config: dict, base) -> None:
             raise ValidationError(f"{rule['type']} vector must be unit length")
 
 
-def validate_pressure_closure(mesh: dict, state: dict, h0: float, pressure_closure: dict) -> None:
+def validate_pressure_closure(mesh: dict, state: dict, material: dict, pressure_closure: dict) -> None:
     """Check a `membrane.pressure_closure` cap file against a mesh and state.
 
     Verifies schema, `mesh_id` pairing, that every capping triangle resolves
@@ -60,14 +57,14 @@ def validate_pressure_closure(mesh: dict, state: dict, h0: float, pressure_closu
         if not set(triangle["vertex_ids"]) <= allowed:
             raise ValidationError(f"Cap triangle {triangle['id']} references a vertex outside "
                                   "outer_top, outer_bottom or extra_vertices")
-    _, arrays = compute_fields(mesh, state, h0)
+    _, arrays = compute_fields(mesh, state, material["h0"], material)
     ids = {name: i for i, name in enumerate(mesh["vertices"])}
     extra_index = {v["id"]: len(ids) + i for i, v in enumerate(pressure_closure["extra_vertices"])}
-    extra_X = np.asarray([v["X"] for v in pressure_closure["extra_vertices"]], float)
+    extra_X = np.asarray([v["X"] for v in pressure_closure["extra_vertices"]], float).reshape(-1, 3)
     combined_ids = {**ids, **extra_index}
     cap_faces = np.asarray([[combined_ids[name] for name in t["vertex_ids"]]
                             for t in pressure_closure["triangles"]], dtype=int)
-    volume, _ = enclosed_volume_and_gradient(arrays["Y"], arrays["faces"], extra_X, cap_faces)
+    volume, _ = enclosed_volume_and_gradient(arrays["X"], arrays["faces"][:, ::-1], extra_X, cap_faces)
     if volume <= 0:
         raise ValidationError(f"pressure_closure encloses nonpositive volume ({volume:.6g}); "
                               "check cap triangle winding")
@@ -266,7 +263,7 @@ def validate_boundaries(config: dict, mesh: dict, state: dict, groups: dict,
 
 
 def validate_state(config: dict, mesh: dict, state: dict, reference: dict | None = None,
-                   initial_positions: dict | None = None) -> tuple[dict, dict, np.ndarray]:
+                   initial_positions: dict | None = None) -> tuple[dict, dict]:
     validate_schema(state, "state")
     if state["mesh_id"] != mesh["mesh_id"]:
         raise ValidationError("state.mesh_id does not match mesh.mesh_id")
@@ -276,7 +273,9 @@ def validate_state(config: dict, mesh: dict, state: dict, reference: dict | None
         raise ValidationError("Initial directors are not unit vectors")
     original_vertices = {v["id"]: v for v in state["vertices"]}
     original_triangles = {t["id"]: t for t in state.get("triangles", [])}
-    computed, arrays = compute_fields(mesh, state, config["material"]["h0"])
+    X0 = (None if initial_positions is None
+          else np.asarray([initial_positions[name] for name in mesh["vertices"]], dtype=float))
+    computed, arrays = compute_fields(mesh, state, config["material"]["h0"], config["material"], X0)
     validate_boundaries(config, mesh, computed, groups, initial_positions)
     if float(np.min(arrays["quality"])) < config["tolerances"]["min_triangle_quality"]:
         i = int(np.argmin(arrays["quality"]))
@@ -284,33 +283,23 @@ def validate_state(config: dict, mesh: dict, state: dict, reference: dict | None
     if np.any(arrays["h"] <= config["numerics"]["h_min"]):
         i = int(np.argmin(arrays["h"]))
         raise ValidationError(f"Thickness at {arrays['ids'][i]} is {arrays['h'][i]:.6g}, below h_min")
-    q_ref = None
     if reference is not None:
         validate_schema(reference, "reference")
         if reference["mesh_id"] != mesh["mesh_id"]:
             raise ValidationError("reference.mesh_id does not match mesh.mesh_id")
-        q_by_id = {item["triangle_id"]: item["values"] for item in reference["q_ref"]}
-        if len(q_by_id) != len(reference["q_ref"]) or set(q_by_id) != set(arrays["triangle_ids"]):
-            raise ValidationError("reference.q_ref must contain exactly one entry per triangle")
-        q_ref = np.asarray([q_by_id[name] for name in arrays["triangle_ids"]])
-    q_ref, wedge_ratio, terminal_ratio = certificate(arrays["X"], arrays["Y"], arrays["faces"],
-                                                       q_ref, config["numerics"]["epsilon_q"], arrays["triangle_ids"])
-    for i, triangle in enumerate(computed["triangles"]):
-        triangle["wedge_min_ratio"] = float(wedge_ratio[i])
-        triangle["terminal_ratio"] = float(terminal_ratio[i])
     computed_by_id = {v["id"]: v for v in computed["vertices"]}
     for name, old in original_vertices.items():
         new = computed_by_id[name]
-        for field in ("J_n_lump", "h", "Y", "tilt_norm"):
+        for field in ("J_n_lump", "alpha", "h", "Y", "tilt_norm"):
             if field in old and not np.allclose(old[field], new[field], rtol=1e-8, atol=1e-9):
                 raise ValidationError(f"Stale computed field {field} at vertex {name}")
     for triangle in computed["triangles"]:
         old = original_triangles.get(triangle["id"], {})
-        for field in ("area", "N", "J_n", "quality", "wedge_min_ratio", "terminal_ratio"):
+        for field in ("area", "N", "J_n", "alpha", "quality"):
             if field in old and not np.allclose(old[field], triangle[field], rtol=1e-8, atol=1e-9):
                 raise ValidationError(f"Stale computed field {field} at triangle {triangle['id']}")
     if original_triangles and set(original_triangles) != set(arrays["triangle_ids"]):
         raise ValidationError("state.triangles contains unknown or missing triangles")
     if len(original_triangles) != len(state.get("triangles", [])):
         raise ValidationError("state.triangles contains duplicate IDs")
-    return computed, arrays, q_ref
+    return computed, arrays

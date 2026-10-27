@@ -8,9 +8,7 @@ import unittest
 
 import numpy as np
 
-from membrane.closure import Closure
-from membrane.functional import energy_and_gradient, terminal_ratio_gradient, _geometry
-from membrane.constraints import wedge_polynomials
+from membrane.functional import energy_and_gradient, _geometry
 from membrane.geometry import compute_fields, far_field_alpha, generate_pore
 
 
@@ -22,28 +20,27 @@ class FunctionalTests(unittest.TestCase):
                                           "rim_meridional_intervals": 8,
                                           "azimuthal_intervals": 16}
         self.mesh, state = generate_pore(self.config)
-        _, arrays = compute_fields(self.mesh, state, self.config["material"]["h0"])
-        self.X, self.n, self.alpha = arrays["X"], arrays["n"], arrays["alpha"]
+        _, arrays = compute_fields(self.mesh, state, self.config["material"]["h0"], self.config["material"])
+        self.X, self.n, self.A0 = arrays["X"], arrays["n"], arrays["A0"]
         self.flat = 2 * math.pi * self.config["geometry"]["outer_radius"]**2
 
     def test_local_energy_directional_derivative(self):
         rng = np.random.default_rng(12)
+        X = self.X + 0.01 * rng.normal(size=self.X.shape)
+        n = self.n + 0.01 * rng.normal(size=self.n.shape)
         dX = rng.normal(size=self.X.shape)
         dn = rng.normal(size=self.n.shape)
-        da = rng.normal(size=self.alpha.shape)
         dX /= np.linalg.norm(dX)
         dn /= np.linalg.norm(dn)
-        da /= np.linalg.norm(da)
-        alpha = self.alpha + 0.01 * rng.normal(size=self.alpha.shape)
 
         def evaluate(t):
-            return energy_and_gradient(self.config, self.mesh, self.X + t * dX,
-                                       self.n + t * dn, alpha + t * da, self.X, self.flat)
+            return energy_and_gradient(self.config, self.mesh, X + t * dX,
+                                       n + t * dn, self.A0, self.X, self.flat)
 
-        energy, gx, gn, ga, _ = evaluate(0)
+        energy, gx, gn, _ = evaluate(0)
         eps = 1e-5
         fd = (evaluate(eps)[0]["total"] - evaluate(-eps)[0]["total"]) / (2 * eps)
-        analytic = float(np.sum(gx * dX) + np.sum(gn * dn) + np.sum(ga * da))
+        analytic = float(np.sum(gx * dX) + np.sum(gn * dn))
         self.assertAlmostEqual(fd, analytic, delta=1e-5 * max(1, abs(fd)))
 
     def test_soft_boundaries_and_external_work_gradient(self):
@@ -66,8 +63,8 @@ class FunctionalTests(unittest.TestCase):
         dn /= np.linalg.norm(dn)
         def evaluate(t):
             return energy_and_gradient(config, mesh, X + t * dX, n + t * dn,
-                                       self.alpha, self.X, self.flat)
-        _, gx, gn, _, _ = evaluate(0)
+                                       self.A0, self.X, self.flat)
+        _, gx, gn, _ = evaluate(0)
         eps = 1e-5
         fd = (evaluate(eps)[0]["total"] - evaluate(-eps)[0]["total"]) / (2 * eps)
         self.assertAlmostEqual(fd, np.sum(gx * dX) + np.sum(gn * dn),
@@ -75,25 +72,25 @@ class FunctionalTests(unittest.TestCase):
 
     def test_local_geometry_matches_initializer(self):
         _, state = generate_pore(self.config)
-        _, arrays = compute_fields(self.mesh, state, self.config["material"]["h0"])
-        fields = _geometry(arrays["X"], arrays["n"], arrays["alpha"], arrays["faces"],
-                           self.config["material"]["h0"])
+        _, arrays = compute_fields(self.mesh, state, self.config["material"]["h0"], self.config["material"])
+        fields = _geometry(arrays["X"], arrays["n"], arrays["faces"],
+                           self.config["material"]["h0"], arrays["A0"])
         np.testing.assert_allclose(fields["J"], arrays["J"], atol=1e-12)
         np.testing.assert_allclose(fields["h"], arrays["h"], atol=1e-12)
 
     def test_rigid_translation_has_zero_internal_gradient(self):
-        _, gx, _, _, _ = energy_and_gradient(self.config, self.mesh, self.X, self.n,
-                                             self.alpha, self.X, self.flat)
+        _, gx, _, _ = energy_and_gradient(self.config, self.mesh, self.X, self.n,
+                                          self.A0, self.X, self.flat)
         self.assertLess(np.linalg.norm(gx.sum(axis=0)), 1e-9)
 
     def test_rigid_rotation_preserves_energy(self):
         theta = 0.37
         R = np.array([[np.cos(theta), -np.sin(theta), 0],
                       [np.sin(theta), np.cos(theta), 0], [0, 0, 1]])
-        original = energy_and_gradient(self.config, self.mesh, self.X, self.n, self.alpha,
+        original = energy_and_gradient(self.config, self.mesh, self.X, self.n, self.A0,
                                        self.X, self.flat, mesh_weight=1)[0]["total"]
         rotated = energy_and_gradient(self.config, self.mesh, self.X @ R.T,
-                                      self.n @ R.T, self.alpha, self.X @ R.T, self.flat,
+                                      self.n @ R.T, self.A0, self.X @ R.T, self.flat,
                                       mesh_weight=1)[0]["total"]
         self.assertAlmostEqual(original, rotated, places=9)
 
@@ -106,82 +103,46 @@ class FunctionalTests(unittest.TestCase):
         parallel = np.column_stack((splay * X[:, 0] - beta * X[:, 1],
                                     beta * X[:, 0] + splay * X[:, 1]))
         n = np.column_stack((parallel, np.sqrt(1 - np.sum(parallel**2, axis=1))))
-        state = {"vertices": [{"id": name, "X": X[i].tolist(), "n": n[i].tolist(),
-                               "alpha": strain}
+        state = {"vertices": [{"id": name, "X": X[i].tolist(), "n": n[i].tolist()}
                               for i, name in enumerate(mesh["vertices"])]}
-        _, fields = compute_fields(mesh, state, 1.5)
+        material = {"K_a": 1.0, "sigma_m": 0.0}
+        h0 = 1.5
+        scale = 1 / math.sqrt(1 + strain)
+        X0 = X.copy()
+        X0[:, :2] *= scale
+        _, fields = compute_fields(mesh, state, h0, material, X0)
         np.testing.assert_allclose(fields["J"], 2 * splay, atol=1e-12)
-        np.testing.assert_allclose(fields["h"], 1.5 - 1.5 * strain - 1.5**2 * splay, atol=1e-12)
+        np.testing.assert_allclose(fields["alpha"], strain, atol=1e-12)
+        np.testing.assert_allclose(fields["h"], h0 - h0 * strain - h0**2 * splay, atol=1e-12)
         self.assertNotEqual(beta, 0)  # curl of the in-plane director is 2*beta
 
-    def test_closure_thickness_chain_and_mesh_gauge(self):
-        rng = np.random.default_rng(31)
-        X = self.X + 0.002 * rng.normal(size=self.X.shape)
-        n = self.n + 0.002 * rng.normal(size=self.n.shape)
-        alpha = self.alpha + 0.01 * rng.normal(size=self.alpha.shape)
-        faces = np.asarray([[self.mesh["vertices"].index(v) for v in t["vertex_ids"]]
-                            for t in self.mesh["triangles"]])
-        closure = Closure(faces, self.X, self.config["numerics"]["ell_excl"])
-        dX = rng.normal(size=X.shape)
-        dn = rng.normal(size=n.shape)
-        da = rng.normal(size=alpha.shape)
-        dX /= np.linalg.norm(dX)
-        dn /= np.linalg.norm(dn)
-        da /= np.linalg.norm(da)
-
-        def evaluate(t):
-            return energy_and_gradient(self.config, self.mesh, X + t * dX,
-                                       n + t * dn, alpha + t * da, self.X, self.flat, closure,
-                                       k_c=0.1, delta=0.2, mesh_weight=1)
-
-        energy, gx, gn, ga, _ = evaluate(0)
-        self.assertGreater(energy["closure"], 0)
-        eps = 1e-5
-        fd = (evaluate(eps)[0]["total"] - evaluate(-eps)[0]["total"]) / (2 * eps)
-        analytic = float(np.sum(gx * dX) + np.sum(gn * dn) + np.sum(ga * da))
-        self.assertAlmostEqual(fd, analytic, delta=2e-4 * max(1, abs(fd)))
-
-    def test_terminal_constraint_gradient(self):
-        faces = np.asarray([[self.mesh["vertices"].index(v) for v in t["vertex_ids"]]
-                            for t in self.mesh["triangles"]])
-        rng = np.random.default_rng(11)
-        X = self.X + 0.001 * rng.normal(size=self.X.shape)
-        n = self.n + 0.001 * rng.normal(size=self.n.shape)
-        alpha = self.alpha + 0.01 * rng.normal(size=self.alpha.shape)
-        dX, dn, da = rng.normal(size=X.shape), rng.normal(size=n.shape), rng.normal(size=alpha.shape)
-        dX /= np.linalg.norm(dX)
-        dn /= np.linalg.norm(dn)
-        da /= np.linalg.norm(da)
-        face_index, local_index = 25, 1
-        def ratio(t):
-            xx, nn = X + t * dX, n + t * dn
-            fields = _geometry(xx, nn, alpha + t * da, faces, self.config["material"]["h0"])
-            a, b, c = wedge_polynomials(xx, fields["Y"], faces)
-            return a[face_index, local_index] + b[face_index, local_index] + c[face_index, local_index]
-        qref = ratio(0)
-        gx, gn, ga = terminal_ratio_gradient(self.config, faces, X, n, alpha, qref,
-                                             face_index, local_index)
-        stencil = np.flatnonzero(np.any(np.isin(faces, faces[face_index]), axis=1))
-        local_gx, local_gn, local_ga = terminal_ratio_gradient(
-            self.config, faces, X, n, alpha, qref, face_index, local_index,
-            geometry=_geometry(X, n, alpha, faces, self.config["material"]["h0"]),
-            incident_faces=stencil)
-        np.testing.assert_allclose(local_gx, gx, atol=1e-12)
-        np.testing.assert_allclose(local_gn, gn, atol=1e-12)
-        np.testing.assert_allclose(local_ga, ga, atol=1e-12)
-        eps = 1e-6
-        fd = (ratio(eps) - ratio(-eps)) / (2 * eps) / qref
-        self.assertAlmostEqual(fd, np.sum(gx * dX) + np.sum(gn * dn) + np.sum(ga * da), places=5)
+    def test_doubled_triangle_area_matches_closed_form_stretch_energy(self):
+        mesh = {"vertices": ["a", "b", "c"],
+                "triangles": [{"id": "t1", "vertex_ids": ["a", "b", "c"]}],
+                "groups": []}
+        X0 = np.array([[0., 0, 0], [1, 0, 0], [0, 1, 0]])
+        X = np.array([[0., 0, 0], [math.sqrt(2), 0, 0], [0, math.sqrt(2), 0]])
+        n = np.tile([0., 0, 1], (3, 1))
+        material = {"B": 0.0, "k_t": 0.0, "K_a": 20.0, "J0": 0.0, "h0": 1.0, "sigma_m": 0.0}
+        config = {"material": material, "boundary_conditions": [],
+                 "loads": {"nodal_forces": [], "face_tractions": []}}
+        from membrane.geometry import reference_face_areas
+        A0 = reference_face_areas(X0, np.array([[0, 1, 2]]), material)
+        self.assertAlmostEqual(A0[0], 0.5, places=12)
+        energy, _, _, fields = energy_and_gradient(config, mesh, X, n, A0, X0, A_flat=0.0)
+        np.testing.assert_allclose(fields["alpha"], [1.0], atol=1e-12)
+        # The stretch density K_a/2*alpha^2 is integrated against the current
+        # (not reference) triangle area A_T = 2*A0_T here.
+        self.assertAlmostEqual(energy["stretch"], material["K_a"] / 2 * 1.0**2 * (2 * A0[0]), places=12)
 
     def test_uniform_far_field_strain_is_stationary(self):
         material = self.config["material"]
         alpha_inf = far_field_alpha(material)
         K_a, sigma = material["K_a"], material["sigma_m"]
         self.assertAlmostEqual(K_a * alpha_inf * (1 + alpha_inf)**2, sigma, places=14)
-        energy, _, _, ga, fields = energy_and_gradient(
-            self.config, self.mesh, self.X, self.n, np.full(len(self.X), alpha_inf),
-            self.X, self.flat)
-        np.testing.assert_allclose(ga, 0, atol=1e-12)
+        energy, _, _, fields = energy_and_gradient(
+            self.config, self.mesh, self.X, self.n, self.A0, self.X, self.flat)
+        np.testing.assert_allclose(fields["alpha"], alpha_inf, atol=1e-10)
         # Uniform alpha_inf: sigma on lipid number plus K_a on area per lipid
         # act as the far-field tension omega on the excess area.
         omega = K_a / 2 * alpha_inf**2 + sigma / (1 + alpha_inf)

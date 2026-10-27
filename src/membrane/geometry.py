@@ -28,6 +28,23 @@ def thickness(h0: float, alpha, J_lump):
     return h0 - h0 * alpha - h0 * h0 * J_lump / 2
 
 
+def face_areas(X, faces):
+    """Per-triangle area from vertex positions."""
+    x = X[faces]
+    cross = np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0])
+    return np.linalg.norm(cross, axis=1) / 2
+
+
+def reference_face_areas(X0, faces, material: dict):
+    """Per-triangle zero-strain reference area A0, s.t. alpha_T=A_T/A0_T-1.
+
+    The as-generated/as-given mesh already sits at the uniform far-field
+    strain alpha_inf (lipids under ambient tension sigma_m), so its own area
+    is A0*(1+alpha_inf), not A0 itself.
+    """
+    return face_areas(X0, faces) / (1 + far_field_alpha(material))
+
+
 def generate_pore(config: dict) -> tuple[dict, dict]:
     g = config["geometry"]
     extent = config["geometry_init"]["rim_radial_extent"]
@@ -53,7 +70,6 @@ def generate_pore(config: dict) -> tuple[dict, dict]:
         profile.append((join + (outer - join) * k / nf, -half, 0.0, 1.0))
 
     count_r = len(profile)
-    alpha = far_field_alpha(config["material"])
     vertices, state_vertices, triangles = [], [], []
     for i, (r, z, nr_, nz_) in enumerate(profile):
         for j in range(na):
@@ -61,8 +77,7 @@ def generate_pore(config: dict) -> tuple[dict, dict]:
             c, s = math.cos(theta), math.sin(theta)
             vertex_id = f"v{i:04d}_{j:04d}"
             vertices.append(vertex_id)
-            state_vertices.append({"id": vertex_id, "X": [r * c, r * s, z], "n": [nr_ * c, nr_ * s, nz_],
-                                   "alpha": alpha})
+            state_vertices.append({"id": vertex_id, "X": [r * c, r * s, z], "n": [nr_ * c, nr_ * s, nz_]})
     for i in range(count_r - 1):
         for j in range(na):
             a, b = vertices[i * na + j], vertices[(i + 1) * na + j]
@@ -84,37 +99,54 @@ def generate_pore(config: dict) -> tuple[dict, dict]:
 
 
 def generate_pressure_closure(mesh: dict, config: dict) -> dict:
-    """Fan-cap the two far-field boundary loops to close the tail surface.
+    """Close the hydrophobic volume between the monolayers with a band at R_out.
 
-    Each cap apex sits at the flat far-field offset (r=0, z=+-half_spacing),
-    displaced along the known flat director by the flat-sheet thickness
-    h0*(1-alpha_inf). It is a fixed constant, not an optimization variable:
-    together with the real tail mesh it only needs to bound a volume for
-    `F_P=P*V`, not represent lipid geometry.
+    The band joins `outer_top` and `outer_bottom` ring-to-ring (no extra
+    vertices). Together with the neutral surface taken with reversed
+    orientation (-N, since N points along the director into the tails) it
+    bounds the region between the two neutral surfaces, outward-oriented.
     """
-    half = config["geometry"]["far_field_half_spacing"]
-    h0 = config["material"]["h0"]
-    alpha_inf = far_field_alpha(config["material"])
-    h_flat = thickness(h0, alpha_inf, 0.0)
     groups = {g["id"]: g for g in mesh["groups"]}
-    extra_vertices, triangles = [], []
-    for name, z, n_z in (("outer_top", half, -1.0), ("outer_bottom", -half, 1.0)):
-        ring = groups[name]["vertex_ids"]
-        apex_id = f"{name}_apex"
-        extra_vertices.append({"id": apex_id, "X": [0.0, 0.0, z + h_flat * n_z]})
-        m = len(ring)
-        for j in range(m):
-            a, b = ring[j], ring[(j + 1) % m]
-            # outer_top winds a->b increasing theta; outer_bottom reverses so
-            # both caps' outward normals point away from the enclosed volume,
-            # matching the annular strip's own orientation.
-            order = (apex_id, a, b) if name == "outer_top" else (apex_id, b, a)
-            triangles.append({"id": f"{name}_cap_{j:04d}", "vertex_ids": list(order)})
+    top, bottom = groups["outer_top"]["vertex_ids"], groups["outer_bottom"]["vertex_ids"]
+    if len(top) != len(bottom):
+        raise ValidationError("outer_top and outer_bottom must have the same vertex count")
+    m = len(top)
+    triangles = []
+    for j in range(m):
+        t0, t1, b0, b1 = top[j], top[(j + 1) % m], bottom[j], bottom[(j + 1) % m]
+        triangles.append({"id": f"band_{j:04d}_a", "vertex_ids": [t1, t0, b0]})
+        triangles.append({"id": f"band_{j:04d}_b", "vertex_ids": [t1, b0, b1]})
+    # The reversed neutral surface traverses each ring edge against the mesh,
+    # so the band must traverse it the same way as the mesh does.
+    mesh_edges = {(t["vertex_ids"][k], t["vertex_ids"][(k + 1) % 3])
+                  for t in mesh["triangles"] for k in range(3)}
+    if (top[1], top[0]) not in mesh_edges:
+        for t in triangles:
+            t["vertex_ids"].reverse()
     return {"format": "membrane.pressure_closure", "version": 2, "mesh_id": mesh["mesh_id"],
-            "extra_vertices": extra_vertices, "triangles": triangles}
+            "extra_vertices": [], "triangles": triangles}
 
 
-def compute_fields(mesh: dict, state: dict, h0: float) -> tuple[dict, dict]:
+def terminal_face_triangles(X, n, h, faces):
+    """Independent per-face terminal triangle via rigid translation.
+
+    Each neutral-mesh face's own 3 vertices are translated by the same
+    vector `h_T * n_hat_T` (face-mean thickness along the face-mean director,
+    renormalized). The result is congruent to the face (same shape and area,
+    so it cannot self-degenerate) and shares no vertices with any other
+    face's terminal triangle. Used only as the geometric input to the
+    self-intersection barrier (`closure.Closure.intersection_depth`), not as
+    part of the energy.
+    """
+    x = X[faces]
+    n_bar = n[faces].mean(axis=1)
+    n_hat = n_bar / np.linalg.norm(n_bar, axis=1, keepdims=True)
+    h_T = h[faces].mean(axis=1)
+    return x + (h_T[:, None] * n_hat)[:, None, :]
+
+
+def compute_fields(mesh: dict, state: dict, h0: float, material: dict,
+                    initial_positions=None) -> tuple[dict, dict]:
     ids = mesh["vertices"]
     index = {name: i for i, name in enumerate(ids)}
     if len(index) != len(ids):
@@ -124,12 +156,9 @@ def compute_fields(mesh: dict, state: dict, h0: float) -> tuple[dict, dict]:
         raise ValidationError("state.vertices must contain each mesh vertex exactly once")
     X = np.array([by_id[name]["X"] for name in ids], dtype=float)
     n = np.array([by_id[name]["n"] for name in ids], dtype=float)
-    alpha = np.array([by_id[name]["alpha"] for name in ids], dtype=float)
-    if not np.all(np.isfinite(X)) or not np.all(np.isfinite(n)) or not np.all(np.isfinite(alpha)):
-        raise ValidationError("Non-finite coordinates, directors or area strains")
-    if np.any(alpha <= -1):
-        i = int(np.argmin(alpha))
-        raise ValidationError(f"Area strain alpha at {ids[i]} is {alpha[i]:.6g}; must exceed -1")
+    if not np.all(np.isfinite(X)) or not np.all(np.isfinite(n)):
+        raise ValidationError("Non-finite coordinates or directors")
+    X0 = X if initial_positions is None else initial_positions
     t_ids = [t["id"] for t in mesh["triangles"]]
     if len(set(t_ids)) != len(t_ids):
         raise ValidationError("mesh.triangles has duplicate IDs")
@@ -147,6 +176,11 @@ def compute_fields(mesh: dict, state: dict, h0: float) -> tuple[dict, dict]:
         bad = int(np.argmin(double_area))
         raise ValidationError(f"Triangle {t_ids[bad]} has zero or near-zero area")
     area = double_area / 2
+    A0 = reference_face_areas(X0, faces, material)
+    alpha_T = area / A0 - 1
+    if np.any(alpha_T <= -1):
+        bad = int(np.argmin(alpha_T))
+        raise ValidationError(f"Area strain alpha at triangle {t_ids[bad]} is {alpha_T[bad]:.6g}; must exceed -1")
     N = cross / double_area[:, None]
     grad = np.stack((np.cross(N, x[:, 2] - x[:, 1]),
                      np.cross(N, x[:, 0] - x[:, 2]),
@@ -154,15 +188,18 @@ def compute_fields(mesh: dict, state: dict, h0: float) -> tuple[dict, dict]:
     J = np.einsum("tij,tij->t", n[faces], grad)
     weights = np.zeros(len(ids))
     jsum = np.zeros(len(ids))
+    asum = np.zeros(len(ids))
     normal_sum = np.zeros((len(ids), 3))
     for k in range(3):
         np.add.at(weights, faces[:, k], area)
         np.add.at(jsum, faces[:, k], area * J)
+        np.add.at(asum, faces[:, k], area * alpha_T)
         np.add.at(normal_sum, faces[:, k], area[:, None] * N)
     if np.any(weights <= 0):
         raise ValidationError("Isolated mesh vertex")
     J_lump = jsum / weights
-    h = thickness(h0, alpha, J_lump)
+    alpha_lump = asum / weights
+    h = thickness(h0, alpha_lump, J_lump)
     Y = X + h[:, None] * n
     normal_lengths = np.linalg.norm(normal_sum, axis=1)
     if np.any(normal_lengths <= 1e-12):
@@ -173,12 +210,14 @@ def compute_fields(mesh: dict, state: dict, h0: float) -> tuple[dict, dict]:
     quality = 4 * math.sqrt(3) * area / np.sum(lengths2, axis=1)
     quality = np.minimum(quality, 1.0)
     for i, name in enumerate(ids):
-        by_id[name].update(J_n_lump=float(J_lump[i]), h=float(h[i]), Y=Y[i].tolist(), tilt_norm=float(tilt[i]))
+        by_id[name].update(J_n_lump=float(J_lump[i]), alpha=float(alpha_lump[i]), h=float(h[i]),
+                            Y=Y[i].tolist(), tilt_norm=float(tilt[i]))
     triangle_fields = []
     for i, name in enumerate(t_ids):
         triangle_fields.append({"id": name, "area": float(area[i]), "N": N[i].tolist(),
-                                "J_n": float(J[i]), "quality": float(quality[i])})
+                                "J_n": float(J[i]), "alpha": float(alpha_T[i]), "quality": float(quality[i])})
     result = {**state, "vertices": [by_id[name] for name in ids], "triangles": triangle_fields}
-    arrays = {"X": X, "n": n, "alpha": alpha, "Y": Y, "h": h, "faces": faces, "area": area,
-              "N": N, "J": J, "quality": quality, "ids": ids, "triangle_ids": t_ids}
+    arrays = {"X": X, "n": n, "alpha": alpha_T, "alpha_lump": alpha_lump, "A0": A0, "Y": Y, "h": h,
+              "faces": faces, "area": area, "N": N, "J": J, "quality": quality, "ids": ids,
+              "triangle_ids": t_ids}
     return result, arrays
