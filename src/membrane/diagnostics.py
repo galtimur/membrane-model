@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from .geometry import tail_folds
+
 
 def initial_diagnostics(config: dict, state: dict, arrays: dict) -> dict:
     return {
@@ -20,4 +22,6 @@ def initial_diagnostics(config: dict, state: dict, arrays: dict) -> dict:
         "contact_rho": None,
         "contact_gap_max": None,
         "lipid_scale": state.get("lipid_scale", 1.0),
+        **dict(zip(("tail_fold_count", "tail_fold_area"),
+                   tail_folds(arrays["X"], arrays["n"], arrays["h"], arrays["faces"]))),
     }

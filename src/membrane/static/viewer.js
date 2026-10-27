@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const scene = $("scene"), ctx = scene.getContext("2d");
 const palette = ["#3868b8", "#65d7c7", "#ffd36b", "#ed785d"];
 const groupColors = ["#f2a25c", "#c28afe", "#63d8d0", "#f17f9a", "#bdd782", "#8eb8fa"];
-const model = { run: null, state: null, index: 0, vertices: [], faces: [], groups: [], center: [0,0,0], radius: 1, yaw: -0.6, pitch: 0.4, zoom: 1, dragging: false, drawPending: false, missing: [] };
+const model = { run: null, state: null, index: 0, vertices: [], faces: [], groups: [], midplane: null, center: [0,0,0], radius: 1, yaw: -0.6, pitch: 0.4, zoom: 1, dragging: false, drawPending: false, missing: [] };
 
 function error(message) { const e = $("error"); e.textContent = message; e.hidden = false; }
 async function getJSON(url) {
@@ -42,6 +42,9 @@ function buildGeometry() {
     edges:(g.edge_vertex_ids || []).map(pair => pair.map(id => index.get(id))).filter(pair => pair.every(v => v !== undefined)),
     nodes:(g.vertex_ids || []).map(id => index.get(id)).filter(v => v !== undefined),
     faces:(g.triangle_ids || []).map(id => faceIndex.get(id)).filter(v => v !== undefined)}));
+  model.midplane = buildMidplane(model.run.midplane, state.midplane_w);
+  $("show-midplane").disabled = !model.midplane;
+  if ($("show-midplane").disabled) $("show-midplane").checked = false;
   const positions = model.vertices.map(v => v.X);
   const min = [0,1,2].map(k => Math.min(...positions.map(p => p[k])));
   const max = [0,1,2].map(k => Math.max(...positions.map(p => p[k])));
@@ -64,6 +67,23 @@ function buildGeometry() {
   if ($("show-terminal").disabled) $("show-terminal").checked = false;
   const selected = $("color-field").value;
   updateLegend(selected, config);
+}
+
+// Current mid surface M_k = P0_k + w_k nu0_k, nu0 = normalized sum of the
+// reference face normals at each node (as in midplane.py).
+function buildMidplane(doc, w) {
+  if (!doc) return null;
+  const P = doc.vertices, faces = doc.triangles, normals = P.map(() => [0,0,0]);
+  for (const [a,b,c] of faces) {
+    const u = [0,1,2].map(k => P[b][k]-P[a][k]), v = [0,1,2].map(k => P[c][k]-P[a][k]);
+    const n = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
+    for (const i of [a,b,c]) for (let k=0;k<3;k++) normals[i][k] += n[k];
+  }
+  const points = P.map((p,i) => {
+    const n = normals[i], length = Math.hypot(...n) || 1, s = Array.isArray(w) ? w[i] : 0;
+    return p.map((x,k) => x + s*n[k]/length);
+  });
+  return {points, faces};
 }
 
 function scalar(face, kind) {
@@ -140,6 +160,10 @@ function drawScene() {
     if($("show-neutral").checked) triangles.push({points:face.ids.map(i=>X[i]), color:shade, alpha:opacity});
     if($("show-terminal").checked && face.ids.every(i=>Y[i])) triangles.push({points:face.ids.map(i=>Y[i]), color:shade, alpha:opacity*0.37});
   }
+  if($("show-midplane").checked && model.midplane) {
+    const M=model.midplane.points.map(p=>project(p,w,h));
+    for(const f of model.midplane.faces) triangles.push({points:f.map(i=>M[i]), color:"#7ad37a", alpha:opacity*0.3});
+  }
   triangles.sort((a,b)=>a.points.reduce((v,p)=>v+p[2],0)-b.points.reduce((v,p)=>v+p[2],0));
   for(const t of triangles) {
     ctx.beginPath();ctx.moveTo(t.points[0][0],t.points[0][1]);
@@ -204,12 +228,13 @@ function showMetrics() {
   addMetric(root,"Качество: минимум",format(d.triangle_quality_min));
   addMetric(root,"Градиент X",format(d.force_max));
   addMetric(root,"Градиент n",format(d.director_torque_max));
-  addMetric(root,"Остаток α",format(d.stretch_residual_max));
+  addMetric(root,"Зазор контакта max|g|",d.contact_gap_max===undefined || d.contact_gap_max===null ? "—" : `${format(d.contact_gap_max)} nm`);
+  addMetric(root,"Множитель числа липидов s",format(d.lipid_scale,6));
+  addMetric(root,"Складки хвостов",d.tail_fold_count===undefined || d.tail_fold_count===null ? "—" : `${d.tail_fold_count} (${format(d.tail_fold_area,3)} nm²)`);
   const kkt=model.run.trajectory.kkt;
   if(kkt && model.index===model.run.trajectory.states.length-1) {
     addMetric(root,"KKT: градиент X",format(kkt.force_max));
     addMetric(root,"KKT: градиент n",format(kkt.director_torque_max));
-    addMetric(root,"KKT: остаток α",format(kkt.stretch_residual_max));
   }
   addMetric(root,"Самопересечения",d.self_intersections===null?"не проверено":String(d.self_intersections));
   addMetric(root,"Глубина пересечения",format(d.intersection_depth_max));
@@ -248,7 +273,8 @@ function showCharts(){
     const deficit=(value,limit)=>value===null ? null : Math.max(0,limit-value);
     chart($("diagnostic-chart"),[
       {label:"толщина · nm",color:"#75d8cb",values:entries.map(e=>deficit(e.diagnostics.thickness_margin_min,t.thickness_margin))},
-      {label:"глубина пересечения · nm",color:"#ae9ef5",values:entries.map(e=>e.diagnostics.intersection_depth_max)}
+      {label:"глубина пересечения · nm",color:"#ae9ef5",values:entries.map(e=>e.diagnostics.intersection_depth_max)},
+      {label:"зазор контакта · nm",color:"#7ad37a",values:entries.map(e=>e.diagnostics.contact_gap_max ?? null)}
     ],model.index,"Нарушения ещё не измерены");
   }
 }
@@ -271,7 +297,7 @@ $("download-state").addEventListener("click",()=>{if(model.state)download(new Bl
 $("download-image").addEventListener("click",()=>{if(model.state)scene.toBlob(blob=>{if(blob)download(blob,`${model.state.state_id}.png`);},"image/png");});
 $("chart-mode").addEventListener("change",showCharts);
 $("color-field").addEventListener("change",()=>{updateLegend($("color-field").value,model.run.config);queueDraw();});
-for(const id of ["show-neutral","show-terminal","show-directors","show-fixings"]) $(id).addEventListener("change",queueDraw);
+for(const id of ["show-neutral","show-terminal","show-midplane","show-directors","show-fixings"]) $(id).addEventListener("change",queueDraw);
 $("opacity").addEventListener("input",()=>{$("opacity-value").textContent=$("opacity").value+"%";queueDraw();});
 scene.addEventListener("pointerdown",e=>{model.dragging=true;scene.setPointerCapture(e.pointerId);model.lastX=e.clientX;model.lastY=e.clientY;});
 scene.addEventListener("pointermove",e=>{if(!model.dragging)return;model.yaw+=(e.clientX-model.lastX)*0.008;model.pitch=Math.max(-1.55,Math.min(1.55,model.pitch+(e.clientY-model.lastY)*0.008));model.lastX=e.clientX;model.lastY=e.clientY;queueDraw();});

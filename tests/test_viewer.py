@@ -40,13 +40,16 @@ class ViewerTests(unittest.TestCase):
                 with urlopen(url + "/api/run") as response:
                     manifest = json.load(response)
                 self.assertEqual(manifest["trajectory"]["states"][0]["state_id"], "initial")
+                self.assertEqual(manifest["midplane"]["format"], "membrane.midplane")
                 with urlopen(url + "/api/state?index=0") as response:
                     displayed = json.load(response)
                 self.assertNotIn("h", displayed["vertices"][0])
                 with urlopen(url + "/") as response:
                     self.assertIn(b"viewer.js", response.read())
                 with urlopen(url + "/viewer.js") as response:
-                    self.assertIn(b"intersection_depth_max", response.read())
+                    script = response.read()
+                self.assertIn(b"intersection_depth_max", script)
+                self.assertIn(b"buildMidplane", script)
                 with self.assertRaises(HTTPError) as bad:
                     urlopen(url + "/api/state?index=99")
                 self.assertEqual(bad.exception.code, 400)

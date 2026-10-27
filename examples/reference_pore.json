@@ -35,7 +35,7 @@
     "h_min": 0.1,
     "ell_excl": 2.0,
     "midplane_spacing": 1.5,
-    "midplane_bending": 10.0,
+    "midplane_bending": 3.0,
     "contact_rho0": 10.0,
     "contact_rho": 100.0,
     "contact_max_outer": 6
@@ -77,8 +77,8 @@
     "face_tractions": []
   },
   "tolerances": {
-    "force": 0.1,
-    "director_torque": 0.1,
+    "force": 0.03,
+    "director_torque": 0.03,
     "director_unit": 1e-08,
     "boundary_position": 1e-08,
     "boundary_director_angle": 1e-08,

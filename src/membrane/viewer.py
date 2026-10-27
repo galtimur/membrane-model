@@ -1,4 +1,4 @@
-"""Read-only local HTTP viewer for version 1 membrane runs."""
+"""Read-only local HTTP viewer for version 2 membrane runs."""
 
 from __future__ import annotations
 
@@ -30,6 +30,16 @@ def _read_run(directory: Path) -> tuple[dict, dict, dict]:
     if mesh["mesh_id"] != trajectory["mesh_id"]:
         raise ValidationError("mesh_id differs between mesh and trajectory")
     return config, mesh, trajectory
+
+
+def _read_midplane(directory: Path, trajectory: dict) -> dict | None:
+    """Reference mid surface M0, or None for runs without one."""
+    path = relative_path(directory, trajectory["midplane_file"])
+    if not path.is_file():
+        return None
+    midplane = read_json(path)
+    validate_schema(midplane, "midplane")
+    return midplane
 
 
 def _read_state(directory: Path, trajectory: dict, index: int) -> dict:
@@ -75,7 +85,8 @@ def make_server(directory: Path, port: int = 8765) -> ThreadingHTTPServer:
                     self._send(HTTPStatus.OK, body, content_type)
                 elif url.path == "/api/run":
                     config, mesh, trajectory = _read_run(directory)
-                    self._json(HTTPStatus.OK, {"config": config, "mesh": mesh, "trajectory": trajectory})
+                    self._json(HTTPStatus.OK, {"config": config, "mesh": mesh, "trajectory": trajectory,
+                                               "midplane": _read_midplane(directory, trajectory)})
                 elif url.path == "/api/state":
                     index_text = parse_qs(url.query).get("index", [""])[0]
                     if not index_text.isdecimal():

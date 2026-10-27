@@ -10,7 +10,7 @@ import numpy as np
 from .closure import Closure
 from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
 from .functional import energy_and_gradient, _geometry, mesh_regularization_reference
-from .geometry import reference_face_areas
+from .geometry import reference_face_areas, tail_folds
 from .midplane import Midplane
 from .validation import validate_config, validate_midplane, validate_state
 
@@ -313,6 +313,8 @@ def _checkpoint(directory, trajectory, problem, variables, stage):
     pairs, depth = problem.closure.intersection_depth(arrays["X"][arrays["faces"]])
     diagnostic["self_intersections"] = pairs
     diagnostic["intersection_depth_max"] = depth
+    diagnostic["tail_fold_count"], diagnostic["tail_fold_area"] = tail_folds(
+        arrays["X"], arrays["n"], arrays["h"], arrays["faces"])
     entry = {"state_id": state_id, "state_file": f"states/{state_id}.json",
              "stage": stage[0], "iteration": len(trajectory["states"]),
              "energy": energy, "diagnostics": diagnostic}
@@ -431,15 +433,18 @@ def _advance_stage(problem, variables, stage, history, max_iterations_per_stage,
     Each outer iteration runs L-BFGS at fixed multipliers lambda_i until
     stationarity or the iteration cap, then lambda_i += rho * g_i. The
     multiplier is only updated after an inner solve that accepted steps (an
-    update from a stalled solve has no information and can only overshoot).
-    Stops when the gap and stationarity tolerances hold, the inner solve
-    stalls, or self-intersection grows past baseline.
+    update from a stalled solve has no information and can only overshoot),
+    only while the gap tolerance is violated, and never after the last inner
+    solve, so the returned state is stationary at the multipliers it is
+    stored with. Stops when the gap and stationarity tolerances hold, the
+    inner solve stalls, or self-intersection grows past baseline.
     """
     name, _, rho = stage
     config = problem.config
     energy = gradient = diagnostic = None
     reason = "iteration_limit"
-    for outer in range(config["numerics"]["contact_max_outer"]):
+    max_outer = config["numerics"]["contact_max_outer"]
+    for outer in range(max_outer):
         energy, gradient, diagnostic, _, _ = problem.evaluate(variables, stage)
         if _success(config, diagnostic):
             reason = "all_tolerances_satisfied"
@@ -455,7 +460,8 @@ def _advance_stage(problem, variables, stage, history, max_iterations_per_stage,
             break
         variables, energy, gradient, diagnostic, reason = (
             trial, trial_energy, trial_gradient, trial_diagnostic, trial_reason)
-        problem.contact_lambda = problem.contact_lambda + rho * problem.gaps(variables)
+        if diagnostic["contact_gap_max"] > config["tolerances"]["contact_gap"] and outer < max_outer - 1:
+            problem.contact_lambda = problem.contact_lambda + rho * problem.gaps(variables)
         if trace_path is not None:
             _append_trace(trace_path, {"event": "contact_outer", "stage": name,
                                        "outer_iteration": outer + 1, "contact_rho": rho,

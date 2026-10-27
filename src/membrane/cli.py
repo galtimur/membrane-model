@@ -228,7 +228,8 @@ def main(argv: list[str] | None = None) -> int:
                       f"force={diagnostic['force_max']:.4g}, "
                       f"torque={diagnostic['director_torque_max']:.4g}, "
                       f"gap={diagnostic['contact_gap_max']:.3g} nm, s={diagnostic['lipid_scale']:.5f}, "
-                      f"intersection_depth={diagnostic['intersection_depth_max']}", flush=True)
+                      f"intersection_depth={diagnostic['intersection_depth_max']:.3g}, "
+                      f"tail_folds={diagnostic['tail_fold_count']}", flush=True)
             result = solve(args.path, args.max_iterations_per_stage,
                            args.command == "resume", stage_progress,
                            iteration_observer=iteration_progress,

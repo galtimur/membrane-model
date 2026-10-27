@@ -1037,6 +1037,20 @@
             "number",
             "null"
           ]
+        },
+        "tail_fold_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "tail_fold_area": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
         }
       }
     },

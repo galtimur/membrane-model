@@ -66,3 +66,26 @@ Consequently, in the planar/small-slope approximation,
 Do not replace \(\boldsymbol{\nabla}(\boldsymbol{\nabla}\!\cdot\!\mathbf n)\)
 with \(\nabla^2\mathbf n\) unless the in-plane curl of \(\mathbf n\) is known
 to vanish.
+
+## Pore closure: tail-end contact on the mid surface
+
+The hydrophobic core is closed by a local condition: the tail ends
+\(\mathbf Y_i=\mathbf X_i+h_i\mathbf n_i\) of both monolayers lie on one
+common inter-monolayer (mid) surface \(M\), which is itself an unknown
+(`src/membrane/midplane.py`). Do not assume \(M\) is flat and do not
+introduce a top/bottom correspondence; do not go back to a single global
+volume constraint (see `development/model_history.md`).
+
+\(M\) is a separate triangulated surface whose nodes move only along the
+fixed vertex normals of its reference \(M^0\):
+\(\mathbf M_k=\mathbf P^0_k+w_k\boldsymbol\nu^0_k\). Consequently \(M\) must
+stay a graph over \(M^0\) (a height field along \(\boldsymbol\nu^0\)); for
+strongly curved bilayers the reference \(M^0\) has to be built close to the
+expected shape. \(M\) must not be finer than the tail-end mesh.
+
+The bending stiffness \(\kappa_M\) of \(M\) (`numerics.midplane_bending`) is
+a virtual regularization parameter, not a physical modulus: it only removes
+the free modes of \(M\) beyond the hydrophobic edge. The physical energy is
+always reported without it (and without the contact multiplier/penalty and
+the mesh-shape regularization); its value is chosen so that its influence
+on the physical energy stays below 0.1 kT.
