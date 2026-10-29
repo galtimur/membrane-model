@@ -104,9 +104,9 @@ function scalar(face, kind) {
 }
 function updateLegend(kind, config) {
   const descriptions = {
-    h:"h = h₀ − h₀α − h₀² Jₙˡᵘᵐᵖ/2 · nm",
+    h:"h = h₀ − h₀α + h₀² Jₙˡᵘᵐᵖ/2 · nm",
     alpha:"α = (a − a₀)/a₀, узловое среднее · 1",
-    splay:"Jₙ на треугольнике · nm⁻¹",
+    splay:"Jₙ = −∇ₛ·n на треугольнике · nm⁻¹",
     tilt:"|n − N|, узловое среднее · 1",
     "thickness-margin":`min(hᵢ) − h_min на треугольнике, h_min = ${format(config.numerics.h_min)} nm · порог > 0`
   };

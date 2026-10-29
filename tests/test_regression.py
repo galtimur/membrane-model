@@ -27,11 +27,11 @@ class RegressionTests(unittest.TestCase):
         final = result["states"][-1]
         diagnostics = final["diagnostics"]
         self.assertEqual(result["status"], "converged", result["stop_reason"])
-        # 16.28 kT at force tolerance 0.005, 16.38 kT at the reference 0.03
-        # (the mesh-converged limit is ~15.3 kT; this mesh is coarse on
-        # purpose). With the face-normal tilt it was 19.1-19.4 kT.
-        self.assertGreater(physical_energy(final["energy"]), 15.8)
-        self.assertLess(physical_energy(final["energy"]), 17.0)
+        # 73.4 kT at the reference tolerance 0.03 (73.1 kT on 20/32/96).
+        # With the old, inverted J0 sign (J0 = -0.1 acting as a lysolipid)
+        # it was 16.4 kT; J0 = 0 gives 45 kT.
+        self.assertGreater(physical_energy(final["energy"]), 72.5)
+        self.assertLess(physical_energy(final["energy"]), 74.5)
         self.assertLessEqual(diagnostics["contact_gap_max"], config["tolerances"]["contact_gap"])
         self.assertEqual(diagnostics["self_intersections"], 0)
         self.assertEqual(diagnostics["tail_fold_count"], 0)

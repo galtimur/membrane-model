@@ -111,10 +111,31 @@ class FunctionalTests(unittest.TestCase):
         X0 = X.copy()
         X0[:, :2] *= scale
         _, fields = compute_fields(mesh, state, h0, material, X0)
-        np.testing.assert_allclose(fields["J"], 2 * splay, atol=1e-12)
+        np.testing.assert_allclose(fields["J"], -2 * splay, atol=1e-12)
         np.testing.assert_allclose(fields["alpha"], strain, atol=1e-12)
         np.testing.assert_allclose(fields["h"], h0 - h0 * strain - h0**2 * splay, atol=1e-12)
         self.assertNotEqual(beta, 0)  # curl of the in-plane director is 2*beta
+
+    def test_spontaneous_curvature_sign(self):
+        # Head-to-tail director converging like the tails of a micelle
+        # (J_n = -div n = 2*splay > 0): a lysolipid (J0 > 0) prefers it, DOPC
+        # (J0 < 0) pays for it, splay density B/2*((J_n - J0)^2 - J0^2).
+        mesh = {"vertices": ["a", "b", "c"],
+                "triangles": [{"id": "t1", "vertex_ids": ["a", "b", "c"]}],
+                "groups": []}
+        X = np.array([[0., 0, 0], [1, 0, 0], [0, 1, 0]])
+        splay = 0.05
+        parallel = -splay * X[:, :2]
+        n = np.column_stack((parallel, np.sqrt(1 - np.sum(parallel**2, axis=1))))
+        energies = {}
+        for J0 in (-0.1, 0.1):
+            material = {"B": 10.0, "k_t": 0.0, "K_a": 1.0, "J0": J0, "h0": 1.0, "sigma_m": 0.0}
+            config = {"material": material, "boundary_conditions": [],
+                      "loads": {"nodal_forces": [], "face_tractions": []}}
+            energy, _, _, fields = energy_and_gradient(config, mesh, X, n, np.array([0.5]), X, A_flat=0.0)
+            np.testing.assert_allclose(fields["J"], 2 * splay, atol=1e-12)
+            energies[J0] = energy["membrane_excess"]
+        self.assertAlmostEqual(energies[-0.1] - energies[0.1], 10.0 * 0.5 * 2 * 0.1 * 2 * splay, places=12)
 
     def test_doubled_triangle_area_matches_closed_form_stretch_energy(self):
         mesh = {"vertices": ["a", "b", "c"],

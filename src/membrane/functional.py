@@ -21,7 +21,8 @@ def _geometry(X, n, faces, h0, A0):
         raise ValidationError("Area strain alpha must exceed -1")
     d = np.stack((x[:, 2] - x[:, 1], x[:, 0] - x[:, 2], x[:, 1] - x[:, 0]), axis=1)
     Bvec = np.cross(d, n[faces]).sum(axis=1)
-    J = np.einsum("ij,ij->i", C, Bvec) / L**2
+    # J_n = -div_s n (positive for a micelle-like, heads-convex bend).
+    J = -np.einsum("ij,ij->i", C, Bvec) / L**2
     W, S, T = np.zeros(len(X)), np.zeros(len(X)), np.zeros(len(X))
     for k in range(3):
         np.add.at(W, faces[:, k], A)
@@ -194,6 +195,9 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     edge, Ne = z["edge"], z["Ne"]
     tm = (nf + np.roll(nf, -1, axis=1)) / 2 - Ne[edge]
     tilt_density = kt / 6 * np.sum(tm**2, axis=(1, 2))
+    # The director points from head to tail, so a micelle-like (lysolipid)
+    # bend has div n < 0 and J_n = -div n > 0, the same sign as the
+    # conventional J0 (lysolipids J0 > 0, DOPC/DOPE J0 < 0).
     splay_density = B / 2 * ((J - J0)**2 - J0**2)
     components = {"membrane_excess": float(np.dot(A, splay_density + tilt_density)),
                   "stretch": float(K_a / 2 * (np.dot(A0, alpha * alpha)
@@ -226,9 +230,9 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
         components["midplane"] = e_m
         z["grad_w"] = grad_w + g_m
         z["gap"] = g
-        # h_i = h0 - h0*alpha_i - h0^2/2*J_i with lumped alpha_i = T_i/W_i,
+        # h_i = h0 - h0*alpha_i + h0^2/2*J_i with lumped alpha_i = T_i/W_i,
         # J_i = S_i/W_i (sums of A_T*alpha_T, A_T*J_T over incident faces).
-        adj_Jl = -(h0 * h0 / 2) * adj_h
+        adj_Jl = (h0 * h0 / 2) * adj_h
         adj_al = -h0 * adj_h
         adj_S, adj_T = adj_Jl / z["W"], adj_al / z["W"]
         adj_W = -(adj_Jl * z["Jl"] + adj_al * z["alpha_lump"]) / z["W"]
@@ -242,8 +246,9 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     z["dF_dlog_s_face"] = -dF_dalpha * (1 + alpha)
     z["dF_dlog_s"] = float(np.sum(z["dF_dlog_s_face"]))
     L, C, Bvec, d = (z[k] for k in ("L", "C", "Bvec", "d"))
-    adj_C = (adj_J / L**2)[:, None] * (Bvec - 2 * J[:, None] * C)
-    adj_B = (adj_J / L**2)[:, None] * C
+    # J = -C.Bvec/L^2 with L^2 = C.C.
+    adj_C = -(adj_J / L**2)[:, None] * (Bvec + 2 * J[:, None] * C)
+    adj_B = -(adj_J / L**2)[:, None] * C
     adj_nf += np.cross(adj_B[:, None, :], d)
     adj_d = np.cross(nf, adj_B[:, None, :])
     adj_x = np.stack((adj_d[:, 1] - adj_d[:, 2], adj_d[:, 2] - adj_d[:, 0],

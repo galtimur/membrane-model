@@ -5,16 +5,31 @@ stretching functional
 
 \[
 F = \int_S dA\,\left[
-  \frac{\kappa}{2}\left(\nabla_s\!\cdot\!\mathbf n-J_0\right)^2
+  \frac{\kappa}{2}\left(J_{\mathbf n}-J_0\right)^2
   + \frac{k_t}{2}\left|\mathbf n-\mathbf N\right|^2
 \right]
 + \int_S dA_0\,\frac{K_a}{2}\alpha^2,
+\qquad J_{\mathbf n}=-\nabla_s\!\cdot\!\mathbf n,
 \qquad dA_0=\frac{dA}{1+\alpha},
 \qquad \alpha=\frac{a-a_0}{a_0}.
 \]
 
 Here, \(\mathbf N\) is the surface normal, \(a\) is the area per lipid at
 the neutral surface and \(K_a\) is the stretching modulus of one monolayer.
+The director \(\mathbf n\) points from the head to the tail, so a
+micelle-like bend (heads on the convex side) has \(\nabla_s\!\cdot\!\mathbf
+n<0\). The curvature is defined with the opposite sign,
+\(J_{\mathbf n}=-\nabla_s\!\cdot\!\mathbf n\), so that it is positive for a
+micelle-like bend and has the same sign as the spontaneous curvature \(J_0\)
+in the conventional sign (lysolipids \(J_0>0\), DOPC \(J_0\approx-0.1\)
+nm\(^{-1}\), DOPE \(J_0<0\)), as in Akimov et al., Sci. Rep. 7, 12152
+(2017). Examples: the outer monolayer of a vesicle of radius \(R\) has
+\(J_{\mathbf n}=+2/R\), the inner one \(-2/R\); the outer/inner monolayer of
+a tube \(\pm1/r\); the semi-toroidal rim of a pore contributes \(+1/\rho\)
+across the rim. Do not write the splay as \((J_{\mathbf n}+J_0)^2\) or
+\((\nabla_s\!\cdot\!\mathbf n-J_0)^2\): that turns DOPC into a
+lysolipid-like lipid. In code the field `J` / `J_n` / `J_n_lump` is
+\(J_{\mathbf n}=-\nabla_s\!\cdot\!\mathbf n\).
 In the local planar/small-slope description, \(\mathbf n\) denotes the
 in-surface projection of the director.  No cross terms between \(\alpha\)
 and splay are included.  The stretching energy is integrated over the
@@ -63,8 +78,9 @@ h(\mathbf r)=h_0-h_0\,\alpha(\mathbf r)
 
 The numerical bilayer model retains this linear law for thickness, with
 \(\boldsymbol{\nabla}\!\cdot\!\mathbf n\) replaced by the surface divergence
-\(J_{\mathbf n}=\nabla_s\!\cdot\!\mathbf n\) in the full 3D problem. Positive
-thickness must be checked explicitly.
+in the full 3D problem: \(h=h_0-h_0\alpha+\frac{h_0^2}{2}J_{\mathbf n}\),
+\(J_{\mathbf n}=-\nabla_s\!\cdot\!\mathbf n\) (a micelle-like bend thickens
+the monolayer). Positive thickness must be checked explicitly.
 
 Consequently, in the planar/small-slope approximation,
 

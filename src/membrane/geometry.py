@@ -21,8 +21,9 @@ def far_field_alpha(material: dict) -> float:
 
 
 def thickness(h0: float, alpha, J_lump):
-    """Linearized volume incompressibility h = h0 - h0*alpha - h0^2/2*J_n."""
-    return h0 - h0 * alpha - h0 * h0 * J_lump / 2
+    """Linearized volume incompressibility h = h0 - h0*alpha + h0^2/2*J_n,
+    J_n = -div_s n."""
+    return h0 - h0 * alpha + h0 * h0 * J_lump / 2
 
 
 def face_areas(X, faces):
@@ -163,7 +164,7 @@ def tube_leaflet_radii(R: float, h0: float, material: dict) -> tuple[float, floa
     initial tail ends Y = X + h n both lie on the mid cylinder of radius R.
 
     With n = -e_r (outer) / +e_r (inner) on a cylinder of radius r,
-    J_n = -1/r / +1/r, so h = h0(1 - alpha_inf) +- h0^2/(2r) and
+    J_n = -div n = +1/r / -1/r, so h = h0(1 - alpha_inf) +- h0^2/(2r) and
     r -+ h = R is a quadratic in r.
     """
     h1 = h0 * (1 - far_field_alpha(material))
@@ -577,7 +578,7 @@ def compute_fields(mesh: dict, state: dict, h0: float, material: dict,
     grad = np.stack((np.cross(N, x[:, 2] - x[:, 1]),
                      np.cross(N, x[:, 0] - x[:, 2]),
                      np.cross(N, x[:, 1] - x[:, 0])), axis=1) / double_area[:, None, None]
-    J = np.einsum("tij,tij->t", n[faces], grad)
+    J = -np.einsum("tij,tij->t", n[faces], grad)  # J_n = -div_s n
     weights = np.zeros(len(ids))
     jsum = np.zeros(len(ids))
     asum = np.zeros(len(ids))
