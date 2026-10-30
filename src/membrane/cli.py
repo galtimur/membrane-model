@@ -314,6 +314,8 @@ def main(argv: list[str] | None = None) -> int:
                            trace_iterations=args.trace_iterations)
             print(f"strict={result['status']}, KKT={result.get('kkt', {}).get('status', 'not_evaluated')}: "
                   f"{result['stop_reason']} ({len(result['states'])} states)")
+            if result["status"] != "converged":
+                return 1
         else:
             raise ValidationError(f"membrane {args.command} is scheduled for a later implementation stage")
         return 0

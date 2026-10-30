@@ -150,8 +150,8 @@ uv run membrane solve examples/reference_tube_fixed_run --max-iterations-per-sta
    химическим потенциалом `σ_m`).
    Соответствия между узлами двух монослоёв нет, и `M` не обязана быть
    плоской. Три стадии — `contact` (штраф `ρ = contact_rho0 = 10`),
-   `tighten` (`ρ = contact_rho = 100`) и `mesh_relax` (вес регуляризации
-   сетки снижен в 10 раз), каждая — внешний цикл обновления множителей
+   `tighten` (`ρ = contact_rho = 100`) и `mesh_relax` (то же `ρ`, вес
+   регуляризации сетки прежний), каждая — внешний цикл обновления множителей
    контакта (до `contact_max_outer` итераций):
 
    ```bash

@@ -224,7 +224,7 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
         gn += h[:, None] * G
         adj_h = np.einsum("ij,ij->i", G, n)
         grad_w = np.zeros(len(contact["w"]))
-        np.add.at(grad_w, contact["midplane"].faces[f].ravel(), (q[:, None] * dg_dw).ravel())
+        np.add.at(grad_w, contact["midplane"].faces[f].ravel(), (q[:, None, None] * dg_dw).ravel())
         e_m, g_m = contact["midplane"].regularization(contact["w"], contact["m_stiffness"],
                                                       contact.get("m_mask"))
         components["midplane"] = e_m

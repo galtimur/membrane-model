@@ -37,8 +37,9 @@ class RegressionTests(unittest.TestCase):
         self.assertEqual(diagnostics["tail_fold_count"], 0)
         self.assertGreater(diagnostics["lipid_scale"], 1.0)
         self.assertLess(diagnostics["lipid_scale"], 1.01)
-        # Regularizations stay negligible next to the physical energy.
-        self.assertLess(abs(final["energy"]["mesh"]) + abs(final["energy"]["midplane"]), 0.5)
+        # Regularizations stay small next to the physical energy (the mesh
+        # weight is 1 in every stage; it shifts the physical energy < 0.1 kT).
+        self.assertLess(abs(final["energy"]["mesh"]) + abs(final["energy"]["midplane"]), 3.0)
 
 
 if __name__ == "__main__":

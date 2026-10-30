@@ -34,9 +34,9 @@
     "ell_excl": 2.0,
     "midplane_spacing": 1.5,
     "midplane_bending": 3.0,
-    "contact_rho0": 10.0,
+    "contact_rho0": 100.0,
     "contact_rho": 100.0,
-    "contact_max_outer": 6
+    "contact_max_outer": 12
   },
   "boundary_conditions": [
     {"type": "fix_position", "group": "outer_leaflet_bottom", "components": ["x", "y", "z"], "value": "initial"},

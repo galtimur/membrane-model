@@ -493,7 +493,7 @@
 ограничивает число шагов L-BFGS одного внутреннего решения (по умолчанию
 100). Последовательность стадий — `STAGES` в `src/membrane/optimizer.py`:
 `contact` (`w_mesh=1`, `ρ=contact_rho0`), `tighten` (`w_mesh=1`,
-`ρ=contact_rho`), `mesh_relax` (`w_mesh=0.1`, `ρ=contact_rho`); каждая
+`ρ=contact_rho`), `mesh_relax` (`w_mesh=1`, `ρ=contact_rho`); каждая
 стадия — внешний цикл контакта до `contact_max_outer` итераций; в эталоне
 `contact_rho0 = 10`, `contact_rho = 100 kT/nm⁴`, `contact_max_outer = 6`.
 Внешний цикл стадии заканчивается раньше, если выполнены все допуски или

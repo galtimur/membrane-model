@@ -23,6 +23,10 @@ import numpy as np
 from .formats import ValidationError
 
 
+# Width (in barycentric units) of the blend zone around a face's edges.
+BLEND = 0.25
+
+
 class Midplane:
     def __init__(self, P0, faces):
         self.P0 = np.asarray(P0, float)
@@ -125,14 +129,50 @@ class Midplane:
         return f, self._bary(Y, f)
 
     def gap_and_gradient(self, Y, w):
-        """Signed gaps g, dg/dY (per point, 3-vector) and the sparse dg/dw."""
-        f, b = self.locate(Y)
-        a = self.P0[self.faces[f, 0]]
-        wf = w[self.faces[f]]
-        cf = self.c[f]
-        g = np.einsum("ij,ij->i", Y - a, self.nu_f[f]) - np.sum(b * wf * cf, axis=1)
-        dg_dY = self.nu_f[f] - np.einsum("ik,ikj->ij", wf * cf, self.G[f])
-        return g, dg_dY, f, -b * cf
+        """Signed gaps g, dg/dY (per point, 3-vector) and the sparse dg/dw.
+
+        The gap to the plane of one M face is only defined inside that face's
+        prism; neighbouring faces' gaps differ by O(distance * face angle) and
+        a hard choice of face makes the energy jump (a tail end stepping from
+        one face to another at 1e-12 displacement changed the gap by 0.2 nm).
+        Therefore g is a smooth partition-of-unity blend of the gaps of the
+        faces around the located one, with weight smoothstep((min_k b_k +
+        BLEND)/BLEND) of each face. Returns f of shape (n, K) (candidate
+        faces, padded) and dg/dw of shape (n, K, 3).
+        """
+        f0, _ = self.locate(Y)
+        cand = self.neighbors[f0]
+        valid = cand >= 0
+        safe = np.where(valid, cand, 0)
+        a = self.P0[self.faces[safe, 0]]
+        d = Y[:, None, :] - a
+        G = self.G[safe]
+        b = np.einsum("nkij,nkj->nki", G, d)
+        b[..., 0] += 1
+        kmin = np.argmin(b, axis=2)
+        bmin = np.take_along_axis(b, kmin[..., None], axis=2)[..., 0]
+        t = np.clip((bmin + BLEND) / BLEND, 0.0, 1.0)
+        phi = np.where(valid, t * t * (3 - 2 * t), 0.0)
+        dphi = np.where(valid & (t > 0) & (t < 1), 6 * t * (1 - t) / BLEND, 0.0)
+        total = phi.sum(axis=1)
+        empty = total < 1e-12
+        if np.any(empty):
+            own = (cand == f0[:, None]) & empty[:, None]
+            phi = np.where(empty[:, None], own.astype(float), phi)
+            dphi = np.where(empty[:, None], 0.0, dphi)
+            total = phi.sum(axis=1)
+        wf = w[self.faces[safe]]
+        cf = self.c[safe]
+        nu = self.nu_f[safe]
+        gc = np.einsum("nkj,nkj->nk", d, nu) - np.sum(b * wf * cf, axis=2)
+        dgc = nu - np.einsum("nkj,nkji->nki", wf * cf, G)
+        share = phi / total[:, None]
+        g = np.sum(share * gc, axis=1)
+        gradb = np.take_along_axis(G, kmin[..., None, None], axis=2)[:, :, 0, :]
+        dphi_dY = dphi[..., None] * gradb
+        dg_dY = (np.einsum("nk,nki->ni", share, dgc)
+                 + np.einsum("nk,nki->ni", gc - g[:, None], dphi_dY) / total[:, None])
+        return g, dg_dY, safe, -share[..., None] * b * cf
 
     def attachment(self, Y, weight):
         """Tail area carried by each M node per unit M area.

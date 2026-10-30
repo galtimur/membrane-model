@@ -20,7 +20,7 @@ from .validation import validate_config, validate_midplane, validate_state
 # stage is an augmented-Lagrangian outer loop on the tail-end contact.
 STAGES = (("contact", 1.0, "contact_rho0"),
           ("tighten", 1.0, "contact_rho"),
-          ("mesh_relax", 0.1, "contact_rho"))
+          ("mesh_relax", 1.0, "contact_rho"))
 MAX_FORCE_GROWTH_FACTOR = 4.0
 MAX_FORCE_GROWTH_ABSOLUTE = 5.0  # kT/nm; numerical line-search safeguard
 # Per-vertex line-search step cap, as a fraction of the vertex's local edge
