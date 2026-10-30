@@ -9,9 +9,10 @@ import numpy as np
 
 from .closure import Closure
 from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
+from .diagnostics import mid_tail_folds
 from .functional import energy_and_gradient, _geometry, mesh_regularization_reference
 from .geometry import (intersection_angle, intersection_frame, intersection_point, lipid_regions,
-                       reference_face_areas, tail_folds)
+                       reference_face_areas)
 from .midplane import Midplane
 from .validation import validate_config, validate_midplane, validate_state
 
@@ -392,8 +393,8 @@ def _checkpoint(directory, trajectory, problem, variables, stage):
     pairs, depth = problem.closure.intersection_depth(arrays["X"][arrays["faces"]])
     diagnostic["self_intersections"] = pairs
     diagnostic["intersection_depth_max"] = depth
-    diagnostic["tail_fold_count"], diagnostic["tail_fold_area"] = tail_folds(
-        arrays["X"], arrays["n"], arrays["h"], arrays["faces"])
+    diagnostic["tail_fold_count"], diagnostic["tail_fold_area"] = mid_tail_folds(
+        problem.midplane, w, problem.mesh, arrays)
     entry = {"state_id": state_id, "state_file": f"states/{state_id}.json",
              "stage": stage[0], "iteration": len(trajectory["states"]),
              "energy": energy, "diagnostics": diagnostic}

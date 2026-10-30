@@ -514,7 +514,7 @@ def lipid_regions(mesh: dict, faces) -> np.ndarray:
     return label
 
 
-def tail_folds(X, n, h, faces, rel_tol=0.1):
+def tail_folds(X, n, h, faces, rel_tol=0.1, normals=None):
     """Diagnostic for tails of one monolayer passing each other.
 
     The terminal triangle (Y_i = X_i + h_i n_i on the face's shared
@@ -526,12 +526,18 @@ def tail_folds(X, n, h, faces, rel_tol=0.1):
     genuine crossings reach -20..-80%), hence the count threshold. Returns (number of
     faces with oriented terminal area < -rel_tol * A_T, total negative
     oriented area in nm^2). Not part of the energy or any barrier.
+
+    `normals` (per face, unit, oriented like the neutral face) replaces the
+    neutral face normal N as the projection direction. The solver passes the
+    mid-surface normal (`Midplane.leaflet_normals`): the tail ends of both
+    leaflets lie on M, and at a pore throat N is nearly perpendicular to M, so
+    the projection on N is blind there (flat pore) or tilted (tube).
     """
     x = X[faces]
     y = x + (h[faces])[:, :, None] * n[faces]
     C = np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0])
     area = np.linalg.norm(C, axis=1) / 2
-    N = C / (2 * area[:, None])
+    N = C / (2 * area[:, None]) if normals is None else normals
     oriented = np.einsum("ij,ij->i", np.cross(y[:, 1] - y[:, 0], y[:, 2] - y[:, 0]), N) / 2
     folded = oriented < -rel_tol * area
     return int(np.sum(folded)), float(-np.sum(np.minimum(oriented, 0.0)))

@@ -174,6 +174,38 @@ class Midplane:
                  + np.einsum("nk,nki->ni", gc - g[:, None], dphi_dY) / total[:, None])
         return g, dg_dY, safe, -share[..., None] * b * cf
 
+    def leaflet_normals(self, X, Y, w, faces, labels):
+        """Unit normal of M at each lipid face, oriented like its neutral face.
+
+        The M face is the one under the face's tail-end centroid. The sign
+        puts the normal on the leaflet side of M (the side of the neutral
+        vertex farthest from M), then one global sign per lipid region
+        (`labels`) makes it agree with the region's neutral-face orientation,
+        so that a tail-end triangle with the neutral face's orientation has a
+        positive projected area.
+        """
+        P = self.P0 + w[:, None] * self.nu0
+        corner = P[self.faces]
+        cross = np.cross(corner[:, 1] - corner[:, 0], corner[:, 2] - corner[:, 0])
+        nu = cross / np.linalg.norm(cross, axis=1)[:, None]
+        keep = self.assign
+        try:
+            self.assign = None
+            gap = self.gap_and_gradient(X, w)[0][faces]
+            self.assign = None
+            f, _ = self.locate(Y[faces].mean(axis=1))
+        finally:
+            self.assign = keep
+        far = gap[np.arange(len(faces)), np.argmax(np.abs(gap), axis=1)]
+        nu_f = nu[f] * np.where(far < 0, -1.0, 1.0)[:, None]
+        x = X[faces]
+        neutral = np.einsum("ij,ij->i", np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), nu_f)
+        sign = np.ones(len(faces))
+        for label in np.unique(labels):
+            sel = labels == label
+            sign[sel] = 1.0 if np.sum(neutral[sel]) >= 0 else -1.0
+        return nu_f * sign[:, None]
+
     def attachment(self, Y, weight):
         """Tail area carried by each M node per unit M area.
 

@@ -4,10 +4,17 @@ from __future__ import annotations
 
 import numpy as np
 
-from .geometry import tail_folds
+from .geometry import lipid_regions, tail_folds
 
 
-def initial_diagnostics(config: dict, state: dict, arrays: dict) -> dict:
+def mid_tail_folds(midplane, w, mesh: dict, arrays: dict) -> tuple[int, float]:
+    """`tail_folds` projected on the mid-surface normal (see Midplane.leaflet_normals)."""
+    X, n, h, faces = arrays["X"], arrays["n"], arrays["h"], arrays["faces"]
+    normals = midplane.leaflet_normals(X, X + h[:, None] * n, w, faces, lipid_regions(mesh, faces))
+    return tail_folds(X, n, h, faces, normals=normals)
+
+
+def initial_diagnostics(config: dict, state: dict, arrays: dict, mesh: dict, midplane) -> dict:
     return {
         "force_max": None,
         "director_torque_max": None,
@@ -23,5 +30,5 @@ def initial_diagnostics(config: dict, state: dict, arrays: dict) -> dict:
         "contact_gap_max": None,
         "lipid_scale": state.get("lipid_scale", 1.0),
         **dict(zip(("tail_fold_count", "tail_fold_area"),
-                   tail_folds(arrays["X"], arrays["n"], arrays["h"], arrays["faces"]))),
+                   mid_tail_folds(midplane, np.zeros(len(midplane.P0)), mesh, arrays))),
     }

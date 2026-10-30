@@ -112,7 +112,7 @@ def init(config_path: Path, force: bool = False) -> Path:
         snapshot["initialization"]["mesh_file"] = "mesh.json"
         snapshot["initialization"]["state_file"] = "states/initial.json"
         snapshot["initialization"]["midplane_file"] = "midplane.json"
-    diagnostic = initial_diagnostics(config, state, arrays)
+    diagnostic = initial_diagnostics(config, state, arrays, mesh, Midplane.from_document(midplane))
     trajectory = {
         "format": "membrane.trajectory", "version": 3, "mesh_id": mesh["mesh_id"],
         "config_file": "config.json", "mesh_file": "mesh.json", "reference_file": "reference.json",
