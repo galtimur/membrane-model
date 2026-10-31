@@ -1,7 +1,8 @@
 """Run one solver case through the package API with config overrides.
 
 uv run python development/experiments/run_case.py OUT_DIR '{"mesh_resolution": {...}, ...}'
-Overrides are merged one level deep into examples/reference_pore.json.
+Overrides are merged one level deep into examples/reference_pore.json (or
+into examples/<_base>, e.g. "_base": "reference_tube_pore.json").
 Prints one JSON summary line of the final state.
 """
 
@@ -16,7 +17,7 @@ from membrane.optimizer import physical_energy, solve
 
 def main(out, overrides, iterations=300):
     root = Path(__file__).resolve().parents[2]
-    config = read_json(root / "examples" / "reference_pore.json")
+    config = read_json(root / "examples" / overrides.pop("_base", "reference_pore.json"))
     for key, value in overrides.items():
         if isinstance(value, dict):
             config[key].update(value)
