@@ -10,7 +10,7 @@ import numpy as np
 from .closure import Closure
 from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
 from .diagnostics import mid_tail_folds
-from .functional import energy_and_gradient, _geometry, mesh_regularization_reference
+from .functional import energy_and_gradient, _geometry, mesh_regularization_reference, volume_law
 from .geometry import (intersection_angle, intersection_frame, intersection_point, lipid_regions,
                        reference_face_areas)
 from .midplane import Midplane
@@ -136,6 +136,14 @@ class ReducedProblem:
         # so the first (steepest-descent) step is not dominated by it.
         self.s_scale = np.sqrt(max(config["material"]["K_a"], 1e-12)
                                * np.bincount(self.component, weights=self.A0, minlength=self.ns))
+        # Exact volume law (numerics.thickness_law = "exact"): the thickness h
+        # is an independent nodal unknown, with the column volume and the
+        # tail focus imposed by augmented Lagrangians (multipliers mu, nu).
+        self.exact = config["numerics"].get("thickness_law", "linear") == "exact"
+        self.nh = len(self.X0) if self.exact else 0
+        self.volume_mu = np.zeros(len(self.X0))
+        self.focus_nu = np.zeros(len(self.X0))
+        self.j_min = config["numerics"].get("focus_min", 0.1)
         self.closure = Closure(self.faces, self.X0, config["numerics"]["ell_excl"])
         # Self-intersection is checked on the neutral surface X, not on the
         # tail ends: in a closed pore the tail ends of the two monolayers
@@ -151,7 +159,7 @@ class ReducedProblem:
         np.minimum.at(self.vertex_scale, edges[:, 0], lengths)
         np.minimum.at(self.vertex_scale, edges[:, 1], lengths)
 
-    def pack(self, X, n, w=None, lipid_scale=1.0):
+    def pack(self, X, n, w=None, lipid_scale=1.0, h=None):
         angles = np.zeros(self.nc)
         if self.nc:
             displacement = X[self.cyl_ids] - self.cyl_center - self.cyl_axial[:, None] * self.cyl_axis
@@ -164,8 +172,11 @@ class ReducedProblem:
         s = np.full(self.ns, s[0]) if s.size == 1 else s
         if s.size != self.ns:
             raise ValidationError(f"lipid_scale has {s.size} entries for {self.ns} lipid regions")
+        if self.exact and h is None:
+            h = _geometry(X, n, self.faces, self.h0, s[self.component] * self.A0)["h"]
+        h = np.zeros(0) if not self.exact else np.asarray(h, float)
         return np.concatenate((X[self.free_x], angles, saddle, radii, n[self.free_n].ravel(), w,
-                               np.log(s) * self.s_scale))
+                               np.log(s) * self.s_scale, h))
 
     def unpack(self, variables):
         X = self.X0.copy()
@@ -194,7 +205,19 @@ class ReducedProblem:
 
     def unpack_extra(self, variables):
         """Mid-surface heights w and the per-component lipid-number scales s."""
-        return variables[self.na:self.na + self.nw], np.exp(variables[self.na + self.nw:] / self.s_scale)
+        start = self.na + self.nw
+        return variables[self.na:start], np.exp(variables[start:start + self.ns] / self.s_scale)
+
+    def unpack_h(self, variables):
+        """Independent nodal thickness (exact volume law), else None."""
+        return variables[self.na + self.nw + self.ns:] if self.exact else None
+
+    def thickness_terms(self, variables, rho):
+        if not self.exact:
+            return None
+        factor = self.config["numerics"].get("volume_rho_factor", 1.0)
+        return dict(h=self.unpack_h(variables), mu=self.volume_mu, nu=self.focus_nu,
+                    rho=factor * rho, j_min=self.j_min, weight=self.contact_weight)
 
     @staticmethod
     def lipid_scale_value(s):
@@ -212,7 +235,8 @@ class ReducedProblem:
         energy, gx, gn, fields = energy_and_gradient(
             cfg, self.mesh, X, n, self.A0, self.X0, self.reference["A_flat"],
             mesh_weight * cfg["numerics"].get("mesh_regularization_scale", 1.0),
-            self.mesh_reference, lipid_scale[self.component], contact)
+            self.mesh_reference, lipid_scale[self.component], contact,
+            self.thickness_terms(variables, rho))
         hmin = cfg["numerics"]["h_min"]
         if np.any(fields["h"] <= hmin):
             raise ValidationError("Trial thickness violates h_min")
@@ -229,7 +253,7 @@ class ReducedProblem:
         grad_r = np.einsum("ij,ij->i", gx[self.ray_ids], self.ray_dir)
         grad_s = np.bincount(self.component, weights=fields["dF_dlog_s_face"], minlength=self.ns)
         reduced = np.concatenate((gx[self.free_x], grad_c, grad_sd, grad_r, grad_n.ravel(), fields["grad_w"],
-                                  grad_s / self.s_scale))
+                                  grad_s / self.s_scale, fields.get("grad_h", np.zeros(0))))
         reduced_x = np.where(self.free_x, gx, 0)
         force = np.linalg.norm(reduced_x, axis=1)
         if self.nc:
@@ -251,13 +275,25 @@ class ReducedProblem:
             "contact_gap_max": float(np.max(np.abs(fields["gap"]))),
             "lipid_scale": self.lipid_scale_value(lipid_scale),
         }
+        if self.exact:
+            diagnostics["volume_residual_max"] = float(np.max(np.abs(fields["volume_residual"])))
+            diagnostics["focus_min"] = float(np.min(fields["focus"]))
         return energy, reduced, diagnostics, X, n
 
     def tail_ends(self, variables):
         X, n, _, _ = self.unpack(variables)
         _, lipid_scale = self.unpack_extra(variables)
-        fields = _geometry(X, n, self.faces, self.h0, lipid_scale[self.component] * self.A0)
-        return X + fields["h"][:, None] * n
+        h = self.unpack_h(variables)
+        if h is None:
+            h = _geometry(X, n, self.faces, self.h0, lipid_scale[self.component] * self.A0)["h"]
+        return X + h[:, None] * n
+
+    def volume_terms(self, variables):
+        """Column-volume residuals c_i and focus factors j_i at `variables`."""
+        X, n, _, _ = self.unpack(variables)
+        _, lipid_scale = self.unpack_extra(variables)
+        z = _geometry(X, n, self.faces, self.h0, lipid_scale[self.component] * self.A0, saddle=True)
+        return volume_law(self.unpack_h(variables), z["Jl"], z["Kl"], z["alpha_lump"], self.h0)
 
     def gaps(self, variables):
         """Signed tail-end gaps g_i to the mid surface at `variables`."""
@@ -327,10 +363,18 @@ def _success(config, diagnostic):
               ("boundary_director_angle_max", "boundary_director_angle"),
               ("boundary_radius_max", "boundary_radius"))
     gap = diagnostic.get("contact_gap_max")
+    if "volume_residual_max" in diagnostic and not _volume_ok(config, diagnostic):
+        return False
     return (all(diagnostic[a] is not None and diagnostic[a] <= t[b] for a, b in checks)
             and diagnostic["thickness_margin_min"] >= t["thickness_margin"]
             and diagnostic["triangle_quality_min"] >= t["min_triangle_quality"]
             and gap is not None and gap <= t["contact_gap"])
+
+
+def _volume_ok(config, diagnostic):
+    t, j_min = config["tolerances"], config["numerics"].get("focus_min", 0.1)
+    tol = t.get("volume_residual", 0.01)
+    return diagnostic["volume_residual_max"] <= tol and diagnostic["focus_min"] >= j_min - tol
 
 
 def _unmet_tolerances(config, diagnostic):
@@ -348,6 +392,9 @@ def _unmet_tolerances(config, diagnostic):
     gap = diagnostic.get("contact_gap_max")
     if gap is not None and gap > t["contact_gap"]:
         result.append(f"contact_gap_max={gap:.4g}>{t['contact_gap']:.4g}")
+    if "volume_residual_max" in diagnostic and not _volume_ok(config, diagnostic):
+        result.append(f"volume_residual_max={diagnostic['volume_residual_max']:.4g}, "
+                      f"focus_min={diagnostic['focus_min']:.4g}")
     return result
 
 
@@ -380,12 +427,16 @@ def _trace_metrics(problem, variables, gradient, energy, diagnostic):
 def _checkpoint(directory, trajectory, problem, variables, stage):
     energy, _, diagnostic, X, n = problem.evaluate(variables, stage)
     w, lipid_scale = problem.unpack_extra(variables)
+    h = problem.unpack_h(variables)
     state_id = f"step{len(trajectory['states']):06d}"
     bare = {"format": "membrane.state", "version": 3, "mesh_id": problem.mesh["mesh_id"],
             "state_id": state_id, "lipid_scale": problem.lipid_scale_value(lipid_scale),
             "midplane_w": w.tolist(),
             "vertices": [{"id": name, "X": X[i].tolist(), "n": n[i].tolist(),
-                          "contact_lambda": float(problem.contact_lambda[i])}
+                          "contact_lambda": float(problem.contact_lambda[i]),
+                          **({} if h is None else
+                             {"thickness": float(h[i]), "volume_lambda": float(problem.volume_mu[i]),
+                              "focus_lambda": float(problem.focus_nu[i])})}
                          for i, name in enumerate(problem.mesh["vertices"])]}
     state, arrays = validate_state(problem.config, problem.mesh, bare,
                                    problem.reference,
@@ -541,12 +592,20 @@ def _advance_stage(problem, variables, stage, history, max_iterations_per_stage,
             break
         variables, energy, gradient, diagnostic, reason = (
             trial, trial_energy, trial_gradient, trial_diagnostic, trial_reason)
-        if diagnostic["contact_gap_max"] > config["tolerances"]["contact_gap"] and outer < max_outer - 1:
-            problem.contact_lambda = problem.contact_lambda + rho * problem.gaps(variables)
+        if outer < max_outer - 1 and not _success(config, diagnostic):
+            if diagnostic["contact_gap_max"] > config["tolerances"]["contact_gap"]:
+                problem.contact_lambda = problem.contact_lambda + rho * problem.gaps(variables)
+            if problem.exact and not _volume_ok(config, diagnostic):
+                c, j = problem.volume_terms(variables)
+                rho_v = config["numerics"].get("volume_rho_factor", 1.0) * rho
+                problem.volume_mu = problem.volume_mu + rho_v * c
+                problem.focus_nu = np.maximum(0, problem.focus_nu - rho_v * (j - problem.j_min))
         if trace_path is not None:
             _append_trace(trace_path, {"event": "contact_outer", "stage": name,
                                        "outer_iteration": outer + 1, "contact_rho": rho,
                                        "contact_gap_max": diagnostic["contact_gap_max"],
+                                       "volume_residual_max": diagnostic.get("volume_residual_max"),
+                                       "focus_min": diagnostic.get("focus_min"),
                                        "energy_physical": physical_energy(energy)})
     return variables, energy, gradient, diagnostic, reason
 
@@ -591,7 +650,12 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
     if w is not None and len(w) != problem.nw:
         raise ValidationError("state.midplane_w does not match the mid-surface vertex count")
     problem.contact_lambda = np.asarray([v.get("contact_lambda", 0.0) for v in latest["vertices"]], float)
-    variables = problem.pack(X, n, w, latest.get("lipid_scale", 1.0))
+    h = None
+    if problem.exact and all("thickness" in v for v in latest["vertices"]):
+        h = [v["thickness"] for v in latest["vertices"]]
+        problem.volume_mu = np.asarray([v.get("volume_lambda", 0.0) for v in latest["vertices"]], float)
+        problem.focus_nu = np.asarray([v.get("focus_lambda", 0.0) for v in latest["vertices"]], float)
+    variables = problem.pack(X, n, w, latest.get("lipid_scale", 1.0), h)
     if trajectory["status"] == "converged":
         return trajectory
     trace_path = directory / "optimizer_trace.jsonl" if trace_iterations else None
@@ -614,7 +678,7 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
         # Re-seed with unit directors, exactly as a resume from the stage
         # checkpoint does, so both paths are identical.
         X, n, _, _ = problem.unpack(variables)
-        variables = problem.pack(X, n, *problem.unpack_extra(variables))
+        variables = problem.pack(X, n, *problem.unpack_extra(variables), problem.unpack_h(variables))
         try:
             energy, gradient, diagnostic, _, _ = problem.evaluate(variables, stage)
         except ValidationError as exc:

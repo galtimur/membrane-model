@@ -246,6 +246,18 @@
         "contact_max_outer": {
           "type": "integer",
           "exclusiveMinimum": 0
+        },
+        "thickness_law": {
+          "enum": [
+            "linear",
+            "exact"
+          ]
+        },
+        "focus_min": {
+          "$ref": "#/$defs/nonnegative"
+        },
+        "volume_rho_factor": {
+          "$ref": "#/$defs/positive"
         }
       }
     },
@@ -291,6 +303,9 @@
           "maximum": 1
         },
         "contact_gap": {
+          "$ref": "#/$defs/positive"
+        },
+        "volume_residual": {
           "$ref": "#/$defs/positive"
         }
       }
@@ -954,6 +969,15 @@
         },
         "gap": {
           "type": "number"
+        },
+        "thickness": {
+          "$ref": "#/$defs/positive"
+        },
+        "volume_lambda": {
+          "type": "number"
+        },
+        "focus_lambda": {
+          "$ref": "#/$defs/nonnegative"
         }
       }
     },
@@ -1115,6 +1139,12 @@
         },
         "midplane": {
           "type": "number"
+        },
+        "volume": {
+          "type": "number"
+        },
+        "focus": {
+          "type": "number"
         }
       }
     },
@@ -1239,6 +1269,19 @@
             "null"
           ],
           "minimum": 0
+        },
+        "volume_residual_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "focus_min": {
+          "type": [
+            "number",
+            "null"
+          ]
         }
       }
     },
