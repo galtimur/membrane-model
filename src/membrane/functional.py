@@ -70,6 +70,96 @@ def volume_law(h, J, K, alpha, h0):
     return c, j
 
 
+GAUSS = (0.5 - 0.5 / np.sqrt(3), 0.5 + 0.5 / np.sqrt(3))
+
+
+def prism_volume(x, y):
+    """Exact volume of the P1 prism P(u, v, t) = X(u, v) + t (Y - X)(u, v) of
+    every face (x, y: corner positions [F, 3, 3]); the integrand is quadratic
+    in t, so two-point Gauss is exact. Returns V and dV/dx, dV/dy."""
+    dc = (y - x).mean(axis=1)
+    V = np.zeros(len(x))
+    gx, gy = np.zeros_like(x), np.zeros_like(y)
+    for t in GAUSS:
+        p = (1 - t) * x + t * y
+        a, b = p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]
+        V += 0.25 * np.einsum("ij,ij->i", np.cross(a, b), dc)
+        ga, gb, gd = 0.25 * np.cross(b, dc), 0.25 * np.cross(dc, a), 0.25 * np.cross(a, b)
+        for g, k in ((ga, 1), (gb, 2)):
+            gx[:, k] += (1 - t) * g
+            gx[:, 0] -= (1 - t) * g
+            gy[:, k] += t * g
+            gy[:, 0] -= t * g
+        gy += gd[:, None, :] / 3
+        gx -= gd[:, None, :] / 3
+    return V, gx, gy
+
+
+def tail_jacobian(x, y):
+    """Prism Jacobian at the tail ends over that at the neutral surface,
+    r = (eY1 x eY2).d_c / (eX1 x eX2).d_c, and dr/dx, dr/dy. r -> 0 at the
+    focus of the tails of a face, r < 0 once they have crossed."""
+    dc = (y - x).mean(axis=1)
+    out = []
+    for p in (x, y):
+        a, b = p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]
+        f = np.einsum("ij,ij->i", np.cross(a, b), dc)
+        ga, gb, gd = np.cross(b, dc), np.cross(dc, a), np.cross(a, b)
+        gp = np.zeros_like(p)
+        gp[:, 1], gp[:, 2], gp[:, 0] = ga, gb, -ga - gb
+        out.append((f, gp, gd))
+    (f0, gx0, gd0), (f1, gy1, gd1) = out
+    if np.any(np.abs(f0) <= 1e-14):
+        raise ValidationError("Tail direction lies in its neutral face")
+    r = f1 / f0
+    # dr = (df1 - r df0)/f0, with f1 = f1(y, dc), f0 = f0(x, dc), dc = mean(y - x).
+    gd = (gd1 - r[:, None] * gd0) / f0[:, None]
+    gx = -r[:, None, None] * gx0 / f0[:, None, None] - gd[:, None, :] / 3
+    gy = gy1 / f0[:, None, None] + gd[:, None, :] / 3
+    return r, gx, gy
+
+
+def _curved_tails(tails, faces, X, n, A0, h0, gx, gn, gY, components):
+    """Curved tails: the tail ends Y are independent. The tail-bend energy
+    k_b/2 W_i |e_i - n_i|^2 (e = (Y-X)/|Y-X|, the chord of the tail) ties
+    them to the director; each node's share of the P1 prism volume equals its
+    lipid volume (c_i = (V_i - V_nom,i)/W_i = 0, augmented Lagrangian) and
+    every face's prism Jacobian r_T >= j_min (PHR, weight A0_T).
+    Returns dF/dlog(s) per face (from V_nom = s A0 h0)."""
+    Y, W, mu, nu, rho = (tails[k] for k in ("Y", "weight", "mu", "nu", "rho"))
+    D = Y - X
+    ell = np.linalg.norm(D, axis=1)
+    e = D / ell[:, None]
+    kb = tails["k_b"]
+    components["tail_bend"] = float(np.dot(W, kb / 2 * np.sum((e - n)**2, axis=1)))
+    ge = (W * kb)[:, None] * (e - n)
+    gD = (ge - np.sum(ge * e, axis=1)[:, None] * e) / ell[:, None]
+    gY += gD
+    gx -= gD
+    gn -= ge
+    x, y = X[faces], Y[faces]
+    V, dVx, dVy = prism_volume(x, y)
+    Vn, Vnom = np.zeros(len(X)), np.zeros(len(X))
+    for k in range(3):
+        np.add.at(Vn, faces[:, k], V / 3)
+        np.add.at(Vnom, faces[:, k], A0 * h0 / 3)
+    c = (Vn - Vnom) / W
+    components["volume"] = float(np.dot(W, mu * c + rho / 2 * c * c))
+    q = mu + rho * c  # dE/dV_i = dE/dc_i / W_i * W_i
+    qf = q[faces].sum(axis=1) / 3
+    _scatter(gx, faces, qf[:, None, None] * dVx)
+    _scatter(gY, faces, qf[:, None, None] * dVy)
+    r, drx, dry = tail_jacobian(x, y)
+    viol = np.maximum(0, nu - rho * (r - tails["j_min"]))
+    components["focus"] = float(np.dot(A0, viol * viol - nu * nu) / (2 * rho))
+    qr = -A0 * viol
+    _scatter(gx, faces, qr[:, None, None] * drx)
+    _scatter(gY, faces, qr[:, None, None] * dry)
+    # focus weight A0 = s A0_ref and V_nom both scale with s.
+    dlogs = -qf * A0 * h0 + (viol * viol - nu * nu) / (2 * rho) * A0
+    return dict(volume_residual=c, focus=r, tail_length=ell), dlogs
+
+
 def _scatter(target, faces, values):
     for k in range(3):
         np.add.at(target, faces[:, k], values[:, k])
@@ -175,7 +265,7 @@ def _mesh_regularization(config, faces, X, X0, gx, weight, reference=None):
 
 def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
                         mesh_weight=0.0, mesh_reference=None, lipid_scale=1.0,
-                        contact=None, thickness=None):
+                        contact=None, thickness=None, tails=None):
     """Return (energy components, dF/dX, dF/dn, geometric fields).
 
     alpha is not an independent DOF: alpha_T = A_T/(s*A0_T) - 1 is derived
@@ -200,6 +290,10 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     sum_i W_i (mu_i c_i + rho/2 c_i^2) and
     sum_i W_i/(2 rho) (max(0, nu_i - rho (j_i - j_min))^2 - nu_i^2);
     keys: h, mu, nu, rho, j_min, weight. dE/dh is returned in fields["grad_h"].
+
+    `tails` (optional) makes the tail ends Y independent (curved tails, see
+    `_curved_tails`); keys: Y, mu, nu (per face), rho, j_min, k_b, weight.
+    dE/dY is returned in fields["grad_Y"].
     """
     ids = {name: i for i, name in enumerate(mesh["vertices"])}
     faces = np.asarray([[ids[v] for v in t["vertex_ids"]] for t in mesh["triangles"]], dtype=int)
@@ -232,7 +326,7 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
                   "stretch": float(K_a / 2 * (np.dot(A0, alpha * alpha)
                                               - A_flat * alpha_inf**2 / (1 + alpha_inf))),
                   "tension": float(sigma * (np.dot(A, lipid) - A_flat / (1 + alpha_inf))),
-                  "contact": 0.0, "volume": 0.0, "focus": 0.0, "midplane": 0.0, "mesh": 0.0, "boundary": 0.0, "external": 0.0}
+                  "contact": 0.0, "volume": 0.0, "focus": 0.0, "tail_bend": 0.0, "midplane": 0.0, "mesh": 0.0, "boundary": 0.0, "external": 0.0}
     gx, gn = np.zeros_like(X), np.zeros_like(n)
     # dF/dalpha_T at fixed A_T of stretch A_T*K_a/2*alpha^2/(1+alpha) and
     # tension; the thickness chain adds to it below. Then d/dA_T includes
@@ -252,16 +346,24 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     nv = len(X)
     adj_h = np.zeros(nv)
     adj_Jl, adj_al, adj_Kl = np.zeros(nv), np.zeros(nv), np.zeros(nv)
+    gY = np.zeros_like(X)
+    if tails is not None:
+        tail_fields, tail_dlogs = _curved_tails(tails, faces, X, n, A0, h0, gx, gn, gY, components)
+        z.update(tail_fields)
+        z["h"] = h = tail_fields["tail_length"]
     if contact is not None:
-        Y = X + h[:, None] * n
+        Y = X + h[:, None] * n if tails is None else tails["Y"]
         g, dg_dY, f, dg_dw = contact["midplane"].gap_and_gradient(Y, contact["w"])
         W, lam, rho = contact["weight"], contact["lam"], contact["rho"]
         components["contact"] = float(np.dot(W, lam * g + rho / 2 * g * g))
         q = W * (lam + rho * g)
         G = q[:, None] * dg_dY
-        gx += G
-        gn += h[:, None] * G
-        adj_h += np.einsum("ij,ij->i", G, n)
+        if tails is not None:
+            gY += G
+        else:
+            gx += G
+            gn += h[:, None] * G
+            adj_h += np.einsum("ij,ij->i", G, n)
         grad_w = np.zeros(len(contact["w"]))
         np.add.at(grad_w, contact["midplane"].faces[f].ravel(), (q[:, None, None] * dg_dw).ravel())
         e_m, g_m = contact["midplane"].regularization(contact["w"], contact["m_stiffness"],
@@ -283,7 +385,7 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
         adj_al += qc * h0 / (1 + al)**2
         z["grad_h"] = adj_h
         z["volume_residual"], z["focus"] = c, j
-    elif contact is not None:
+    elif contact is not None and tails is None:
         # h_i = h0 - h0*alpha_i + h0^2/2*J_i.
         adj_Jl += (h0 * h0 / 2) * adj_h
         adj_al += -h0 * adj_h
@@ -309,6 +411,9 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     adj_A += dF_dalpha / A0
     # alpha_T = A_T/(s*A0_T) - 1, so dalpha_T/dlog(s) = -(1 + alpha_T).
     z["dF_dlog_s_face"] = -dF_dalpha * (1 + alpha)
+    if tails is not None:
+        z["dF_dlog_s_face"] = z["dF_dlog_s_face"] + tail_dlogs
+        z["grad_Y"] = gY
     z["dF_dlog_s"] = float(np.sum(z["dF_dlog_s_face"]))
     L, C, Bvec, d = (z[k] for k in ("L", "C", "Bvec", "d"))
     # J = -C.Bvec/L^2 with L^2 = C.C.

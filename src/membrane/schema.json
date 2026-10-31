@@ -250,7 +250,8 @@
         "thickness_law": {
           "enum": [
             "linear",
-            "exact"
+            "exact",
+            "curved"
           ]
         },
         "focus_min": {
@@ -258,6 +259,9 @@
         },
         "volume_rho_factor": {
           "$ref": "#/$defs/positive"
+        },
+        "tail_bend": {
+          "$ref": "#/$defs/nonnegative"
         }
       }
     },
@@ -978,6 +982,9 @@
         },
         "focus_lambda": {
           "$ref": "#/$defs/nonnegative"
+        },
+        "tail_end": {
+          "$ref": "#/$defs/vec3"
         }
       }
     },
@@ -1144,6 +1151,9 @@
           "type": "number"
         },
         "focus": {
+          "type": "number"
+        },
+        "tail_bend": {
           "type": "number"
         }
       }

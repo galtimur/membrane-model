@@ -9,9 +9,11 @@ from .geometry import lipid_regions, tail_folds
 
 def mid_tail_folds(midplane, w, mesh: dict, arrays: dict) -> tuple[int, float]:
     """`tail_folds` projected on the mid-surface normal (see Midplane.leaflet_normals)."""
-    X, n, h, faces = arrays["X"], arrays["n"], arrays["h"], arrays["faces"]
-    normals = midplane.leaflet_normals(X, X + h[:, None] * n, w, faces, lipid_regions(mesh, faces))
-    return tail_folds(X, n, h, faces, normals=normals)
+    X, Y, faces = arrays["X"], arrays["Y"], arrays["faces"]
+    normals = midplane.leaflet_normals(X, Y, w, faces, lipid_regions(mesh, faces))
+    # Chord direction and length, so that X + h e = Y also for curved tails.
+    h = np.linalg.norm(Y - X, axis=1)
+    return tail_folds(X, (Y - X) / h[:, None], h, faces, normals=normals)
 
 
 def initial_diagnostics(config: dict, state: dict, arrays: dict, mesh: dict, midplane) -> dict:

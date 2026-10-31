@@ -603,6 +603,10 @@ def compute_fields(mesh: dict, state: dict, h0: float, material: dict,
         # Exact volume law: the thickness is an independent unknown of the state.
         h = np.asarray([by_id[name]["thickness"] for name in ids], float)
     Y = X + h[:, None] * n
+    if all("tail_end" in v for v in state["vertices"]):
+        # Curved tails: the tail ends are independent; h is the chord length.
+        Y = np.asarray([by_id[name]["tail_end"] for name in ids], float)
+        h = np.linalg.norm(Y - X, axis=1)
     normal_lengths = np.linalg.norm(normal_sum, axis=1)
     if np.any(normal_lengths <= 1e-12):
         raise ValidationError("Vertex normal is undefined due to cancelling adjacent face normals")
