@@ -295,6 +295,8 @@ class ReducedProblem:
         }
         if self.exact or self.curved:
             diagnostics["volume_residual_max"] = float(np.max(np.abs(fields["volume_residual"])))
+            tail_grad = fields["grad_h"] if self.exact else np.linalg.norm(fields["grad_Y"], axis=1)
+            diagnostics["tail_gradient_max"] = float(np.max(np.abs(tail_grad)))
             diagnostics["focus_min"] = float(np.min(fields["focus"]))
         return energy, reduced, diagnostics, X, n
 
@@ -335,10 +337,12 @@ class ReducedProblem:
 
 
 def _stationary(config, diagnostic):
-    """Inner (fixed-multiplier) stationarity: force and director torque."""
+    """Inner (fixed-multiplier) stationarity: force, director torque and, for
+    an independent thickness or tail ends, dE/dh or dE/dY (force units)."""
     t = config["tolerances"]
     return (diagnostic["force_max"] <= t["force"]
-            and diagnostic["director_torque_max"] <= t["director_torque"])
+            and diagnostic["director_torque_max"] <= t["director_torque"]
+            and diagnostic.get("tail_gradient_max", 0.0) <= t["force"])
 
 
 def _lbfgs_apply(vector, history):
@@ -393,6 +397,8 @@ def _success(config, diagnostic):
     gap = diagnostic.get("contact_gap_max")
     if "volume_residual_max" in diagnostic and not _volume_ok(config, diagnostic):
         return False
+    if diagnostic.get("tail_gradient_max", 0.0) > t["force"]:
+        return False
     return (all(diagnostic[a] is not None and diagnostic[a] <= t[b] for a, b in checks)
             and diagnostic["thickness_margin_min"] >= t["thickness_margin"]
             and diagnostic["triangle_quality_min"] >= t["min_triangle_quality"]
@@ -420,6 +426,8 @@ def _unmet_tolerances(config, diagnostic):
     gap = diagnostic.get("contact_gap_max")
     if gap is not None and gap > t["contact_gap"]:
         result.append(f"contact_gap_max={gap:.4g}>{t['contact_gap']:.4g}")
+    if diagnostic.get("tail_gradient_max", 0.0) > t["force"]:
+        result.append(f"tail_gradient_max={diagnostic['tail_gradient_max']:.4g}>{t['force']:.4g}")
     if "volume_residual_max" in diagnostic and not _volume_ok(config, diagnostic):
         result.append(f"volume_residual_max={diagnostic['volume_residual_max']:.4g}, "
                       f"focus_min={diagnostic['focus_min']:.4g}")
@@ -461,6 +469,7 @@ def _checkpoint(directory, trajectory, problem, variables, stage):
     bare = {"format": "membrane.state", "version": 3, "mesh_id": problem.mesh["mesh_id"],
             "state_id": state_id, "lipid_scale": problem.lipid_scale_value(lipid_scale),
             "midplane_w": w.tolist(),
+            **({"focus_lambda_faces": problem.focus_nu.tolist()} if problem.curved else {}),
             "vertices": [{"id": name, "X": X[i].tolist(), "n": n[i].tolist(),
                           "contact_lambda": float(problem.contact_lambda[i]),
                           **({} if h is None else
@@ -685,6 +694,8 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
     if problem.curved and all("tail_end" in v for v in latest["vertices"]):
         h = [v["tail_end"] for v in latest["vertices"]]
         problem.volume_mu = np.asarray([v.get("volume_lambda", 0.0) for v in latest["vertices"]], float)
+        if "focus_lambda_faces" in latest:
+            problem.focus_nu = np.asarray(latest["focus_lambda_faces"], float)
     if problem.exact and all("thickness" in v for v in latest["vertices"]):
         h = [v["thickness"] for v in latest["vertices"]]
         problem.volume_mu = np.asarray([v.get("volume_lambda", 0.0) for v in latest["vertices"]], float)

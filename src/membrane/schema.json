@@ -1074,6 +1074,12 @@
           "items": {
             "type": "number"
           }
+        },
+        "focus_lambda_faces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonnegative"
+          }
         }
       }
     },
@@ -1292,6 +1298,13 @@
             "number",
             "null"
           ]
+        },
+        "tail_gradient_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
         }
       }
     },
