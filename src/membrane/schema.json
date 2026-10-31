@@ -262,6 +262,9 @@
         },
         "tail_bend": {
           "$ref": "#/$defs/nonnegative"
+        },
+        "tail_smoothing": {
+          "$ref": "#/$defs/nonnegative"
         }
       }
     },
@@ -1160,6 +1163,9 @@
           "type": "number"
         },
         "tail_bend": {
+          "type": "number"
+        },
+        "tail_smooth": {
           "type": "number"
         }
       }

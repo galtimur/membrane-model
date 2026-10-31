@@ -234,7 +234,9 @@ class ReducedProblem:
             return None
         return dict(Y=self.unpack_h(variables), mu=self.volume_mu, nu=self.focus_nu,
                     rho=self.volume_rho(rho), j_min=self.j_min, weight=self.contact_weight,
-                    k_b=self.config["numerics"].get("tail_bend", self.config["material"]["k_t"]))
+                    k_b=self.config["numerics"].get("tail_bend", self.config["material"]["k_t"]),
+                    smooth=self.config["numerics"].get("tail_smoothing", 0.0),
+                    cot=self.mesh_reference[0])
 
     @staticmethod
     def lipid_scale_value(s):

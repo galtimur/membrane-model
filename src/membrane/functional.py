@@ -134,9 +134,26 @@ def _curved_tails(tails, faces, X, n, A0, h0, gx, gn, gY, components):
     components["tail_bend"] = float(np.dot(W, kb / 2 * np.sum((e - n)**2, axis=1)))
     ge = (W * kb)[:, None] * (e - n)
     gD = (ge - np.sum(ge * e, axis=1)[:, None] * e) / ell[:, None]
+    gn -= ge
+    if tails.get("smooth", 0.0) > 0:
+        # Numerical regularization of the tail length (not physical): the
+        # nodal volume shares leave the 3-sublattice mode of h (any
+        # h_a + h_b + h_c = const on the three sublattices keeps every
+        # prism volume) free where the contact does not pin Y; the reference
+        # Dirichlet energy eps/2 int |grad h|^2 = eps/4 sum_T sum_k
+        # cot0_k (h_k+1 - h_k)^2 removes it.
+        cot = tails["cot"]
+        dh = ell[np.roll(faces, -1, axis=1)] - ell[faces]
+        eps = tails["smooth"]
+        components["tail_smooth"] = float(eps / 4 * np.sum(cot * dh * dh))
+        q = eps / 2 * cot * dh
+        gl = np.zeros(len(X))
+        for k in range(3):
+            np.add.at(gl, np.roll(faces, -1, axis=1)[:, k], q[:, k])
+            np.add.at(gl, faces[:, k], -q[:, k])
+        gD += gl[:, None] * e
     gY += gD
     gx -= gD
-    gn -= ge
     x, y = X[faces], Y[faces]
     V, dVx, dVy = prism_volume(x, y)
     Vn, Vnom = np.zeros(len(X)), np.zeros(len(X))
@@ -326,7 +343,8 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
                   "stretch": float(K_a / 2 * (np.dot(A0, alpha * alpha)
                                               - A_flat * alpha_inf**2 / (1 + alpha_inf))),
                   "tension": float(sigma * (np.dot(A, lipid) - A_flat / (1 + alpha_inf))),
-                  "contact": 0.0, "volume": 0.0, "focus": 0.0, "tail_bend": 0.0, "midplane": 0.0, "mesh": 0.0, "boundary": 0.0, "external": 0.0}
+                  "contact": 0.0, "volume": 0.0, "focus": 0.0, "tail_bend": 0.0, "tail_smooth": 0.0,
+                  "midplane": 0.0, "mesh": 0.0, "boundary": 0.0, "external": 0.0}
     gx, gn = np.zeros_like(X), np.zeros_like(n)
     # dF/dalpha_T at fixed A_T of stretch A_T*K_a/2*alpha^2/(1+alpha) and
     # tension; the thickness chain adds to it below. Then d/dA_T includes

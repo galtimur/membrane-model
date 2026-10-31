@@ -8,7 +8,8 @@ import unittest
 
 import numpy as np
 
-from membrane.functional import energy_and_gradient, _geometry, prism_volume, tail_jacobian
+from membrane.functional import (energy_and_gradient, _geometry, mesh_regularization_reference,
+                                 prism_volume, tail_jacobian)
 from membrane.geometry import compute_fields, far_field_alpha, generate_pore
 
 
@@ -111,7 +112,8 @@ class FunctionalTests(unittest.TestCase):
         rng, X, n, weight = self._volume_terms_setup(5)
         Y = X + 1.5 * n / np.linalg.norm(n, axis=1)[:, None] + 0.05 * rng.normal(size=X.shape)
         terms = dict(mu=rng.normal(size=len(X)), nu=np.abs(rng.normal(size=len(self.faces))),
-                     rho=5.0, j_min=0.5, k_b=10.0, weight=weight)
+                     rho=5.0, j_min=0.5, k_b=10.0, weight=weight, smooth=0.7,
+                     cot=mesh_regularization_reference(self.faces, self.X)[0])
         dX, dn, dY = (rng.normal(size=a.shape) for a in (X, n, Y))
         ds = 0.3
 
@@ -121,6 +123,7 @@ class FunctionalTests(unittest.TestCase):
                                        tails=dict(terms, Y=Y + t * dY))
         energy, gx, gn, fields = evaluate(0)
         self.assertGreater(energy["tail_bend"], 0)
+        self.assertGreater(energy["tail_smooth"], 0)
         eps = 1e-6
         fd = (evaluate(eps)[0]["total"] - evaluate(-eps)[0]["total"]) / (2 * eps)
         analytic = (np.sum(gx * dX) + np.sum(gn * dn) + np.sum(fields["grad_Y"] * dY)
