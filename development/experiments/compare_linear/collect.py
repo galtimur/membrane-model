@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from membrane.formats import read_json
 from membrane.geometry import compute_fields
-from membrane.functional import prism_volume, tail_jacobian
+from membrane.curved_tails import prism_volume, tail_jacobian
 from membrane.optimizer import physical_energy
 R = Path("/tmp/exact/cmp")
 rows = {}

@@ -7,8 +7,8 @@ import unittest
 
 import numpy as np
 
-from membrane.functional import (energy_and_gradient, _geometry, mesh_regularization_reference,
-                                 tail_jacobian)
+from membrane.curved_tails import tail_jacobian
+from membrane.functional import energy_and_gradient, _geometry, mesh_regularization_reference
 from membrane.geometry import compute_fields, far_field_alpha, generate_pore
 
 

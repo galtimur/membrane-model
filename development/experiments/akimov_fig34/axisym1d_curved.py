@@ -1,4 +1,4 @@
-"""1D axisymmetric model with the `curved` thickness law of the 3D solver (functional._curved_tails).
+"""1D axisymmetric model with the `curved` thickness law of the 3D solver (curved_tails._curved_tails).
 
 Same neutral-surface functional as axisym1d.py; the linear thickness law is replaced by independent tail ends
 Y_i = (rhoY_i, 0) on the mid plane (strict contact, mirror symmetry):

@@ -10,8 +10,8 @@ import numpy as np
 from .closure import Closure
 from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
 from .diagnostics import field_ranges, mid_tail_folds
-from .functional import (energy_and_gradient, _geometry, mesh_regularization_reference,
-                         prism_volume, tail_jacobian)
+from .curved_tails import prism_volume, tail_jacobian
+from .functional import energy_and_gradient, _geometry, mesh_regularization_reference
 from .geometry import (intersection_angle, intersection_frame, intersection_point, lipid_regions,
                        reference_face_areas)
 from .midplane import Midplane
@@ -139,7 +139,7 @@ class ReducedProblem:
                                * np.bincount(self.component, weights=self.A0, minlength=self.ns))
         # "curved" (numerics.thickness_law): the tail ends Y are the unknowns
         # (P1 prism volume with multipliers mu, nu for the tail focus, and
-        # tail-bend energy against the director, see functional._curved_tails).
+        # tail-bend energy against the director, see curved_tails._curved_tails).
         # "linear" (default): h = h0 - h0 alpha + h0^2/2 J_n, no extra unknowns.
         self.curved = config["numerics"].get("thickness_law", "linear") == "curved"
         self.nh = 3 * len(self.X0) if self.curved else 0
