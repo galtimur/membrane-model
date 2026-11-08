@@ -1,0 +1,1279 @@
+                                                                                                             www.nature.com/scientificreports
+
+
+
+
+                        OPEN             Pore formation in lipid membrane
+                                         I: Continuous reversible trajectory
+                                         from intact bilayer through
+Received: 22 August 2016
+Accepted: 5 September 2017               hydrophobic defect to transversal
+                                         pore
+Published: xx xx xxxx
+
+
+
+                                         Sergey A. Akimov1,2 , Pavel E. Volynsky3, Timur R. Galimzyanov1,2 , Peter I. Kuzmin1,
+                                         Konstantin V. Pavlov1,4 & Oleg V. Batishchev 1,5
+
+                                         Lipid membranes serve as effective barriers allowing cells to maintain internal composition differing
+                                         from that of extracellular medium. Membrane permeation, both natural and artificial, can take place
+                                         via appearance of transversal pores. The rearrangements of lipids leading to pore formation in the
+                                         intact membrane are not yet understood in details. We applied continuum elasticity theory to obtain
+                                         continuous trajectory of pore formation and closure, and analyzed molecular dynamics trajectories of
+                                         pre-formed pore reseal. We hypothesized that a transversal pore is preceded by a hydrophobic defect:
+                                         intermediate structure spanning through the membrane, the side walls of which are partially aligned
+                                         by lipid tails. This prediction was confirmed by our molecular dynamics simulations. Conversion of the
+                                         hydrophobic defect into the hydrophilic pore required surmounting some energy barrier. A metastable
+                                         state was found for the hydrophilic pore at the radius of a few nanometers. The dependence of the
+                                         energy on radius was approximately quadratic for hydrophobic defect and small hydrophilic pore,
+                                         while for large radii it depended on the radius linearly. The pore energy related to its perimeter, line
+                                         tension, thus depends of the pore radius. Calculated values of the line tension for large pores were in
+                                         quantitative agreement with available experimental data.
+
+
+                                         Lipid bilayer constitutes a major structural component of plasma membranes1. Amphiphilic nature of lipid mol-
+                                         ecules, which contain both polar and hydrophobic parts, determines low permeability of lipid bilayers for broad
+                                         range of substances and thus allows the membranes to perform barrier function effectively in the cells. Artific al
+                                         permeabilization of plasma membranes is used for various medical and bioengineering purposes2–5. There are
+                                         two alternative mechanisms of penetration through the membranes: small individual molecules can cross mem-
+                                         branes, presumably through local defects of lipid packaging, or water-filled pores through the entire membrane
+                                         can be formed, enabling non-specific transfer of various polar substances. Herein we focus on the mechanisms of
+                                         formation of transverse pores in lipid membranes.
+                                            The classical pore formation theory6 treats a membrane as an infin tely thin film without internal structure
+                                         subjected to external lateral tension σ0. The energy of a cylindrically symmetric pore with the radius of r can be
+                                         expressed as:
+
+                                                                                    E(r ) = 2πrγ − πr 2σ0,                                              (1)
+
+
+                                         1
+                                          A.N. Frumkin Institute of Physical Chemistry and Electrochemistry, Russian Academy of Sciences, 31/4 Leninskiy
+                                         prospekt, Moscow, 119071, Russia. 2National University of Science and Technology “MISiS”, 4 Leninskiy prospekt,
+                                         Moscow, 119049, Russia. 3 Shemyakin-Ovchinnikov Institute of Bioorganic Chemistry, Russian Academy of Sciences,
+                                         16/10 Miklukho-Maklaya str., Moscow, 117997, Russia. 4Federal Research and Clinical Center of Physical-Chemical
+                                         Medicine, 1a Malaya Pirogovskaya, Moscow, 119435, Russia. 5 Moscow Institute of Physics and Technology, 9
+                                         Institutsky lane, 141700, Dolgoprudniy, Russia. Correspondence and requests for materials should be addressed to
+                                         S.A.A. (email: akimov@misis.ru)
+
+
+        Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                1
+www.nature.com/scientificreports/
+
+
+                                 where γ is the boundary line tension equal to the work performed to create a unit length of pore boundary. The
+                                 system energy has a maximum at the critical radius of r ⁎ = γ , defini g the energy barrier to pore formation
+                                                                                                  °0
+                                          πγ 2
+                                 E(r ⁎) = σ . The pores with the radius below the critical value are reversible and tend to close, whereas the
+                                              0
+                                 “supercritical” ones grow unlimitedly, eventually causing membrane breakdown. Lateral tension can be con-
+                                 trolled in many experimental setups, whereas line tension is essentially defi ed by elastic properties of the mem-
+                                 brane itself7–9. The classical theory of pore formation treats the membrane as having no internal structure, and
+                                 hence does not address the mechanism of pore formation from an originally intact bilayer. Besides that, it assumes
+                                 line tension to be constant, disregarding possible dependencies on surface tension and on pore radius.
+                                     Different experimental techniques have been employed to controllably obtain pores in lipid membranes. The
+                                 observed values of line tension of the pore boundary depend on the lipid composition, the method used for
+                                 forming the membrane, and even the lipid manufacturer10. A generic value of about 10 pN is usually assumed for
+                                 the line tension11. In refs12,13, pores were postulated to evolve from membrane hydrophobic defects in the form
+                                 of water-filled hydrophobic cylinders occurring through lateral displacements of lipid molecules. The lipid polar
+                                 heads then slide into the cylinder, lining its inner surface and thus completing formation of the so-called hydro-
+                                 philic pore. The surface of the hydrophilic pore was assumed torus-shaped14, with only bending deformations
+                                 of the membrane taken into account. Th s is equivalent to potentially unlimited amount of energy being tacitly
+                                 added to the system to maintain the postulated shape. Under these conditions, line tension is a non-monotonous
+                                 function of the pore radius. However, the continuous trajectory of formation of the pore was not considered in
+                                 the refs12–14, only the dependencies of the energy of hydrophobic cylinder and of the hydrophilic pore upon their
+                                 radii having been considered. At the radius, at which the two energies become equal, transition from the hydro-
+                                 phobic defect into the hydrophilic pore becomes possible in principle, though it can require an additional energy
+                                 barrier being traversed. Besides that, toroidal shape of the pore boundary surface postulated in ref.14 yields the
+                                 line tension values notably (by a factor of 2–3) exceeding the experimental values. The issue of overestimation
+                                 of the line tension is not specific to the model of the toroidal shape of the pore boundary surface. Generally, the
+                                 elasticity theories used for analysis of deformations are only applicable as long as deformations can be considered
+                                 small, which is not the case for the membrane deformations at the pore boundary7. One of the possible methods
+                                 of accurate evaluation of the line tension is based on the use of microscopic models. A model of pore boundary
+                                 structure yielding the line tension values consistent with the experimental results was proposed in the work ref.15.
+                                 However, only pores of large (infin te) radius had been considered there, with no analysis of the mechanism of
+                                 the pore formation.
+                                     Elasticity theory of small deformations can be used to calculate pore energy if the surface of the pore boundary
+                                 is divided into several segments and a reference surface is defi ed for each segment so that the deviations from
+                                 such reference surfaces can be considered small throughout each segment7,8,15. The surface shapes and deforma-
+                                 tions are optimized separately for each segment and then continuously conjugated. As we have previously demon-
+                                 strated, breaking the pore boundary down to as few as three parts is suffici t in the sense that further breakdown
+                                 does not cause the calculated pore boundary energy to decrease8.
+                                     The specifics of the molecular organization of lipid molecules at the pore boundary can be investigated with
+                                 the aid of computer modeling techniques, including molecular dynamic simulations at different levels of discre-
+                                 tization. However, the probability of spontaneous formation of the pore on the timescale of the simulations is
+                                 so small that to the best of our knowledge it was observed in only one work16 for a lipid with short hydrocarbon
+                                 tails, out of which no stable membrane can be physically formed. Pores in such simulations are usually artific ally
+                                 created in unperturbed membranes16,17. Thereafter, depending on the purposes of the investigation, pore closure
+                                 kinetics can be studied, or the pore can be stabilized in a state characterized by a certain radius (or other coor-
+                                 dinate describing the pore formation) by means of application of external lateral tension or artific al potential.
+                                 The results of simulation of closure of the pre-formed pore can be compared against the results of analysis of pore
+                                 formation trajectories obtained in the frame of the continuum theory of elasticity.
+                                     Herein we are suggesting a mechanism of formation of a transverse pore through a lipid bilayer. A complete
+                                 trajectory is analyzed, starting from intact bilayer through hydrophobic defect to hydrophilic pore. The obtained
+                                 trajectory is reversible and continuous in the sense that every state of the system is characterized by a single con-
+                                 tinuous parameter — pore luminal radius. Molecular dynamics methods were employed to obtain pore closure
+                                 trajectories for the membranes consisting of 1,2-dioleoyl-sn-glycero-3-phosphocholine (DOPC), 1-palmitoyl-2
+                                 -oleoyl-sn-glycero-3-phosphocholine (POPC), or 1,2-dimyristoyl-sn-glycero-3-phosphocholine (DMPC). They
+                                 were compared with the trajectories calculated based on continuum theory of elasticity.
+
+                                 Materials and Methods
+                                 Continuum theory of elasticity.             Herein we treat the membrane as a continuous liquid crystal medium.
+                                 The state of a monolayer is described by a fi ld of unit vectors n, known as directors, characterizing time-averaged
+                                 orientation of lipid molecules. The vector field is defined on a certain surface inside the monolayer parallel to its
+                                 external boundary, known as a dividing surface18. The shape of the surface is defi ed by a fi ld of unit vectors N
+                                 normal to it. We consider the following three main deformations: 1) splay, quantitatively characterized by diver-
+                                 gence of the director along the dividing surface div(n), 2) tilt, characterized by deviation of the director from the
+                                 normal at the given point of the dividing surface t = n − N, and 3) lateral stretch/compression characterized by
+                                 change of the dividing surface area a relative to its area in the initial, non-deformed state a0, α = (a − a0)/a0. For
+                                 the sake of generality, lateral tension σ0 applied to the membrane is taken into account, although in the present
+                                 work we limit ourselves by consideration of the case of zero lateral tension only. The case of non-zero lateral ten-
+                                 sion is considered in the accompanying paper19. We assume the lateral tension to be uniform and unaffected by
+                                 appearance of a pore in the membrane. The deformations are deemed small, so that the energy terms of higher
+                                 than second order can be neglected. Thus, the energy of a deformed segment of monolayer can be written as20:
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                    2
+www.nature.com/scientificreports/
+
+
+
+                                                     W=       {   B            2     B 2     K   2   K       2
+                                                                                                                 }
+                                                           ∫ 2 (div(n) + J0) − 2 J0 + 2t t + 2A α + σ0 dS − ° 0A0 ,                                 (2)
+                                 where B, Kt, and KA are splay, tilt and lateral stretch/compression moduli, respectively; J0 is the monolayer spon-
+                                 taneous curvature characterizing the preferred shape (curvature) of the monolayer in the absence of external
+                                 forces and torques, A0 is the surface area of the monolayer in the initial non-deformed equilibrium state. The
+                                 sign “+” in front of J0 is consistent with the conventional definition of the spontaneous curvature, according to
+                                 which the spontaneous curvature of lysolipids is positive21. Indeed, in the absence of tilt, i.e. when t = 0, director
+                                 coincides with normal, n = N, and div(n) = div(N) = −J, where J is geometrical curvature of monolayer surface.
+                                 Thus, in this case the splay term in Eq. (2) becomes B/2(div(n) + J0)2 = B/2(−J + J0)2 = B/2(J − J0)2, i.e. coincides
+                                 with Helfrich expression for bending energy22. The integration in Eq. (2) is performed over the dividing surface.
+                                 In this equation, we assign all deformations and elastic moduli to a specific dividing surface, the so-called neutral
+                                 surface, defi ed as the surface where energy contributions from splay and lateral stretch/compression deforma-
+                                 tions are independent of each other. The neutral surface was experimentally found to be located in the proximity
+                                 of the interface between the lipid polar heads and hydrocarbon tails, at the distance of about 0.7 nm from the
+                                 external polar surface of the monolayer18. We assume the hydrophobic part of the monolayers locally volumetri-
+                                 cally incompressible, i.e., any element of the monolayer maintains constant volume during any deformations. Th s
+                                 assumption is justifi d by large values of volumetric compression moduli of membranes23. Within the adopted
+                                 accuracy of approximation, local incompressibility condition reads20:
+
+                                                                                       h2
+                                                                            hc = h −      div(n) − hα ,
+                                                                                       2                                                            (3)
+                                 where hc and h are thicknesses of monolayer hydrophobic parts in the current and initial, non-deformed state,
+                                 respectively.
+                                     Deformations at the pore boundary defi ed as deviations from a single reference state cannot be made small
+                                 by any choice of the reference surface, wherefore equations (2)–(3) do not hold near the pore boundary. A simple
+                                 way around it is to divide the membrane into several parts so that deformation of each part can be deemed small
+                                 and conjugate the deformations at the boundaries between the parts based on continuity of the director and neu-
+                                 tral surface. The system energy is then minimized varying coordinates of the boundaries between the parts. As
+                                 demonstrated in the work ref.8, dividing the pore boundary into three parts is sufficient in the sense that addition
+                                 of new parts does not cause any substantial decrease of energy and the calculated line tension values are in good
+                                 agreement with the experimental data. For a large (infin te) radius pore, the pore boundary was divided only
+                                 into two such parts in the work ref.15. In the present work we also divide the boundary into two parts, which, in
+                                 comparison with division into three parts, substantially simplifies the analysis and interpretation of the results
+                                 at the expense of a possible insignifi ant (by less than 30%) overestimation of the line tension of the boundary.
+                                     For a horizontal membrane with a transverse pore (Fig. 1A), mirror symmetry with respect to the intermon-
+                                 olayer plane and rotational symmetry with respect to a certain axis perpendicular to the membrane surface can
+                                 be assumed24,25. We shall use cylindrical coordinates {O, z, ρ} with the origin O in the point of intersection of the
+                                 rotational symmetry axis with the mirror symmetry plane, Oz axis along the rotational symmetry axis and Oρ
+                                 axis perpendicular to it, and divide the pore edge in two parts — a “horizontal bilayer” part where directors and
+                                 normals weakly deviate from the Oz axis direction and a “vertical monolayer” part, where their deviation from
+                                 the Oρ direction is relatively small. The parts are conjugated along a pair of circumferences {R0, ±Z0} (Fig. 1A).
+                                     Although the division of the pore edge into two parts allows decreasing the artific al overestimation of the cal-
+                                 culated elastic energy, it does not completely resolve the limitations of linear theory of elasticity, and the deforma-
+                                 tions in the vertical monolayer part are still large. As discussed below, at small pore radii large positive meridional
+                                 curvature is partially compensated by negative equatorial curvature. Nevertheless, application of the linear theory
+                                 for this edge region cannot be justifi d a priory. However, it is shown experimentally that the linear theory works
+                                 surprisingly well even for substantial deformations18,26,27. In particular, quadratic dependence of splay energy
+                                 is observed up to the curvatures even higher than the inverse monolayer thickness, keeping splay modulus and
+                                 position of the neutral surface the same as for small deformations18.
+
+                                 Horizontal bilayer region. Due to rotational symmetry of the system, all the parameters in this region depend
+                                 on the ρ coordinate only. Therefore, all the vectors can be replaced with their Oρ axis projection: n → nρ = n, N
+                                 → Nρ = N, and the director divergence can be, with the adopted accuracy, expressed as div(n) ≈ n′(ρ) + n(ρ)/ρ
+                                 where the prime in superscript stands for a derivative with respect to ρ. Mirror symmetry against the intermon-
+                                 olayer surface allows considering only one monolayer out of the two. The shape of the neutral surface of the upper
+                                 monolayer can be defined by the distance from the flat intermonolayer surface to the neutral surface as a function
+                                 H(ρ). In these notations, the condition (3) of local volumetric incompressibility can be rewritten as follows:
+
+                                                                                     h2      n
+                                                                          H=h−           n′ +  − h° .
+                                                                                     2        ρ                                                  (4)
+                                     Projection of the tilt vector onto the Oρ axis equals t = n − N ≈ n − H′. Expressing the derivative H′ from Eq.
+                                 (4) and substituting director divergence and tilt vector projection into the expression for energy Eq. (2), we obtain
+                                 the elastic energy functional of the horizontal bilayer region:
+
+
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                     3
+www.nature.com/scientificreports/
+
+
+
+
+                                 Figure 1. Schematic representation of membrane cross-section by a plane containing the rotational symmetry
+                                 axis. The horizontal (bilayer) part of the membrane, in which the directors and normals are oriented
+                                 approximately along the Oz axis is shown in blue; the vertical part where the directors and normals weakly
+                                 defl ct from the direction of the Oρ axis is highlighted in yellow. The parts are conjugated along two circles of
+                                 equal radii R0. The pore radius is designated as r. (A) hydrophilic pore; (B) hydrophobic defect. Cylindrical
+                                 hydrophobic belt of the height 2L and radius r is highlighted in red.
+
+
+
+
+                                                                                 2
+                                                                                                                              
+                                                                                                                                  2
+                                                            ∞             n                        h2     n′   n
+                                             Wb = 2     ∫   πρKtl 2n′ + + J0 − l 2J02 + n + n″ +    − 2  + hα′
+                                                         R0            °                     2    °   °           
+                                                                   
+                                                                                            
+                                                                                              2
+                                                                 h2    n′   n
+                                                      +Aα2 + σ n″ +    − 2  + hα′ dρ ,
+                                                                 2  °   °            
+                                                                                                                                              (5)
+                                 where l2 = B/Kt, A = KA/Kt, σ = σ0/Kt; the last term under the integral refl cts the change of neutral surface area
+                                                            (                  )
+                                 caused by deformations, 1 + (H °)2 − 1 ≈ 1 (H °)2 . The factor of 2 in front of the integral is to take into
+                                                                                    2
+                                 account both the upper and the lower monolayers in the bilayer region. Variation of this functional with respect
+                                 to the functions n(ρ) and α(ρ) yields the following Euler-Lagrange equations:
+
+                                              h 4 (4) h4       ° h2 − l 2  3h 4       ° h2 − l 2  3h 4  n′
+                                                 n +     n‴ +           − 2 n″ +           + 2 
+                                              4       2ρ       
+                                                                2σ + 1   4ρ        
+                                                                                        2° + 1   4ρ  ρ
+                                                     ° ρ 2 − (h2 − l 2 )     3h 4     h3          h3        ° h         h3 
+                                                   +                     − 4 n + α‴ +            α″ +           − 2 α′ = 0,
+                                                      (2σ + 1)ρ 2         4ρ       2          2ρ        
+                                                                                                              2° + 1  2ρ 
+                                                    2h   3       ° 2h         h 
+                                                                                3        ° 2h          h n
+                                                                                                        3
+                                             h3n‴ +        n″ +           − 2 n′ +           + 2 
+                                                       ρ          2σ + 1   ρ         2° + 1    ρ  ρ
+                                                                    2h2        2A
+                                                     + 2h2α″ +          α′ −        α = 0.
+                                                                     ρ       2° + 1                                                             (6)
+                                    The general solution of these equations can be written as:
+
+
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                    4
+www.nature.com/scientificreports/
+
+
+
+                                                         n(ρ ) = g1J1(p1ρ ) + g2J1(p2 ρ ) + g3Y1(p1ρ ) + g4Y1(p2 ρ ),
+
+                                                         α( ρ ) =
+                                                                           (                     1
+                                                                        p1 2Al 2 − h 2A + p22 h 2 (h 2A + 4l 2 )
+                                                                                                 2                 ) g J (p ρ ) + g Y (p ρ )
+                                                                                          hA(2 + A)                  ( 10      1       3 0   1   )
+
+                                                                       +
+                                                                               (
+                                                                           p2 2Al    2          1
+                                                                                         − h A + p12 h 2 (h 2A + 4l 2 )
+                                                                                             2
+                                                                                                2                         ) g J (p ρ ) + g Y (p ρ ) ,
+                                                                                             hA(2 + A)                     ( 20    2      4 0    2   )        (7)
+                                 where J0, Y0, J1, and Y1 are modifi d Bessel functions of the order zero and one, respectively; g1, g2, g3, g4 are com-
+                                 plex numbers that have to be determined from the boundary conditions;
+
+                                                   A ( h 2 − l 2 ) − 2h 2 σ ±            (l 4 − 2h 4σ − 2h2l 2)A2 − 4h2(l 2 + σ(h2 + l 2))A + 4h 4σ
+                                         p1,2 =                                                                                                          .
+                                                                                                 h2(2σ + 1)(h2A + 4l 2)                                       (8)
+                                    The obtained solution (Eq. (7)) can then be substituted into the energy functional Eq. (5). Integration over
+                                 the neutral surface of the upper monolayer yields the energy of deformed horizontal bilayer region. The resultant
+                                 expression is analytical, but extremely cumbersome and is therefore not given here.
+
+                                 Vertical monolayer region. We characterize the shape of the neutral surface of the vertical monolayer region
+                                 by the distance from the rotational symmetry axis to the neutral surface R(z) and by the projection of the unit
+                                 normal to the surface onto the Oz axis, Nz(z). We use designation v(z) for director projection onto the Oz axis
+                                 and β(z) for the relative lateral extension of neutral surface. The distance from the Oz axis to the surface lipid tail
+                                 ends, M(z), characterizes the shape of this surface. For small deviations of the director from the Oρ axis direction
+                                 div(n) ≈ v′ + 1/R(z) where primed character stands for the fi st derivative with respect to z. In these notations,
+                                 the elastic energy functional reads:
+                                                                                                     2
+                                                                  Z0               B       1         B    K
+                                                    Wm =      ∫     2πR 1 + (R′)2 { v ′ +   + J0 − J02 + t (v − Nz )2
+                                                               −Z 0                2       R        2     2
+                                                                KA 2
+                                                              + β + σ0}dz − 2σ0π(R 02 − r 2) .
+                                                                 2                                                                                            (9)
+                                     Here z arguments are omitted for simplicity; primed symbols stand for derivatives with respect to z. The con-
+                                 dition of local incompressibility Eq. (3) for the vertical region reads:
+
+                                                                                                         h2      1
+                                                                               M−R=h−                       v ′ +  − hβ .
+                                                                                                         2      R                                        (10)
+                                     The reference surface for this region is a cylinder coaxial with the Oz axis, so that M(z) and R(z) can be
+                                 expressed as: M(z) = Mv + m(z); R(z) = Rv + u(z) where Mv, Rv are positive constants and m(z ) ≪Mv, u(z ) ≪Rv
+                                 are small deviations from cylindrical surfaces. In the initial equilibrium the outer, Mv, and the inner, Rv, radii of
+                                 the cylinder also have to meet local incompressibility condition:
+
+                                                                                                                    h2 1
+                                                                                         Mv − R v = h −                  .
+                                                                                                                    2 Rv                                     (11)
+                                    Equations (10) and (11) can be combined into an expression for radius deviations, u(z), to the fi st order with
+                                 respect to deformations:
+
+                                                                                       R v2
+                                                                  u (z ) =                    (2m(z ) + 2hβ(z ) + h2v ′(z )) .
+                                                                                   2R v + h 2
+                                                                                      2
+                                                                                                                                                             (12)
+                                     To the same accuracy, the projection of unit normal on the Oρ axis Nz = −u′(z). Substituting this expression
+                                 along with Eqs (10)–(12) into the energy functional Eq. (9), truncating Taylor series expansion with respect
+                                 to v(z), m(z), β(z) functions at the second order and minimizing the obtained functional with respect to these
+                                 functions, we obtain a system of three Euler-Lagrange differential equations. Since the functional is of the second
+                                 order in deformations, the equations turn out linear and can be solved analytically. Omitting straightforward but
+                                 tedious calculus, the general solution of Euler-Lagrange equations can be written as:
+                                                                                        β(z ) = 0,
+                                                                       v(z ) = d1e−q1z + d 2e q1z + d 3e−q2z + d4e q2z ,
+                                                       (2R v2 + h2)(l 2 − 2° R v2)
+                                             m(z ) =                               + D1d1e−q1z + D2d 2e q1z + D3d 3e−q2z + D4d4e q2z ,
+                                                                 4R v l 2                                                                                    (13)
+                                 where d1, d2, d3, d4 are complex coefficients determined from the boundary conditions; q1, q2 are complex recip-
+                                 rocal characteristic lengths of change of deformations; D1, D2, D3, D4 are known constants expressed through
+                                 different combinations of membrane parameters.
+
+
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                              5
+www.nature.com/scientificreports/
+
+
+                                 Boundary conditions. Conjugation of the regions of the pore boundary. The solutions obtained in the horizontal
+                                 and vertical regions must be conjugated along the circumferences {R0, Z0} and {R0, −Z0} delineating them based
+                                 on the considerations of continuity of neutral surfaces and director. To the fi st order of deformations, the bound-
+                                 ary conditions read:
+                                                                  H (R 0) = Z 0, R(Z 0) = R 0 , n(R 0) − v(Z 0) = 1                                    (14)
+                                 where n is Oρ projection of the director, v — its Oz projection. Besides that, all the functions must be real for any
+                                 real values of z and ρ. It imposes a set of constraints on real and imaginary parts of g1, g2, g3, g4 and d1, d2, d3, d4.
+                                 The horizontal bilayer region is assumed undeformed at large distances from the pore, yielding the boundary
+                                 conditions:
+                                                                n(ρ = ° ) = 0, n′(ρ = ° ) = 0, H (ρ = ° )= h .                                         (15)
+                                     Due to mirror symmetry against intermonolayer surface, v(z = 0) = 0. The pore is parametrized by the radius
+                                 r in the equatorial plane, that is R(z = 0) = r. The remaining indefin te coeffici ts are found from the condition
+                                 of minimum of the total energy
+
+                                                                              W = Wb + Wm –πr 2(2σ0) .                                                 (16)
+
+
+                                 Hydrophobic defect. It is assumed that hydrophilic pore is formed in the originally intact bilayer through an
+                                 intermediate state referred to as a hydrophobic defect. We postulate it to consist of a horizontal bilayer region,
+                                 vertical monolayer region, and cylindrical hydrophobic belt of the height of 2L and radius r, coaxial with Oz
+                                 (Fig. 1B). The energy of water-filled hydrophobic cylinder is calculated in the refs13,28 based on Marcelja theory29.
+                                 In our notation system the energy reads:
+
+
+                                                                                W = (4πrL)σ
+                                                                                             ( ),     I1 ξ
+                                                                                                          r
+                                                                                                             h
+
+
+                                                                                            I( )
+                                                                                  h               h
+                                                                                                          r
+                                                                                                      0   ξh                                           (17)
+                                 where (4πrL) is the cylinder side surface area; σh is macroscopic lateral tension at the surface separating lipid tails
+                                 and water; ξh ∼ 1 nm is characteristic length of hydrophobic interactions30; I0, I1 are Bessel functions of order
+                                 zero and one, respectively. For the vertical region, the boundary condition in the equatorial plane (v(z = 0) = 0,
+                                 R(z = 0) = r) is replaced with the condition at the edge of the hydrophobic belt:
+                                                                                          R (L ) = r ,
+                                                                                                  −L
+                                                                               v( L ) =                              .
+                                                                                             L2 + (h − L)2                                             (18)
+                                     The latter condition is a direct consequence of local incompressibility, i.e. constant density of lipid hydrocar-
+                                 bon chains, applied to the hydrophobic belt26–28. Elastic energy functional of the vertical monolayer region, Eq.
+                                 (9), in this case reads:
+                                                                                                                 2
+                                                                  Z0
+                                                                                      2     B        1                 B 2   K    2
+                                                   Wm = 2     ∫L 2πR 1 + (R′) { 2 v′ + R + J0 − 2 J0 + 2t (v − Nz )
+                                                                KA 2
+                                                            +      β + σ0}dz − 2σ0π(R 02 − r 2),
+                                                                 2                                                                                     (19)
+                                 where the multiplier 2 refl cts two symmetrical monolayer sections above and below the hydrophobic belt. Total
+                                 energy of the membrane with the hydrophobic defect equals:
+
+                                                                        W = Wb + Wm + Wh − πr 2(2σ0) .                                                 (20)
+
+
+                                 Optimization of deformations at the pore boundary. To fi d the values of R0 and Z0 characterizing the circumfer-
+                                 ences conjugating the vertical and horizontal regions, we minimize the total free energy of the pore, Eq. (16), or
+                                 hydrophobic defect, Eq. (20), under variable R0 and Z0 using gradient descend method. Certain starting values R00
+                                 and Z00 are selected, and the free energy gradient of the system is iteratively calculated as:
+                                                                            °W (R [i] + δ , Z [i]) − W (R [i], Z [i]) 
+                                                                                  0           0  0          0       0 
+                                                                                                  δ0                      
+                                                                            
+                                                                 grad(W ) =                                               ,
+                                                                                                                           
+                                                                             W (R 0[i], Z 0[i] + δ0) − W (R 0[i], Z 0[i]) 
+                                                                                                                          
+                                                                                                 δ0                                                (21)
+                                 where δ0 is a small increment (we used δ0 = 10       −15
+                                                                                            nm) and R0 , Z0 are i-th iterations of R0 and Z0. The (i + 1)-th
+                                                                                                          [i]    [i]
+
+                                 iteration of the coordinates is defi ed as:
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                         6
+www.nature.com/scientificreports/
+
+
+
+                                                                          R [i +1]  R [i]
+                                                                          0  =  0  − δ grad(W ),
+                                                                          [i +1]  [i]     C
+                                                                         °Z 0  °Z 0                                                         (22)
+                                 where δC is a constant selected so as to ensure convergence of the algorithm. The gradient descend continued until
+                                 |grad(W)| became less than 10−7 kBT/nm (kBT ∼ 4.14·10−21 J). It is worth pointing out that though application of
+                                 Euler-Lagrange formalism to our model yields analytical expression for pore energy under given boundary condi-
+                                 tions, the position of the boundary itself affects the resultant pore energy. Optimization of energy with respect to
+                                 this parameter {R0, ±Z0} was performed numerically using gradient descent method, hence no analytical expres-
+                                 sion was obtained for the fi al optimized energy of the pore, and consequently for the line tension.
+
+                                 Molecular dynamics.            Molecular dynamics (MD) simulations were performed with Gromacs 4.631 using
+                                 Slipids32 force fi ld and tip3p water model33. At the fi st stage of analysis, equilibrium properties of bilayers com-
+                                 posed of either of the three lipids (DOPC, POPC or DMPC) were modeled. Starting configur tion of the system
+                                 was created by translation of a single lipid molecule to a 10 × 10 grid with the step of 0.8 nm. Then the system
+                                 was solvated and equilibrated by 1000 steps of steepest descent energy minimization followed by 250 ps MD
+                                 with constant temperature (310 K, Nose-Hoover thermostat34) and semiisotropic pressure (1 bar, Berendsen
+                                 barostat35). The bilayer was then equilibrated through a 100 ns MD run at constant temperature and pressure.
+                                 Temperature was maintained at 310 K with Nose-Hoover thermostat34. Pressure was controlled semi-isotropically
+                                 with Parrinello-Rahman barostat36. The MD integration step was 0.002 ps; van der Waals interactions were trun-
+                                 cated using twin range 1.0/1.4 nm spherical cut-off. Electrostatic effects were treated using particle-mesh Ewald
+                                 scheme. The second half of the trajectory was used to obtain lateral diffusion coeffici t and evaluate the accessi-
+                                 ble hydrophobic surface part at equilibrium.
+                                     The second stage of the analysis included simulation of pore closure. Starting configur tion of the system
+                                 was created by replication of the equilibrated bilayer obtained at the first stage to a 3 × 3 grid with the central
+                                 cell removed. Such a large system allows avoiding possible artifacts originating from periodic boundary condi-
+                                 tions appearing as interaction of pores in the adjacent simulation boxes, and generation of extraneous bending
+                                 torques at the box boundaries. After solvation of the system, its behavior was studied in 50 ns MD runs with the
+                                 parameters similar to those used at the fi st stage. Two independent trajectories were obtained for each lipid. The
+                                 following parameters were analyzed: the mean pore radius <r>, the hydrophobic (Sphob) and the hydrophilic
+                                 accessible (Sphil) surface as functions of time with the sampling interval of 0.1 ps. Free volume in the bilayer was
+                                 analyzed to identify pores. Cavities in the membrane were initially identifi d from the analysis of 3D-density grid
+                                 the with cell size of 3.4 Å. Then, the cavities overlapping in the membrane plane were combined together and the
+                                 largest cavity was analyzed as a pore. A dot Connolly surface of the membrane with the dot density of 3 per Å2
+                                 was then calculated. The surface points located in the grid cells of pore cavity and adjacent cells were considered
+                                 to form the pore boundary (set S). Then, in order to evaluate radius and hydrophobicity profiles the pore was
+                                 decomposed into parallel layers Sz [z − dz; z + dz]. The pore center was defi ed as average location of all the dots
+                                 included in the layer, and the pore radius R(z) — as the averaged distance from the surface points to the center.
+                                 Pore hydrophobicity was characterized by the mean value of hydrophobic potential induced by the bilayer atoms
+                                 as described in the ref.37. The profiles were analyzed within 15 Å from the membrane center with the step of 0.5 Å.
+                                 A similar approach to pore analysis was recently applied for characterization of protein pores38. The depend-
+                                 ence of pore hydrophobicity on its radius, Sphob(r), was obtained as a parametric function from the dependencies
+                                 <r(t)> and Sphob(t).
+
+                                 Results
+                                 System parameters. Herein, we consider the case of zero lateral tension (σ0 = 0) only. The effect of the
+                                 applied lateral tension is analyzed in the accompanying paper19. The results obtained with the aid of continuum
+                                 theory of elasticity are illustrated for a generic model lipid, DOPC, POPC, and DMPC. The elastic parameters of
+                                 model lipids are designated by the index “m”. The reference model lipid is assumed to have the following parame-
+                                 ters: splay modulus (per monolayer) Bm = 8 kBT; lateral stretch/compression modulus (per monolayer) KAm = 100
+                                 mN/m; thickness of the hydrophobic part of the monolayer hm = 2 nm, spontaneous curvature J0 = 0. To illustrate
+                                 the effects of spontaneous curvature, model lipids with Jm = −0.1 nm−1 and +0.1 nm−1 are considered, other
+                                 parameters being the same. To analyze the influence of other parameters on the pore edge energy, we consider
+                                 model lipids with the elastic moduli and monolayer thickness 1.5 times smaller and larger than those of the ref-
+                                 erence model lipid. Specifi ally, the values of hm = 1.3 nm and 3 nm for membrane thickness, Bm = 5.3 kBT and 12
+                                 kBT for splay modulus, and KAm = 67 mN/m and 150 mN/m for stretch/compression modulus were used, other
+                                 parameters being the same as those of the reference model lipid.
+                                     For DOPC, the following values of elastic parameters are experimentally determined: splay modulus
+                                 (per monolayer) B = 10.3 ± 1.2 kBT39; lateral stretch/compression modulus (per monolayer) KA = 133 ± 9
+                                 mN/m39; thickness of the hydrophobic part of the monolayer h = 1.45 ± 0.02 nm39; spontaneous curvature
+                                 JDOPC = −0.091 ± 0.008 нм−1 (ref.40) or −0.11 nm−1 (ref.18); we use the value JDOPC = −0.091 nm−1. The parameters
+                                 measured for POPC are as follows: splay modulus (per monolayer) B = 11 kBT39,41; lateral stretch/compression
+                                 modulus (per monolayer) KA = 117 mN/m39; thickness of the hydrophobic part of the monolayer h = 1.46 nm42;
+                                 spontaneous curvature JPOPC = −0.022 nm−1 (ref.40). The parameters measured for DMPC are as follows: splay
+                                 modulus (per monolayer) B = 6.8 kBT39; lateral stretch/compression modulus (per monolayer) KA = 117 mN/m39;
+                                 thickness of the hydrophobic part of the monolayer h = 1.37 nm39. To the best of our knowledge, the DMPC
+                                 spontaneous curvature has not been reported. However, the measured spontaneous curvature of saturated lipid
+                                 1,2-dipalmitoyl-sn-glycero-3-phosphocholine (DPPC) is JDPPC = +0.068 nm−1 (ref.40). DMPC has a smaller
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                    7
+www.nature.com/scientificreports/
+
+
+
+
+                                 Figure 2. (A) Snapshots of POPC membrane (sideview) of a spontaneously closing pore obtained from
+                                 molecular dynamics. Blue spheres represent polar atoms (phosphorus and nitrogen), red spheres represent
+                                 water molecules. Lipid tails are shown as grey lines. Pore radius determined as described in the “Materials
+                                 and Methods” Section is specifi d above every snapshot. (B) Time course of the pore radius in the molecular
+                                 dynamics simulations of spontaneous pore closure. Red curve — DOPC membrane; black curve — POPC
+                                 membrane, green curve — DMPC membrane. Dotted lines correspond to equilibrium pore radii, calculated
+                                 in the framework of continuum theory. (C) Dependence of the hydrophobicity of the pore boundary on the
+                                 pore lumen radius obtained in molecular dynamics simulations. Red curve — DOPC membrane; black curve
+                                 — POPC membrane; inset, green curve — DMPC membrane. Each curve was averaged over two independent
+                                 simulations.
+
+
+
+                                 volume of the hydrophobic part of the molecules, so it should have a somewhat more positive spontaneous cur-
+                                 vature. Therefore, we assumed that DMPC spontaneous curvature is equal to JDMPC = +0.075 nm−1. Equal tilt
+                                 modulus of Kt = 40 mN/m (per monolayer) was assumed for all lipids20,43.
+                                     In ref.30, the characteristic length of hydrophobic interactions ξh = 1 nm was measured. However, in these
+                                 experiments the hydrophobic surface was rather rigidly bound to a solid support, restricting radial displacements
+                                 possible for the hydrocarbon tails of the lipids forming the hydrophobic belt surface. Such displacements can
+                                 cause ξh to increase. In order to take into account the possibility of such displacements, we made calculations for
+                                 two values of the characteristic length of hydrophobic interactions: ξh = 1 nm and ξh = 1.5 nm. The surface tension
+                                 at the interface between lipid tails and water was assumed at σh = 36 mN/m44.
+
+                                 Molecular dynamics modeling of pore spontaneous closure.                        We performed MD simulations of
+                                 pore closure starting from a hydrophilic pore of the radius of about 3 nm. In Fig. 2A, the cross-section of POPC
+                                 membrane by the plane passing through the pore axis is shown for different pore radii. As the lumen radius of
+                                 the closing pore goes down, the density of polar heads of lipid molecules (blue spheres) gradually decreases at
+                                 the edge of the pore, while the water molecules (red spheres) remain in the lumen. At a pore radius of 0.1 nm, a
+                                 water-filled cylinder, the side surface of which is lined exclusively with hydrophobic chains of lipids (Fig. 2A, last
+                                 frame), i.e. a hydrophobic defect, is formed. The water density inside the cylinder is lower than the density of the
+                                 bulk water, indicating that the difference of water structure inside narrow cavities as compared to the bulk water
+                                 should be taken into account.
+                                     Simulated time dependencies of the pore radius for DOPC, POPC, and DMPC membranes are shown in
+                                 Fig. 2B. On the average, pores close faster in DOPC membranes (red curve), consistently with a somewhat higher
+                                 line tension of the pore boundary compared to POPC membranes (black curve) based on experimental data10
+                                 and the continuum theory of elasticity estimates (Section “DOPC, POPC, and DMPC membranes”). The radius
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                    8
+www.nature.com/scientificreports/
+
+
+                                 of the pore in DMPC membrane decreases very slowly (green curve). The radius reached about 2 nm and then
+                                 fluctuated around this value. The slow decrease of the pore radius is consistent with the small value of line tension
+                                 experimentally determined for DMPC (6.2 pN as compared to 11.5 pN for DOPC membrane under the same
+                                 experimental conditions45), and calculated in the framework of continuum elasticity theory.
+                                     Molecular dynamic simulations of transition from hydrophilic pore to hydrophobic defect can provide
+                                 insights into the mechanism of the process of formation of hydrophilic pore. Pore edge hydrophobicity was eval-
+                                 uated along the trajectory as described in the “Materials and Methods” section. The dependence Sphob(r) is plotted
+                                 in Fig. 2C. For DMPC membrane the pore remained hydrophilic till the end of the simulation trajectory (50 ns);
+                                 the hydrophobicity of the pore is low and virtually constant (inset, green curve). For DOPC and POPC mem-
+                                 branes (red and black curves) the hydrophobicity remained virtually constant down to the pore radius of about
+                                 0.8 nm: the entire pore surface was formed by polar heads of lipids. Upon further decrease of the radius, the edge
+                                 hydrophobicity gradually increased with some surge of thermal noise amplitude at the pore lumen radius of rL ∼
+                                 0.5 nm (Fig. 2C). The overall increase of the hydrophobicity is consistent with the notion that hydrophobic defects
+                                 are formed at small pore radii (Fig. 2A).
+
+                                 Trajectory of pore formation via hydrophobic defect.                    The trajectory of pore formation via hydro-
+                                 phobic defect is analyzed for the reference model lipid and the hydrophobic interaction characteristic length of
+                                 ξh = 1 nm. We vary the half-height of the hydrophobic belt, L, for a given pore radius and plot W(L) dependencies
+                                 (Fig. 3A). At each radius the energy W(L) has a minimum; the minima are marked by color circles on each curve
+                                 (Fig. 3A). Each minimum location determines the optimal height of the hydrophobic belt, 2Loptimal (horizontal
+                                 axis), and the minimal energy value (vertical axis) at given pore radius. The optimal height of the hydropho-
+                                 bic belt depends on the pore radius. The dependence 2Loptimal(r) is plotted in Fig. 3C. Determining the pore
+                                 energy at the minimum (at 2L = 2Loptimal) for each pore radius, we plot the optimal dependence of the pore energy
+                                 W(r) (Fig. 3D). The color circles corresponding to the energy minima of the W(L) dependencies in Fig. 3A are
+                                 marked on the curves of W(r) (Fig. 3D) and 2Loptimal(r) (Fig. 3C). In Fig. 3A the curve W(L) corresponding to r ∼
+                                 0.675 nm has two minima with the identical energies at the heights of the hydrophobic belt of 2L = 0 (hydrophilic
+                                 pore) and 2L = 2.5 nm (hydrophobic defect), separated by an energy barrier of ΔW ∼ 2 kBT (dark blue curve).
+                                 The minima are marked by two dark blue circles. The relatively low height of the barrier implies a reasonably high
+                                 frequency of transitions between the minima. It should be noted that for hydrophilic pore (L = 0) with the neutral
+                                 surface radius of r ∼ 0.7 nm, the pore lumen is almost fully obstructed by polar heads of lipid molecules in the
+                                 midplane (Fig. 3B). Indeed, the neutral surface goes approximately along the interface between the hydrophobic
+                                 tails and polar heads of lipids, with the polar head size being about ∼0.7 nm18. For the hydrophobic belt height
+                                 of 2L = 2.5 nm, there are no polar heads in the lumen and it has to be filled with water, making the membrane
+                                 electrically conductive (Fig. 3B). Thus, if the characteristic time of change of the pore radius is much larger than
+                                 the characteristic time of transitions between the two minima (hydrophilic pore at 2L = 0 and hydrophobic defect
+                                 at 2L = 2.5 nm) separated by a small energy barrier, high frequency fluctuations of electric conductivity must be
+                                 observed for the radius of conductive defect of about 0.7 nm. Such fluctuations, known as “fli ker”, are indeed
+                                 observed experimentally12,46.
+                                     The equal-energy states of the system at r ∼ 0.675 nm have substantially different hydrophobicity of the edge
+                                 (hydrophilic pore at 2L = 0 and hydrophobic defect at 2L = 2.5 nm). Fast transitions between the states should
+                                 result in high frequency noise of pore hydrophobicity. The noise was indeed observed in our MD simulations for
+                                 pores of similar radii (see Fig. 2C). At smaller pore radii, the noise amplitude decreases and the average hydro-
+                                 phobicity of the pore boundary grows (Fig. 2C), as hydrophobic defects become a predominant state as predicted
+                                 based on the continuum theory of elasticity (Fig. 3A).
+                                     At the radius r ∼ 0.675 nm the optimal energy W(r) has a maximum (Fig. 3D, dark blue circle), which determines
+                                 the energy barrier of transition of hydrophobic defect (r < 0.675 nm) to hydrophilic pore (r > 0.675 nm). The energy
+                                 of the hydrophilic pore has a local minimum at r0 ≈ 1.9 nm, which corresponds to a metastable state of the system
+                                 (Fig. 3D). The energy barrier for transition of an intact bilayer (r = 0) into the metastable state (r = r0 ≈ 1.9 nm) is
+                                 about 40 kBT, the energy barrier for a reverse transition from the metastable state to the intact bilayer is about 10 kBT
+                                 for the reference model lipid.
+
+                                 Pore energy and line tension in the framework of the continuous model.                             DOPC, POPC, and
+                                 DMPC membranes. Applying the same algorithm as described in the previous section for the reference model
+                                 lipid, we obtain the dependencies of the pore energy on its radius for DOPC, POPC and DMPC membranes
+                                 (Fig. 4A). All three membranes have metastable states at some pore radii, indicated by vertical dashed lines. The
+                                 same lines are shown in Fig. 2B. For POPC membrane the dependence r(t) obtained from MD modeling has a
+                                 plateau of about 5 ns duration (between 18 and 23 ns) at the radius indicated by the dashed line (Figs 2B, 4A). The
+                                 plateau can be attributed to the system temporarily residing in the metastable state at r ∼ 1.4 nm determined by
+                                 the local minimum of the pore energy of about 4.4 kBT depth (Fig. 4A, black curve). For DOPC membrane, the
+                                 depth of the local minimum is relatively small (less than 2 kBT) (Fig. 4A, red curve), so in the MD simulations
+                                 the system does not stay in the metastable state at r ∼ 1.1 nm long enough for the plateau to be distinguishable
+                                 (Fig. 2B). However, the average slope of the MD dependence r(t) changes in the vicinity of the indicated radius at
+                                 t ∼ 17 ns: the radius decreases faster for r < 1.1 nm (Fig. 2B, red curve), which is in agreement with a somewhat
+                                 faster drop of the calculated pore energy as r → 0 (Fig. 4A, red curve). For POPC membrane, the MD trajectory
+                                 at small radii is quite noisy, but it still allows concluding that the rate of the radius decrease becomes somewhat
+                                 higher for r < 1.4 nm (Fig. 2B, black curve). For DMPC membrane the local minimum at r ∼ 1.9 nm is the deepest
+                                 among the three lipids — about 8 kBT (Fig. 4A, green curve). In the MD modeling, the pore slowly tends towards
+                                 the minimum and fluctuates around it remaining hydrophilic until the end of the calculated trajectory (Fig. 2B,
+                                 green curve).
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                       9
+www.nature.com/scientificreports/
+
+
+
+
+                                 Figure 3. (А) Dependence of pore energy on the hydrophobic belt height, 2L, for the reference model lipid at
+                                 different pore radii (specifi d near each curve in nanometers). The elastic parameters of the reference lipid are
+                                 as follows: Bm = 8 kBT, hm = 2 nm, KAm = 100 mN/m. The dependencies W(L) have minima, marked by color
+                                 circles. For the radius r ∼ 0.675 nm (dark blue curve), pore energy W(L) has two minima with identical energies
+                                 — at 2L = 0 and at 2L = 2.5 nm. (B) Schematic illustration of configur tions, corresponding to two energy
+                                 minima of the dark blue curve of the panel A: hydrophobic defect (2L = 2.5 nm, the hydrophobic belt surface
+                                 is shown in red) and hydrophilic pore (2L = 0) of the same radius (r ∼ 0.675 nm). The states have equal energy,
+                                 but substantially different cross-section of the pore lumen. The states are separated by low energy barrier of ΔW
+                                 ∼ 2 kBT, which implies high frequency of transitions between them. (C) Dependence of the optimal height of
+                                 hydrophobic belt, 2Loptimal, on the pore radius. Loptimal is obtained from positions of minima of the dependencies
+                                 W(L), presented on the panel A and marked by color circles. (D) Dependence of optimal pore energy on the
+                                 radius r for the reference model lipid. The optimal pore energy is the energy at the minima of the dependencies
+                                 W(L), presented on the panel A and marked by color circles. The local minimum of the dependence W(r) at r0 ≈
+                                 1.9 nm corresponds to a metastable state of the system.
+
+
+
+                                     Dividing the dependencies W(r) by the pore perimeter, 2πr, we obtained the corresponding dependencies
+                                 of the line tension, γ(r) (Fig. 4B). The line tension is a non-monotonous function of the pore radius, saturating
+                                 at large radii and having a minimum at the radius of r ∼ 2–4 nm with an abrupt increase at smaller values and
+                                 fi al drop to zero as r → 0. Classical pore formation theory47 disregards this kind of dependence, as do some of
+                                 the more recent theories48. However, the non-monotonous dependence of the line tension on pore radius was
+                                 already obtained in early theoretical studies, in which toroidal shape of the pore boundary was postulated14. The
+                                 non-monotonous dependence of the line tension on pore radius is caused by a non-monotonous dependence of
+                                 energy on the radius (Fig. 4А). Dashed horizontal lines in Fig. 4B correspond to asymptotic values of line tension
+                                 γ0 at large (infin te) pore radius. At large radii, γ tends to the limit of 22.2 pN for DOPC, 17.9 pN for POPC, and
+                                 7.2 pN for DMPC membranes (Fig. 4B). The minimal values of the line tension for hydrophilic pore are 14.2 pN at
+                                 r ∼ 2.3 nm for DOPC (Fig. 4B, red curve); 12.1 pN at r ∼ 3 nm for POPC (Fig. 4B, black curve); and 5.3 pN at r ∼
+                                 4 nm for DMPC (Fig. 4B, green curve). The curves γ(r) for DOPC and POPC almost coincide for r < 2 nm, while
+                                 they differ substantially for larger radii (Fig. 4B).
+                                     For POPC there is no reliable statistics on the experimentally determined values of line tension, to the best of
+                                 our knowledge. T. Portet and R. Dimova10 measured the line tension and reviewed the data for egg PC; the line
+                                 tension is shown to vary in the range of 8.6-42 pN. However, egg PC is a mixture of lipids with different length of
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                10
+www.nature.com/scientificreports/
+
+
+
+
+                                 Figure 4. (A) Dependence of the pore energy on its radius for DOPC (red curve), POPC (black curve) and
+                                 DMPC (green curve) membranes. Vertical dashed lines indicate the radius of a metastable pore for each
+                                 membrane; the dashed lines correspond to those in Fig. 2B. (B) Dependence of the line tension on pore radius
+                                 for DOPC (red curve), POPC (black curve) and DMPC (green curve) membranes. The dependencies were
+                                 obtained by dividing corresponding W(r) from panel A by the pore perimeter, 2πr. Dashed horizontal lines
+                                 correspond to asymptotic values of line tension γ0 at large (infin te) pore radius. (C) Dependencies of the pore
+                                 energy on its radius for DOPC membrane for various experimentally determined sets of elastic parameters,
+                                 built taking into account the confide ce interval of the elastic parameters. (D) Dependencies of the line tension
+                                 on the pore radius for DOPC membrane, obtained by dividing the energy W(r) (from panel C) by the pore
+                                 perimeter, 2πr. Dashed horizontal lines correspond to minimal and maximal asymptotic values of line tension
+                                 γ0 at large (infin te) pore radius.
+
+
+
+                                 hydrocarbon chains and different degree of saturation. According to Avanti49, POPC content in eggPC is about
+                                 60%.
+                                     To the best of our knowledge, for DMPC there are no statistically reliable data on the value of the line tension
+                                 either. However, E. Evans and co-workers present the data for diC13:0 lipid, which is quite similar to DMPC
+                                 (diC14:0); the reported value is 6.2 pN for pores of the radius of a few nanometers45. Th s value is slightly higher
+                                 than our calculated minimal value for small radii (∼5.2 pN), but in the work ref.45 the pores are formed by
+                                 application of the lateral tension, which, as we demonstrate in the accompanying paper19, should be expected to
+                                 increase the line tension somewhat. In the work ref.50 the authors experimentally determined the line tension for
+                                 large (∼1 µm) pores formed in 1,2-dilauroyl-sn-glycero-3-phosphocholine (DLPC), and DPPC. The correspond-
+                                 ing values are 2.5 ± 0.3 pN; 9.5 ± 1.0 pN. It is found that each methylene group of lipid acyl chain contributes
+                                 0.7 ± 0.2 pN to the line tension. Thus, for DMPC one can obtain 2.5 + 4·0.7 = 5.3 ± 1.1 pN if add the contribution
+                                 of four methylene groups to the line tension of DLPC, or 9.5 − 4·0.7 = 6.7 ± 1.8 pN if subtract the contribution
+                                 of four methylene groups from the line tension for DPPC. Our calculated value for large pores (γ0 ∼ 7.2 pN) lies
+                                 close to the upper boundary of the phenomenologically derived range50.
+                                     In order to calculate the energy and the line tension of the pore, we utilized experimentally determined val-
+                                 ues of the elastic parameters. These values are known with fin te uncertainties, which are presented for DOPC
+                                 membranes in the section “System parameters”. We combined different limiting values of the elastic parame-
+                                 ters — the upper and lower limits of the experimental confide ce interval — to distinct sets and calculated the
+                                 dependencies of the pore energy, W(r) (Fig. 4C), and of the line tension γ(r) (Fig. 4D) for DOPC membrane.
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                 11
+www.nature.com/scientificreports/
+
+
+                                  γ, pN         Our average value   Our limiting values   Experimentally determined values
+                                  Small pores   14.2                12.5–17.0                                                11.545   10.551   11.652
+                                                                                          6.9 or
+                                  Large pores   22.2                19.5–27.4                      11.450   27.710   1854
+                                                                                          20.753
+
+                                 Table 1. Line tensions of pore edge in DOPC membrane. Our calculated values are presented on Fig. 4B
+                                 (average values) and Fig. 4D (limiting values). Small pores correspond to the local minimum of the line tension
+                                 dependence γ(r); large pores correspond to r → ∞.
+
+
+                                 The curves generated for different sets of the elastic parameters form a spectrum of possible dependencies W(r)
+                                 and γ(r) (Fig. 4C,D, shown in light grey). The depth of the local energy minimum, W(r), varies in the range 0 to
+                                 2 kBT (Fig. 4C). The asymptotic value of the line tension for large (infin te) pore radius varies in the range γ0 ∼
+                                 19.5–27.4 pN (Fig. 4D, dashed lines); the minimal value of the line tension for hydrophilic pore is 12.5 pN, which
+                                 is achieved at the pore radius of 2.4 nm (Fig. 4D). For DOPC membranes, the results of our calculations along
+                                 with the experimentally determined values of the line tension are summarized in Table 1.
+                                     From Table 1 it is seen that the experimentally determined values of the line tension depend on the measure-
+                                 ment method, or, more precisely, on the size of the pore for which the line tension was obtained. For large macro-
+                                 scopic pores (r ≥ 1 µm) the experimental values of the line tension are of the order of 20 pN as obtained in three
+                                 works10,53,54; our calculated values are thus in good agreement with these experimental data. In the work ref.53
+                                 two values of the line tension are obtained for DOPC: 6.9 pN for DOPC from Sigma, and 20.7 pN for DOPC from
+                                 Avanti and from Fluka. The authors attribute the lower value to the presence of small amount of impurities, treat-
+                                 ing the higher value as being more reliable. In the work ref.50 the reported value of the line tension for large pores
+                                 is 11.4 pN, which notably deviates from ∼20 pN. However, the experimental conditions of this work substantially
+                                 differ from those of the works refs10,53,54 by complete absence of sugars and presence of 11 mM MgCl2 in the bath-
+                                 ing solution. Bivalent ions Mg2+ can cause clustering of lipids, which can lead to alteration of membrane elastic
+                                 properties, especially, spontaneous curvature of its composing monolayers. Clustered lipids can be considered as
+                                 an impurity, which may heterogeneously distribute between pore edge and the bulk membrane, thus leading to
+                                 decrease of the effective line tension53.
+                                     For small pores, the radius of which is of the order of a few nanometers, the experimental values of the line
+                                 tension lie in a narrow range of 10-12 pN45,51,52. These values are somewhat beyond the range of the γ(r) curves
+                                 presented in Fig. 4D. We hypothesize that this can be explained by the elastic parameters utilized in our calcula-
+                                 tions being determined in different experimental systems and under different conditions. More specifi ally, the
+                                 line tension and the elastic moduli of splay and lateral stretch/compression are determined in the refs10,39,45 on
+                                 giant unilamellar vesicles (GUV) in sugar-containing solution with small amount of salt (1 mM NaCl in ref.10),
+                                 while the spontaneous curvatures are measured in the refs18,40 on monolayers in inverted hexagonal phase lacking
+                                 sugars and salt in the aqueous bath. It is shown that the presence of 200 mM of sugar in the bathing solutions
+                                 can cause a decrease of membrane splay rigidity by a factor of two or more55; such concentrations are charac-
+                                 teristic for experiments with GUVs. It is reasonable to assume that sugars can also affect the spontaneous cur-
+                                 vature, although such kind of influence had not been quantitatively analyzed. Thus, the spontaneous curvature
+                                 of the monolayers constituting the membrane of GUVs is not exactly known, while, as we demonstrate below
+                                 (Fig. 5A,B), the spontaneous curvature strongly affects the pore line tension.
+                                     Formally using Eq. (1), the critical radius of pores formed in DOPC membranes by application of the lateral
+                                 tension σ0 can be estimated as:
+                                                                                       γ     11 pN
+                                                                                r⁎ =      °        ° 1. 6 nm,
+                                                                                       °0   7 mN/m                                                      (23)
+                                 where a typical value of the lateral tension σ0 = 7 mN/m and the line tension measured for subcritical pores,
+                                                                                                     45
+
+                                 γ ∼ 11 pN (Table 1), were assumed. The corresponding line tension calculated for such a pore radius in the
+                                 framework of the continuum theory is substantially higher, γ ∼ 25 pN (Fig. 4B, red curve). However, the Eq. (1)
+                                 is derived for infin tely thin films lacking any internal structure6. If pore radius is equal to or smaller than the
+                                 membrane thickness, the membrane cannot be considered as an infin tely thin film. Besides, during pore for-
+                                 mation, orientation of lipid molecules changes from vertical in the intact bilayer to horizontal in a hydrophilic
+                                 pore (Fig. 1A), i.e. crucial change of membrane structure takes place. Th s also means that the membrane in this
+                                 process cannot be considered as a structureless film. The equations used in the recent papers on pore formation
+                                 in lipid membranes are modified and generalized by introduction of various pre-pore states45,52,56, although still
+                                 maintaining the assumption that the line tension is constant, at least for some range of radii. At the same time, if
+                                 one divides the presented dependencies45,52,56 of pore energy on pore radius, W(r) (for zero lateral tension), by
+                                 the pore perimeter (2πr), the resulting line tension γ = W(r)/(2πr) will be far from constant if considered in the
+                                 whole range of pore radii. Thus, for practical applications generalization of the Eq. (1) is unavoidable because
+                                 Derjaguin model is very rough approximation for the dependence of the pore energy on the pore radius, failing
+                                 to yield a satisfactory explanation of the experimentally observed pore formation kinetics45,52,56. Th s is because
+                                 membranes have a fin te thickness39,42,45 and possesses internal structure20, which in our continuum approach is
+                                 modeled by introduction of a vector fi ld of directors, n, characterizing the average orientation of lipid molecules.
+                                 The critical radius should thus be obtained from the position of the maximum of the pore energy W(r) at a given
+                                 lateral tension. In the accompanying paper19, the calculated position of the maximum for DOPC is r* ∼ 4 nm for
+                                 the lateral tension ∼7 mN/m, thus resulting in substantially smaller (than 25 pN) values of the calculated line
+                                 tension of subcritical pores (Fig. 4B).
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                        12
+www.nature.com/scientificreports/
+
+
+
+
+                                 Figure 5. Dependence of energy (А,C,E,G) and line tension (B,D,F,H) of the pore on its radius r obtained
+                                 based on the continuum theory of elasticity for model lipid bilayers. Blue curves in all plots correspond to
+                                 the reference model lipid (Bm = 8 kBT, KAm = 100 mN/m, hm = 2 nm, J0 = 0). (A,B) Spontaneous curvatures
+                                 Jm = +0.1 nm–1 (magenta curves) and Jm = –0.1 nm–1 (green curves); (C,D) splay moduli Bm = 5.3 kBT (magenta
+                                 curves) and Bm = 12 kBT (green curves); (E,F) lateral stretch/compression moduli KA = 67 mN/m (magenta
+                                 curves) and KA = 150 mN/m (green curves); (G,H) thicknesses of the hydrophobic part of monolayer hm = 3 nm
+                                 (magenta curves) and hm = 1.3 nm (green curves). All parameters except indicated are taken the same as of the
+                                 reference model lipid. Dashed horizontal lines on the panels B,D,F,H correspond to asymptotic values of line
+                                 tension γ0 at large (infin te) pore radius.
+
+
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                          13
+www.nature.com/scientificreports/
+
+
+                                 Model lipid membranes. In Fig. 5, the energy and line tension calculated based on the elasticity theory for con-
+                                 tinuous medium are plotted as functions of the pore radius for different model lipids. Figure 5B,D,F,H show that
+                                 line tension is a non-monotonous function of the pore radius, saturating at large radii and having a local mini-
+                                 mum at the radius of r ∼ 3–8 nm with abrupt increase at smaller values (r ∼ 0.6–0.8 nm) and fi al drop to zero on
+                                 the stage of hydrophobic defect as r → 0. The non-monotonous dependence of the line tension on pore radius is
+                                 caused by a non-monotonous dependence of energy on the radius (Fig. 5А,C,E,G).
+                                     Trajectories of pore formation via hydrophobic defect for model lipids with different spontaneous curvatures
+                                 are shown in the Fig. 5A for characteristic lengths of hydrophobic interaction of ξh = 1 nm and ξh = 1.5 nm. The
+                                 energy barrier to pore formation from a hydrophobic defect decreases at negative spontaneous curvatures of the
+                                 membrane monolayers and increases at positive spontaneous curvatures. Th s behavior is the opposite of that for
+                                 the line tension (Fig. 5B). Change of the model lipid spontaneous curvature from −0.1 nm−1 to +0.1 nm−1 causes
+                                 the energy barrier to increase by ~10 kBT (from 33 kBT to 43 kBT). The energy barrier for the reverse transition
+                                 (hydrophilic pore closure) is increasing at higher spontaneous curvatures, being ~5 kBT at the Jm = −0.1 nm−1;
+                                 and ∼20 kBT at Jm = +0.1 nm−1 for the model lipid. The barriers are weakly sensitive to changes of the charac-
+                                 teristic length of hydrophobic interactions, ξh (see Fig. 5A). The radius of transition from a hydrophobic defect
+                                 to a hydrophilic pore does depend on it, increasing by about 0.1 nm when ξh changes from 1 to 1.5 nm. Overall,
+                                 the radius of transition to hydrophilic pore increases with the increase of spontaneous curvatures, elastic moduli
+                                 and characteristic length of hydrophobic interactions. The absolute changes of the radius are, however, minute:
+                                 they vary within a narrow band with the width of about a few angstroms for the entire spectrum of parameters
+                                 and lipid species considered (Fig. 5A), as opposed to line tension differing by the factor of up to 4.5 (see Fig. 5B).
+                                 Hereafter, the results of calculations are presented only for the hydrophobic interaction length of ξh = 1 nm.
+                                     Major portion of elastic energy of a hydrophilic pore is stored in splay deformation. Th s follows from com-
+                                 parison of characteristic energy densities of deformations. Tilt and lateral stretch/compression moduli have the
+                                 dimensionality of energy per unit area, while the dimensionality of splay modulus is energy. To enable compar-
+                                 ison, Bm should be divided by square of the characteristic length of lipid monolayer that scales together with the
+                                 Bm, e.g., its thickness hm = 2 nm. Thus, the characteristic energy density of splay is Bm/hm2 = 8 mN/m; whereas
+                                 for tilt and lateral stretch/compression they are Kt = 40 mN/m and KAm = 100 mN/m, respectively. Thus, splay is
+                                 the softest deformational mode storing the major part of the elastic energy. Th s is illustrated by Fig. 5E,F, where
+                                 the variation of the splay moduli by the factor 1.5 results in change of the line tension by almost the same factor.
+                                 Lateral stretch/compression is the most rigid deformational mode; hence, there is almost no change in the total
+                                 elastic energy and the line tension of the pore (Fig. 5C,D) upon variation of the lateral stretch/compression mod-
+                                 ulus KA by the factor of 1.5. The characteristic energy density of tilt deformation is intermediate. However, we
+                                 do not vary the tilt modulus, since, according to estimation of the work ref.20, Kt should be approximately equal
+                                 to the surface tension at lipid tails/water interface, i.e. should not strongly depend on lipid composition of the
+                                 membrane.
+                                     Splay deformation is determined by the sum of the principal curvatures of the neutral surface less the mon-
+                                 olayer spontaneous curvature22. The curvature of the pore boundary surface has a positive meridional and a neg-
+                                 ative equatorial components, the meridional one being nearly constant and equal to 1/h, whereas the equatorial
+                                 curvature strongly depends on the radius, being of the order of −1/r. For the pore radius of r ∼ h these compo-
+                                 nents practically annihilate, 1/h − 1/r ≈ 0, causing an energy minimum to occur at the radius of a few nanome-
+                                 ters. At zero spontaneous curvature (Figs 3D and 5A blue curve), the energy minimum is attained almost exactly
+                                 at r = h. Negative spontaneous curvature shifts the minimum towards smaller pore radii (Fig. 5А, green curve);
+                                 positive curvature causes the opposite shift (Fig. 5А, magenta curve). The line tension minimum is at the radius
+                                 of a few nanometers. Line tension and energy of the pore boundary notably depend on the spontaneous curva-
+                                 ture of the membrane monolayer (Fig. 5A,B). At large pore radii, the deformation energy of the pore boundary
+                                 is determined by large positive meridional curvature ∼1/h. Thus, the boundary energy and the asymptotic value
+                                 of line tension γ0 (for r → ∞) decrease in case of positive spontaneous curvature (Fig. 5B, magenta curve), and
+                                 increase if it is negative (Fig. 5B, green curve). At small radii, i.e. at r < 1.5 nm for the selected values of parame-
+                                 ters, negative equatorial curvature becomes prevalent, causing inversion of the pore energy dependence on the
+                                 spontaneous curvature: positive spontaneous curvature increases the energy of the boundary and vice versa (see
+                                 magenta and green curves on Fig. 5А). At small pore radii, the pore boundary line tensions in the membranes
+                                 made of lipids with different spontaneous curvature converge (see Fig. 5B): the line tension difference between the
+                                 model lipid with positive and negative spontaneous curvatures tends to ~12.5 pN at infin te pore radius (compare
+                                 green and magenta dashed horizontal lines on Fig. 5B), but vanish at the pore radius of ∼2 nm (compare green
+                                 and magenta curves on Fig. 5B). It is also in qualitative agreement with the experimental results presented in ref.10
+                                 and in Table 1: the line tensions measured for large radius pores in the membranes of different composition differ
+                                 much more signifi antly than those measured on small pores.
+                                     The energy barrier of the transition from hydrophobic defect to hydrophilic pore depends on spontaneous
+                                 curvature of the monolayer. The energy of the hydrophilic pore depends on spontaneous curvature (Fig. 5A),
+                                 because this energy is largely determined by splay deformations. With the gradual transformation of the hydro-
+                                 philic pore into a hydrophobic defect, we replace the highly deformed equatorial part of the pore with a hydro-
+                                 phobic cylinder whose interfacial tension depends on the radius. Th s process becomes favorable when the elastic
+                                 energy of the equatorial pore region is greater than the energy of contact of the hydrophobic cylinder of the same
+                                 radius with water. The elastic energy of the equatorial region depends on the magnitude of the spontaneous cur-
+                                 vature of the monolayer. Thus, the radius and barrier of the transition between hydrophilic pore and hydrophobic
+                                 defect should also depend on the spontaneous curvature of the monolayer (Fig. 5A).
+                                     The predominance of the positive meridional curvature ∼1/h at large pore radius results in about 1.5 times
+                                 smaller line tension of the pore in a thicker bilayer (hm = 3 nm) compared to the reference bilayer (Fig. 5H,
+                                 magenta curve), while the line tension of the pore in a thinner bilayer (hm = 1.3 nm) is about 1.5 times larger
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                    14
+www.nature.com/scientificreports/
+
+
+Pore radius, r, nm    0.2            0.4            0.6           1              2             5              10            15             200
+Splay energy, kBT/%   0.03 0.68%     0.46 2.74%     2.45 7.18%    32.4 90.4%     26.5 86.3%    45.5 80.0%     103 80.9%     166 81.6%      2622 83.4%
+Tilt energy, kBT/%    0.06 1.27%     0.57 3.45%     2.54 7.43%    1.70 4.8%      2.70 8.8%     7.90 14.0%     16.9 13.3%    25.8 12.7%     356 11.3%
+Stretching energy,
+                      0.01 0.25%     0.18 1.07%     1.11 3.25%    1.70 4.8%      1.50 4.9%     3.50 6.0%      7.40 5.8%     11.6 5.7%      168 5.3%
+kBT/%
+Hydrophobic energy,
+                      4.33 97.8%     15.5 92.7%     28.1 82.2%    0 0%           0 0%          0 0%           0 0%          0 0%           0 0%
+kBT/%
+Total energy, kBT     4.41           16.6           34.1          35.8           30.7          56.9           127           204            3145
+Line tension, pN      14.0           26.4           36.2          22.8           9.77          7.24           8.09          8.66           10.0
+
+
+                                   Table 2. Contributions of different deformational modes to the total energy of the pore edge in the membrane
+                                   made of the reference model lipid.
+
+
+
+
+                                   Figure 6. Dependence of energy (А) and line tension (B) of the pore on its radius r obtained based on the
+                                   continuum theory of elasticity for the model lipid bilayers. Blue curves correspond to the reference model lipid
+                                   (Bm = 8 kBT, KAm = 100 mN/m, hm = 2 nm, J0 = 0); green curves — to model lipid with hm = 3 nm, Bm = 12 kBT;
+                                   magenta curves — to model lipid with hm = 1.3 nm, Bm = 5.3 kBT. All other parameters are the same as for the
+                                   reference model lipid. Dashed horizontal lines on the panel B correspond to asymptotic values of line tension γ0
+                                   at large (infin te) pore radius.
+
+
+
+                                   than for the reference bilayer (Fig. 5H, green curve). The pore energy minimum at the radius of r ≈ h is clearly
+                                   illustrated by Fig. 5G. Note that variation of the elastic moduli does not change the energy minimum position
+                                   (Fig. 5C,E).
+                                       Table 2 summarizes absolute and relative contributions to the energy of the hydrophobic defect and hydro-
+                                   philic pore along the optimal trajectory of pore formation for the reference model lipid. On the stage of the hydro-
+                                   phobic defect (r < 0.675 nm) the major contribution to the energy is from the hydrophobic belt. When the pore
+                                   radius exceeds about 0.675 nm, the hydrophobic belt vanishes, and the pore becomes hydrophilic. The major part
+                                   of the elastic energy of hydrophilic pore is stored in splay deformations (Table 2).
+                                       From Fig. 5E–H it is seen that an increase of the splay modulus Bm by the factor 1.5 and a decrease of the mon-
+                                   olayer thickness hm by the same factor result in almost equal change of the limiting line tension γ0 (from 10.0 pN
+                                   to 13.2–13.9 pN). Besides, a decrease of the splay modulus and an increase of the monolayer thickness, both by
+                                   the factor 1.5, result in almost equal decrease of the limiting line tension γ0 (from 10.0 pN to 7.1–7.4 pN). Th s
+                                   observation prompts an assumption that for zero spontaneous curvature the limiting value of the line tension is
+                                   proportional to the ratio γ0 ∼ Bm/hm. To test the hypothesis, we considered pores in membranes made of three
+                                   model lipids with almost the same ratio of Bm/hm: i) the reference model lipid, Bm = 8 kBT, hm = 2 nm (Fig. 6, blue
+                                   curves); ii) model lipid with Bm = 5.3 kBT, hm = 1.3 nm (Fig. 6, magenta curves); iii) model lipid with Bm = 12 kBT,
+                                   hm = 3 nm (Fig. 6, green curves).
+                                       According to Fig. 6, both the energies and the line tensions of the pores almost coincide at large (infinite) pore
+                                   radius. However, at small radii the curves differ substantially. In particular, the energy minimum (Fig. 6A) still
+                                   remains at the position r ∼ hm, which is different for the model lipids considered. Combining high splay modulus
+                                   and increased monolayer thickness (Bm = 12 kBT, hm = 3 nm) results in unaltered limiting line tension γ0, while
+                                   the transition barriers grow ultimately, to 70 kBT for forming the hydrophilic pore from the hydrophobic defect
+                                   and to 21.5 to close the hydrophilic pore (Fig. 6A, green curve). On the contrary, low splay modulus and small
+                                   monolayer thickness (Bm = 5.3 kBT, hm = 1.3 nm) lead to abrupt drop of the transition barriers to 22.5 kBT (for-
+                                   mation of hydrophilic pore from hydrophobic defect) and 3.5 kBT (closing of the hydrophilic pore), respectively,
+                                   at almost constant value of the limiting line tension γ0 (Fig. 6A, magenta curve). In principle, one can carefully
+
+
+Scientific    Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                      15
+www.nature.com/scientificreports/
+
+
+                                 adjust lipid splay modulus and monolayer thickness by choosing lipids with varying length of hydrocarbon tails
+                                 and degree of saturation. From the results illustrated by Fig. 6 we can predict that if two lipids have the same B/h
+                                 ratio (and zero spontaneous curvature), they should have the same line tension γ0 measured on large pores (r →
+                                 ∞) (Fig. 6B), whereas the line tension of small pores formed in the membranes made of these lipids can differ
+                                 substantially (Fig. 6B).
+
+                                 Discussion
+                                 We have developed a model of hydrophilic pore formation from an intact bilayer through a hydrophobic defect.
+                                 The energy of the pore boundary was calculated with the use of liquid crystal elasticity theory adapted to lipid
+                                 membranes20. Since this theory was developed for small deformations, it is not directly applicable to pore bound-
+                                 ary. However, by decomposing the boundary into smaller parts and defini g deformations within each part as
+                                 deviations from its own reference surface the deformations can be made small enough to allow decreasing the
+                                 artific al overestimation of the calculated elastic energy. The main criterion of adequacy of the assumptions made,
+                                 including the membrane decomposition into segments, is agreement of the results with the experimental data.
+                                     One of the key parameters of membrane stability with respect to pore formation, the line tension of the pore
+                                 boundary, was found to be a function of the elastic parameters of the membrane and the pore radius (Figs 4, 5).
+                                 Therefore, depending on the experimental technique, different values of line tension can be obtained for mem-
+                                 branes of identical compositions, and equal values of line tension can be measured for pores in substantially
+                                 different membranes.
+                                     We used pore radius in the equatorial plane r and half-height of the hydrophobic belt L as generalized coor-
+                                 dinates defining pore state. Minimizing the energy with respect to L for each fi ed r, we obtained the optimal
+                                 trajectory of pore formation. In our MD trajectories we observed a state corresponding to the hydrophobic defect,
+                                 the walls of which are partly formed by lipid tails, just before complete closure of pre-formed pores (Fig. 2A).
+                                 In a coarse-grain (CG) MD modeling, T.V. Tolpekina and co-workers57 observed pore formation through local
+                                 decrease of lipid head density, rather than through hydrophobic defects. However, in the CG representation water
+                                 molecules are considered as particles equivalent to polar lipid heads, i.e. they are relatively large. Th s can alter
+                                 the optimal trajectory of pore formation due to geometrical restraints: at small radii, the large water particles do
+                                 not fit the narrow channel, and energetically favorable hydrophilic pore can be formed only when the channel
+                                 radius becomes large enough to accommodate these particles. Later on, absence of the hydrophobic defect on the
+                                 trajectory of pore formation was reported based on all-atom MD modeling58. However, in this work the size of
+                                 the simulation box is such that the membrane is subjected to large effective lateral pressure of about 10 mN/m.
+                                 Th s can lead to obstruction of a narrow channel by lipids that maximize lateral scatter due to insuffici cy of the
+                                 area per molecule.
+                                     Clearly, hydrophobic belt with a precisely defi ed boundary (Fig. 1B) is only a convenient model. In our
+                                 MD modeling of pore closure, we merely observe the increase of the average hydrophobicity of the pore edge
+                                 (Fig. 2C). The hydrophobic tails occur on the pore boundary surface randomly (Fig. 2A) and accordingly create
+                                 local changes of hydrophobic and elastic properties, rather than forming a geometrically perfect cylindrical belt.
+                                 However, following an approach similar to Gibbs method of excess values59, we can artific ally divide the averaged
+                                 mixed configur tion (monolayer with somewhat reduced density of polar lipid heads) into two pure config -
+                                 rations (purely hydrophobic belt and vertical monolayer with equilibrium density of polar lipid heads), homo-
+                                 geneous up to their boundary — circular lines {r, ±L}, thus having zero-area boundary layer. In this sense, the
+                                 local decrease of lipid heads density, obtained as the intermediate structure of pore formation in works refs57,58,
+                                 is somewhat similar to the hydrophobic defect postulated in the present work and observed in our MD (Fig. 2A).
+                                 Another reason for introducing a hydrophobic defect as an intermediate stage of pore formation is that the initial
+                                 state of intact bilayer and the fi al state of hydrophilic pore can thus be continuously and seamlessly connected.
+                                 In earlier works12,13 the pre-pore state was represented by a simpler model of a hydrophobic cylinder spanning
+                                 the entire membrane thickness of 2 h. However, such a construct cannot be continuously transformed into a
+                                 hydrophilic pore without allowing variations of the cylinder height and deformations of the membrane around
+                                 the cylinder, which essentially is how we obtained the hydrophobic defects.
+                                     In the MD simulations, we deliberately made no attempts to calculate the pore energy as a function of its
+                                 radius because a simulation in a thus restricted phase space would be misleading, i.e. the predicted phase tra-
+                                 jectory of pore formation would be exclusively determined by the arbitrary choice of coordinate and have no
+                                 relevance to the actual phase trajectory. Effectively, it would mean collapsing a 2D phase portrait to its 1D pro-
+                                 jection17,57,58. According to our results, two coordinates, r and L, defi e the state of the system at least for small
+                                 pore radii. To avoid possible artifacts originating from the incorrect choice of the pore formation coordinate, we
+                                 simply allowed the pre-formed pore to close spontaneously. Thus, we cannot determine the system energy along
+                                 the trajectory (it is impossible for spontaneous closing), but we were able to analyze the intermediate structures
+                                 formed along the trajectory.
+                                     One of the outputs of our MD modeling is the dependence of the pore radius on time, r(t) (Fig. 2B). In the
+                                 work ref.60, the following equation was obtained for the rate of spontaneous pore closure:
+                                                                                  dr     γ
+                                                                                     =−      ,
+                                                                                  dt    4° h                                                      (24)
+                                 where η is the dynamic viscosity of the membrane and h is the monolayer thickness. At the fi st glance, the
+                                 dependencies of r(t) obtained for DOPC, POPC and DMPC by MD are nearly linear (Fig. 2B) prompting a con-
+                                 clusion that the line tension should be constant and independent on the pore radius:
+
+
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                  16
+www.nature.com/scientificreports/
+
+
+
+                                                                              dr              γ
+                                                                                 = const = −      .
+                                                                              dt             4° h                                                    (25)
+                                     However, the relation (24) inherently relies on the assumption that the line tension is constant . In practice,
+                                                                                                                                          60
+
+                                 this equation is only used for describing the evolution of optically visible micron-sized pores49,53,60, where the
+                                 assumption of line tension constancy holds true with a high accuracy. The relation is derived by equating the vis-
+                                 cous force to the effective mechanical force driving changes of the pore radius. For the case of radius-dependent
+                                 line tension, the equation transforms into the following:
+
+                                                     dr      1   dW     1  d                 1              dγ 
+                                                        =−     ⋅    =     ⋅ (2πrγ (r )) = −      γ (r ) + r 
+                                                     dt    8πηh dr    8πηh dr               4° h  
+                                                                                                            dr                                    (26)
+                                    Differential equation (26) for dr/dt = V = const resolved for γ yields:
+                                                                                                  C
+                                                                                γ (r ) = 4Vhη +     ,
+                                                                                                  r                                                  (27)
+                                 where C is the integration constant. The dependence is similar to the predictions of the continuum theory (Figs 4–6):
+                                 it accounts for growth of the line tension of the hydrophilic pore as the pore radius decreases. However, it fails to
+                                 predict the local minimum of line tension at the radius of a few nanometers and an abrupt decrease of the line
+                                 tension after transition into hydrophobic defect. Besides, the r(t) dependencies obtained from our MD modeling
+                                 are not linear (Fig. 2B). More specifi ally, two straight lines with different slopes intersecting at r ∼ 1.3 nm, t ∼
+                                 17 ns can provide a fair approximation of the time course for DOPC (Fig. 2B, red curve). The r(t) dependence for
+                                 POPC can be roughly approximated by three straight lines with different slopes: i) from r ∼ 3 nm to r ∼ 1.4 nm
+                                 (from t = 0 to t ∼ 18 ns); ii) a horizontal plateau at r ∼ 1.4 nm for about 5 ns (from t ∼ 18 ns to t ∼ 23 ns); iii) from
+                                 r ∼ 1.4 nm to r = 0 (from t ∼ 23 ns to t ∼ 30 ns). The r(t) dependence for DMPC cannot be meaningfully decom-
+                                 posed into quasy-linear segments at all. The pore slowly reached the radius of r ∼ 1.9 nm corresponding to the
+                                 local minimum of the pore energy (metastable state) (Fig. 4A, green curve), and then fluctuated around it until
+                                 the end of the MD trajectory, remaining in the hydrophilic domain.
+                                     Molecular dynamic simulations with the use of potential of mean force (PMF) were used in ref.17 to analyze
+                                 the pore energy landscape. PMF calculations are very sensitive to proper choice of a reaction coordinate. The
+                                 authors used three different coordinates: pore radius, distance from the phosphate group of a certain lipid mol-
+                                 ecule to equatorial plane of the membrane, and water density in the pore lumen. Pores could be formed along
+                                 any of these coordinates, but strong hysteresis existed between the pore opening and closure simulations. These
+                                 results are in good agreement with our findings. Analysis of the trajectory of pore formation from an intact
+                                 bilayer through a hydrophobic defect (Fig. 3A) reveals that the state of the system cannot be fully defined by a
+                                 single coordinate: at the pore radius of r ∼ 0.7 nm, substantially different states characterized by hydrophobic belt
+                                 heights of 2L = 0 and 2L = 2.5 nm have the same energy, i.e. are equally probable. Thus, pore radius alone does not
+                                 defi e the system state, and this uncertainty manifests itself in the most interesting part of the trajectory — the
+                                 region of transition between the hydrophobic defect and hydrophilic pore. Likewise, the half-height of the hydro-
+                                 phobic belt, which can be defi ed as a distance from the phosphate group of a certain lipid molecule to equatorial
+                                 plane, cannot be used as a single coordinate fully describing the state of the system. Indeed, the hydrophilic pore
+                                 with L = 0 can have different radii. Water density in the pore lumen is, in a sense, a parameter combining the
+                                 radius and half-height of the hydrophobic belt. However, according to Marcelja approach, which we used for
+                                 calculating the hydrophobic defect energy28,29, when the half-height of the hydrophobic belt is fixed, the order
+                                 parameter of water, which is related to water density, monotonously changes with the belt radius. Thus, the radius
+                                 and the half-height of the hydrophobic belt can be simultaneously changed in such a manner that the average
+                                 water density in the pore lumen would remain constant, once again providing an example of two substantially
+                                 different states of the system corresponding to the same value of the coordinate.
+                                     The hysteresis between pore opening and closure observed in the work ref.17 appears to refl ct the existence
+                                 of a metastable state. In our model, a hydrophilic pore having the radius of r ∼ 1–2 nm for DOPC, POPC, and
+                                 DMPC (Fig. 4A) should correspond to this metastable state. In the above mentioned molecular dynamics studies
+                                 of transversal pore formation57,58, the authors report absence of local minimum of pore free energy at small radii.
+                                 However, the existence of metastable conducting defects of small radii is consistent with experimental data45,46,56.
+                                 Besides, the physical reason behind the free energy local minimum at the pore radius of about 1–2 nm is quite
+                                 straightforward: at this radius positive meridional and negative equatorial curvatures of the edge optimally com-
+                                 pensate each other, thus optimizing the major (splay) contribution to the elastic energy (Table 2).
+                                     The strong dependence of the results on the simulation system dimensions under imposed periodical bound-
+                                 ary conditions observed in the ref.17 is consistent with the pore boundary shape we have calculated. Deformations
+                                 around the pore boundary extend to the distance of ∼6 nm (Fig. 7), i.e. two pores do not interact as long as the
+                                 distance between their edges exceeds ∼12 nm, which defi es the required size of the simulation box.
+                                     The calculations in the ref.17 were performed for ≤ 512 lipid molecules, wherefrom the size of the box can be
+                                 estimated to be about 13 × 13 nm. Thus, for a smaller system (64, 128, or 256 lipid molecules17) the influence of
+                                 periodic boundary conditions has to be considerable indeed.
+
+                                 Conclusions
+                                 We have developed a theoretical model of the pore edge structure. The model predicts a non-monotonous
+                                 dependence of the line tension on the radius of the pore. Thus, for the same lipid composition, different values of
+                                 the line tension can be determined experimentally, depending on the pore radius, for which it is determined. The
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                      17
+www.nature.com/scientificreports/
+
+
+
+
+                                 Figure 7. The shape of DOPC membrane in the vicinity of the pore edge (r = 1.5 nm) calculated in the
+                                 framework of the continuum theory. Vertical monolayer region is shown in yellow; horizontal bilayer region is
+                                 shown in blue. Elastic deformations extend to about 6 nm around the pore boundary.
+
+
+                                 calculated values of the line tension for the three lipids we investigated are close to those measured experimen-
+                                 tally both for large pores and pores of the radii of the order of a few nanometers. The obtained result that the line
+                                 tension depends on pore radius forces generalize the Derjaguin equation, Eq. (1), as:
+
+                                                                                    E(r ) = 2πrγ (r ) − πr 2σ0                                                        (28)
+                                      In the accompanying paper we further demonstrate that the line tension also depends on the lateral tension,
+                                                                      19
+
+                                 i.e. γ = γ(r, σ0).
+                                      From the molecular dynamics simulations, it follows that the spontaneous closure of the pore passes through
+                                 a hydrophobic defect. We assumed that the formation of the pore (a reverse process) also goes through the hydro-
+                                 phobic defect. Th s allowed developing a detailed theoretical model of the pore formation process. To the best of
+                                 our knowledge, this is the fi st model to provide a continuous trajectory from an intact bilayer to a hydrophilic
+                                 pore through hydrophobic defect, with gradual change of lipid orientation from vertical in the intact bilayer to
+                                 horizontal in the hydrophilic pore.
+                                      It is shown that the transition of the hydrophobic defect to the hydrophilic pore is stochastic process, since in
+                                 the vicinity of the transition point these two states have the same energy and they are separated by only a small
+                                 energy barrier (units of kBT). Because the luminal area of hydrophilic pore and the hydrophobic defect differs
+                                 greatly, the transitions between these two states must be accompanied by a high-frequency noise of the electrical
+                                 conductivity of the membrane, and the noise amplitude should be relatively stable. Th s noise referred to as a
+                                 fli ker is actually observed experimentally.
+                                      In the future, for general theoretical description of the process of transverse pore formation, the
+                                 multi-component membrane case has to be analyzed10,61, and the dependence of the parameters on the method of
+                                 formation of model membranes, including the organic solvent used in the process10, are to be taken into account.
+                                 We plan to extend the developed model to address these cases.
+
+                                 References
+                                  1. Singer, S. J. & Nicolson, G. L. The fluid mosaic model of the structure of cell membranes. Science 175, 720–731 (1972).
+                                  2. Sukharev, S. I. et al. Electroporation and electrophoretic DNA transfer into cells. The effect of DNA interaction with electrophoresis.
+                                     Biophys. J. 63, 1320–1327 (1992).
+                                  3. Tsong, T. Y. Electroporation of cell membranes. Biophys. J. 60, 297–306 (1991).
+                                  4. Orlowski, S. & Mir, L. M. Cell electropermeabilization: A new tool for biochemical and pharmacological studies. Biochim. Biophys.
+                                     Acta 1154, 51–63 (1993).
+                                  5. Chakrabarti, R., Wylie, D. E. & Schuster, S. M. Transfer of monoclonal antibodies into mammalian cells by electroporation. J. Biol.
+                                     Chem. 264, 15494–15500 (1989).
+                                  6. Derjaguin, B.V. Theory of Stability of Colloids and Thin Films. Springer US, ISBN 978-0-306-11022-1 (1989).
+                                  7. Molotkovsky, R. J. & Akimov, S. A. Calculation of line tension in various models of lipid bilayer pore. Biol. Membrany. 26, 149–158
+                                     (2009).
+                                  8. Akimov, S. A. et al. Line tension and structure of through pore edge in lipid bilayer. Biol. Membrany 31, 323–330 (2014).
+                                  9. Panov, P. V., Akimov, S. A. & Batishchev, O. V. Isoprenoid lipid chains increase membrane resistance to pore formation. Biol.
+                                     Membrany 31, 331–335 (2014).
+                                 10. Portet, T. & Dimova, R. A new method for measuring edge tensions and stability of lipid bilayers: effect of membrane composition.
+                                     Biophys. J. 99, 3264–3273 (2010).
+                                 11. Zhelev, D. V. & Needham, D. Tension-stabilized pores in giant vesicles: determination of pore size and pore line tension. Biochim.
+                                     Biophys. Acta 1147, 89–104 (1993).
+                                 12. Abidor, I. G. et al. Electric breakdown of bilayer lipid membranes I. The main experimental facts and their qualitative discussion. J.
+                                     Electroanal. Chem. 104, 37–52 (1979).
+                                 13. Glaser, R. W. et al. Reversible electrical breakdown of lipid bilayers: formation and evolution of pores. Biochim. Biophys. Acta 940,
+                                     275–287 (1988).
+                                 14. Chernomordik, L. V. et al. The shape of lipid molecules and monolayer membrane fusion. Biochim. Biophys. Acta 812, 643–655
+                                     (1985).
+                                 15. May, S. A molecular model for the line tension of lipid membranes. Eur. Phys. J. E 3, 37–44 (2000).
+                                 16. Drew Bennett, W. F., Sapay, N. & Tieleman, D. P. Atomistic simulations of pore formation and closure in lipid bilayers. Biophys. J.
+                                     106, 210–219 (2014).
+                                 17. Awasthi, N. & Hub, J. S. Simulations of pore formation in lipid membranes: reaction coordinates, convergence, hysteresis, and fin te-
+                                     size effects. J. Chem. Theory Comput. 12, 3261–3269 (2016).
+                                 18. Leikin, S., Kozlov, M. M., Fuller, N. L. & Rand, R. P. Measured effects of diacylglycerol on structural and elastic properties of
+                                     phospholipid membranes. Biophys. J. 71, 2623–2632 (1996).
+                                 19. Akimov, S. A. et al. Pore formation in lipid membrane II: Energy landscape under external stress. Sci. Rep. submitted.
+
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                                       18
+www.nature.com/scientificreports/
+
+
+                                 20. Hamm, M. & Kozlov, M. M. Elastic energy of tilt and bending of fluid membranes. Eur. Phys. J. E. 3, 323–335 (2000).
+                                 21. Fuller, N. L. & Rand, R. P. The influence of lysolipids on the spontaneous curvature and bending elasticity of phospholipid
+                                     membranes. Biophys. J. 81, 243–254 (2011).
+                                 22. Helfrich, W. Elastic properties of lipid bilayers: theory and possible experiments. Z. Naturforsch. 28c, 693–703 (1973).
+                                 23. Nagle, J. F. & Wilkinson, D. A. Lecithin bilayers. Density measurement and molecular interactions. Biophys. J. 23, 159–175 (1978).
+                                 24. Bivas, I. Pores and their number in bilayer lipid membranes. J. Physique Lett. 46, 513–521 (1985).
+                                 25. Bivas, I. Molecular theory of the lifetime of black lipid membranes. J. Coll. Interface Sci. 144, 63–71 (1991).
+                                 26. Shnyrova, A. V. et al. Geometric catalysis of membrane fission driven by flex ble dynamin rings. Science 339, 1433–1436 (2013).
+                                 27. Bashkirov, P. V. et al. GTPase cycle of dynamin is coupled to membrane squeeze and release, leading to spontaneous fission. Cell 135,
+                                     1276–1286 (2008).
+                                 28. Akimov, S. A. et al. Model of membrane fusion: continuous transition to fusion pore with regard of hydrophobic and hydration
+                                     interactions. Biol. Membrany 31, 14–24 (2014).
+                                 29. Marcelja, S. Structural contribution to solute-solute interaction. Croat. Chem. Acta 49, 347–357 (1977).
+                                 30. Israelachvili, J. & Pashley, R. The hydrophobic interaction is long range, decaying exponentially with distance. Nature 300, 341–342
+                                     (1982).
+                                 31. Hess, B., Kutzner, C., Van Der Spoel, D. & Lindahl, E. GROMACS 4: algorithms for highly effici t, load-balanced, and scalable
+                                     molecular simulation. J. Chem. Theory Comput. 4, 435–447 (2008).
+                                 32. Jambeck, J. P. M. & Lyubartsev, A. P. Another piece of the membrane puzzle: extending Slipids further. J. Chem. Theory Comput. 9,
+                                     774–784 (2013).
+                                 33. Jorgensen, W. L. et al. Comparison of simple potential functions for simulating liquid water. J. Chem. Phys. 79, 926–935 (1983).
+                                 34. Cheng, A. & Merz, K. M. Application of the Nose-Hoover chain algorithm to the study of protein dynamics. J. Phys. Chem. 100,
+                                     1927–1937 (1996).
+                                 35. Berendsen, H. J. C. et al. Molecular-dynamics with coupling to an external bath. J. Chem. Phys. 81, 3684–3690 (1984).
+                                 36. Parrinello, M. & Rahman, A. Polymorphic transitions in single crystals: A new molecular dynamics method. J. Appl. Phys. 52,
+                                     7182–7190 (1981).
+                                 37. Pyrkov, T. V. et al. PLATINUM: a web tool for analysis of hydrophobic/hydrophilic organization of biomolecular complexes.
+                                     Bioinformatics 25, 1201–1202 (2009).
+                                 38. Chugunov, A. O. et al. Temperature-sensitive gating of TRPV1 channel as probed by atomistic simulations of its trans- and
+                                     juxtamembrane domains. Sci. Rep. 6, 33112 (2016).
+                                 39. Rawicz, W. et al. Effect of chain length and unsaturation on elasticity of lipid bilayers. Biophys. J. 79, 328–339 (2000).
+                                 40. Kollmitzer, B., Heft erger, P., Rappolt, M. & Pabst, G. Monolayer spontaneous curvature of raft- orming membrane lipids. Soft
+                                     Matter 9, 10877–10884 (2013).
+                                 41. Arriaga, L. R. et al. Stiffening effect of cholesterol on disordered lipid phases: a combined neutron spin echo plus dynamic light
+                                     scattering analysis of the bending elasticity of large unilamellar vesicles. Biophys. J. 96, 3629–3637 (2009).
+                                 42. Kucerka, N., Nieh, M. & Katsaras, J. Fluid phase lipid areas and bilayer thicknesses of commonly used phosphatidylcholines as a
+                                     function of temperature. Biochim. Biophys. Acta 1808, 2761–2771 (2011).
+                                 43. Hamm, M. & Kozlov, M. M. Tilt model of inverted amphiphilic mesophase. Eur. Phys. J. B. 6, 519–528 (1998).
+                                 44. Kuzmin, P. I., Zimmerberg, J., Chizmadzhev, Y. A. & Cohen, F. S. A quantitative model for membrane fusion based on low-energy
+                                     intermediates. Proc. Natl. Acad. Sci. USA. 98, 7235–7240 (2001).
+                                 45. Evans, E., Heinrich, V., Ludwig, F. & Rawicz, W. Dynamic tension spectroscopy and strength of biomembranes. Biophys. J. 85,
+                                     2342–2350 (2003).
+                                 46. Melikov, K. C. et al. Voltage-induced nonconductive pre-pores and metastable single pores in unmodifi d planar lipid bilayer.
+                                     Biophys. J. 80, 1829–1836 (2001).
+                                 47. Weaver, J. C. & Chizmadzhev, Y. A. Theory of electroporation: A review. Bioelectrochem. Bioenerg. 41, 135–160 (1996).
+                                 48. Dehghan, A., Pastor, K. A. & Shi, A. Line tension of multicomponent bilayer membranes. Phys. Rev. E 91, 022713 (2015).
+                                 49. www.avantilipids.com
+                                 50. Srividya, N. & Muralidharan, S. Determination of the line tension of giant vesicles from pore-closing dynamics. J. Phys. Chem. B 112,
+                                     7147–7152 (2008).
+                                 51. Levadny, V., Tsuboi, T., Belaya, M. & Yamazaki, M. Rate constant of tension-induced pore formation in lipid membranes. Langmuir
+                                     29, 3848–3852 (2013).
+                                 52. Karal, M. A. S. & Yamazaki, M. Communication: Activation energy of tension-induced pore formation in lipid membranes. J. Chem.
+                                     Phys. 143, 081103 (2015).
+                                 53. Karatekin, E. et al. Cascades of transient pores in giant vesicles: line tension and transport. Biophys. J. 84, 1734–1749 (2003).
+                                 54. Puech, P.-H., Borghi, N. & Brochard-Wyart, F. Line thermodynamics: adsorption at a membrane edge. Phys. Rev. Lett. 90, 128304
+                                     (2003).
+                                 55. Vitkova, V., Genova, J., Mitov, M. D. & Bivas, I. Sugars in the aqueous phase change the mechanical properties of lipid mono- and
+                                     bilayers. Molecular Crystals and Liquid Crystals 449, 95–106 (2006).
+                                 56. Evans, E. & Smith, B. A. Kinetics of hole nucleation in biomembrane rupture. New J. Phys. 13, 095010 (2011).
+                                 57. Tolpekina, T. V., den Otter, W. K. & Briels, W. J. Nucleation free energy of pore formation in an amphiphilic bilayer studied by
+                                     molecular dynamics simulations. J. Chem. Phys. 121, 12060–12066 (2004).
+                                 58. Wohlert, J., den Otter, W. K., Edholm, O. & Briels, W. J. Free energy of a trans-membrane pore calculated from atomistic molecular
+                                     dynamics simulations. J. Chem. Phys. 124, 154905 (2006).
+                                 59. Chattoraj, D. K. & Birdi, K. S. Adsorption and the Gibbs surface excess. New York: Plenum Publishing Company (1984).
+                                 60. Sandre, O., Moreaux, L. & Brochard-Wyart, F. Dynamics of transient pores in stretched vesicles. Proc. Natl. Acad. Sci. USA 96,
+                                     10591–10596 (1999).
+                                 61. Karpunin, D. V., Akimov, S. A. & Frolov, V. A. Pore formation in lipid membranes containing lysolipids and cholesterol. Biol.
+                                     Membrany 22, 429–432 (2005).
+
+                                 Acknowledgements
+                                 The authors are grateful to the Supercomputer Center “Polytechnical” of the St.-Petersburg Polytechnic University
+                                 for providing the computing power for MD calculations. The work was supported by the Russian Foundation for
+                                 Basic Research (project # 15-04-07816), by the Ministry of Education and Science of the Russian Federation in the
+                                 framework of Increase of Competitiveness Program of “MISiS”, grant of the President of the Russian Federation
+                                 MK-6058.2016.4. The support by the Program of Presidium of Russian Academy of Sciences “Molecular and
+                                 cellular biology” is gratefully acknowledged.
+
+
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                                                     19
+www.nature.com/scientificreports/
+
+
+                                 Author Contributions
+                                 S.A.A., T.R.G., P.I.K., O.V.B. and K.V.P. designed the research and performed calculations in the framework of
+                                 continuum theory of elasticity; P.E.V. designed the research and performed MD calculations. All authors wrote
+                                 and read the manuscript and prepared the figu es.
+
+                                 Additional Information
+                                 Competing Interests: The authors declare that they have no competing interests.
+                                 Publisher's note: Springer Nature remains neutral with regard to jurisdictional claims in published maps and
+                                 institutional affiliations.
+                                               Open Access This article is licensed under a Creative Commons Attribution 4.0 International
+                                               License, which permits use, sharing, adaptation, distribution and reproduction in any medium or
+                                 format, as long as you give appropriate credit to the original author(s) and the source, provide a link to the Cre-
+                                 ative Commons license, and indicate if changes were made. The images or other third party material in this
+                                 article are included in the article’s Creative Commons license, unless indicated otherwise in a credit line to the
+                                 material. If material is not included in the article’s Creative Commons license and your intended use is not per-
+                                 mitted by statutory regulation or exceeds the permitted use, you will need to obtain permission directly from the
+                                 copyright holder. To view a copy of this license, visit http://creativecommons.org/licenses/by/4.0/.
+
+                                 © The Author(s) 2017
+
+
+
+
+Scientific   Repo rts | 7: 12152 | DOI:10.1038/s41598-017-12127-7                                                                               20
+

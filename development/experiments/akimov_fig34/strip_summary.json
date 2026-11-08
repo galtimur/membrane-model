@@ -1,0 +1,116 @@
+{
+ "note": "straight edge gamma, pN; minimum over healthy starts; axi slope = (E(12)-E(9))/(2 pi 3)",
+ "rows": [
+  {
+   "lipid": "ref-0.1",
+   "paper_fig_pN": 16.5,
+   "paper_model_slope_pN": 16.41,
+   "strip_linear_pN": 32.53,
+   "strip_curved_pN": 35.22,
+   "strip_linear_all_starts": [
+    32.53,
+    33.32
+   ],
+   "strip_curved_all_starts": [
+    35.22,
+    36.19,
+    36.19
+   ],
+   "axi_slope_linear_pN": 32.16,
+   "axi_slope_curved_pN": 35.08
+  },
+  {
+   "lipid": "ref",
+   "paper_fig_pN": 10.0,
+   "paper_model_slope_pN": 9.81,
+   "strip_linear_pN": 22.2,
+   "strip_curved_pN": 24.87,
+   "strip_linear_all_starts": [
+    22.2,
+    23.01,
+    23.01
+   ],
+   "strip_curved_all_starts": [
+    24.87,
+    25.85,
+    25.85
+   ],
+   "axi_slope_linear_pN": 21.83,
+   "axi_slope_curved_pN": 24.75
+  },
+  {
+   "lipid": "ref+0.1",
+   "paper_fig_pN": 3.6,
+   "paper_model_slope_pN": 3.22,
+   "strip_linear_pN": 12.71,
+   "strip_curved_pN": 14.52,
+   "strip_linear_all_starts": [
+    25.88,
+    12.71,
+    12.71
+   ],
+   "strip_curved_all_starts": [
+    14.52,
+    15.51,
+    15.51
+   ],
+   "axi_slope_linear_pN": 11.5,
+   "axi_slope_curved_pN": 14.45
+  },
+  {
+   "lipid": "DOPC",
+   "paper_fig_pN": 22.2,
+   "paper_model_slope_pN": 23.04,
+   "strip_linear_pN": 45.27,
+   "strip_curved_pN": 47.74,
+   "strip_linear_all_starts": [
+    45.27,
+    45.63,
+    45.63
+   ],
+   "strip_curved_all_starts": [
+    47.74,
+    48.76,
+    48.76
+   ],
+   "axi_slope_linear_pN": 44.97,
+   "axi_slope_curved_pN": 47.56
+  },
+  {
+   "lipid": "POPC",
+   "paper_fig_pN": 17.9,
+   "paper_model_slope_pN": 17.94,
+   "strip_linear_pN": 37.99,
+   "strip_curved_pN": 40.31,
+   "strip_linear_all_starts": [
+    37.99,
+    38.39
+   ],
+   "strip_curved_all_starts": [
+    40.31,
+    41.48,
+    41.48
+   ],
+   "axi_slope_linear_pN": 37.62,
+   "axi_slope_curved_pN": 40.1
+  },
+  {
+   "lipid": "DMPC",
+   "paper_fig_pN": 7.2,
+   "paper_model_slope_pN": 7.14,
+   "strip_linear_pN": 18.02,
+   "strip_curved_pN": 21.34,
+   "strip_linear_all_starts": [
+    18.02,
+    18.47,
+    18.47
+   ],
+   "strip_curved_all_starts": [
+    21.34,
+    21.34
+   ],
+   "axi_slope_linear_pN": 17.79,
+   "axi_slope_curved_pN": 20.31
+  }
+ ]
+}

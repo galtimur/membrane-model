@@ -1,0 +1,16 @@
+{
+  "conversion": "1 mN/m = 1e-21 J/nm^2 = 0.2415 kT/nm^2 at kT = 4.14e-21 J (value used in the paper)",
+  "common": {"k_t_mN_m": 40, "k_t_kT_nm2": 9.66, "sigma_m": 0.0, "thickness_laws": ["linear", "curved"], "k_b_rule": "k_b = 3*B/h^2 (kT/nm^2), curved law only"},
+  "lipids": {
+    "reference": {"B_kT": 8.0,  "K_A_mN_m": 100, "K_a_kT_nm2": 24.15, "h_nm": 2.0,  "J0_nm-1": 0.0,    "k_b": 6.0,   "figure": "Fig 3D"},
+    "DOPC":      {"B_kT": 10.3, "K_A_mN_m": 133, "K_a_kT_nm2": 32.12, "h_nm": 1.45, "J0_nm-1": -0.091, "k_b": 14.70, "figure": "Fig 4A", "paper_metastable": "r~1.1 nm, depth <2 kT"},
+    "POPC":      {"B_kT": 11.0, "K_A_mN_m": 117, "K_a_kT_nm2": 28.26, "h_nm": 1.46, "J0_nm-1": -0.022, "k_b": 15.48, "figure": "Fig 4A", "paper_metastable": "r~1.4 nm, depth 4.4 kT"},
+    "DMPC":      {"B_kT": 6.8,  "K_A_mN_m": 117, "K_a_kT_nm2": 28.26, "h_nm": 1.37, "J0_nm-1": 0.075,  "k_b": 10.87, "figure": "Fig 4A", "paper_metastable": "r~1.9 nm, depth ~8 kT"}
+  },
+  "fig5_variants_for_second_fig3_curve": "reference lipid with J0=+0.1 and -0.1 (Fig 5A). Read Fig 5 (page 13) first.",
+  "radii_nm": [0.7, 0.8, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 3.5, 4.0],
+  "paper_reference_values": {
+    "fig3D_reference": "peak ~40 kT near r=0.675 nm (hydrophobic-defect/pore crossover); metastable minimum ~30 kT at r0=1.9 nm; barrier intact->metastable ~40 kT, reverse ~10 kT",
+    "fig4A": "DOPC/POPC peak ~42 kT near r~0.8-0.9; DMPC peak ~29 kT; DMPC lowest curve"
+  }
+}

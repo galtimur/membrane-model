@@ -283,7 +283,9 @@ def validate_boundaries(config: dict, mesh: dict, state: dict, groups: dict,
             pos = X[vid]
             if abs(np.hypot(*pos[:2]) - config["geometry"]["outer_radius"]) > 1e-7 or abs(pos[2] - z * config["geometry"]["far_field_half_spacing"]) > 1e-7:
                 raise ValidationError(f"{name} has incorrect geometry at {vid}")
-    for vid in ([] if is_tube(config) else groups["throat"]["vertex_ids"]):
+    # A free flat throat (no fix_cylindrical BC) relaxes away from pore_radius.
+    pinned = any(r["type"] == "fix_cylindrical" and r["group"] == "throat" for r in config["boundary_conditions"])
+    for vid in ([] if is_tube(config) or not pinned else groups["throat"]["vertex_ids"]):
         pos = X[vid]
         if abs(np.hypot(*pos[:2]) - config["geometry"]["pore_radius"]) > 1e-7 or abs(pos[2]) > 1e-7:
             raise ValidationError(f"Throat geometry mismatch at {vid}")
