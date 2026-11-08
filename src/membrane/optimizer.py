@@ -9,7 +9,7 @@ import numpy as np
 
 from .closure import Closure
 from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
-from .diagnostics import mid_tail_folds
+from .diagnostics import field_ranges, mid_tail_folds
 from .functional import (energy_and_gradient, _geometry, mesh_regularization_reference,
                          prism_volume, tail_jacobian, volume_law)
 from .geometry import (intersection_angle, intersection_frame, intersection_point, lipid_regions,
@@ -484,6 +484,8 @@ def _checkpoint(directory, trajectory, problem, variables, stage):
     diagnostic["intersection_depth_max"] = depth
     diagnostic["tail_fold_count"], diagnostic["tail_fold_area"] = mid_tail_folds(
         problem.midplane, w, problem.mesh, arrays)
+    diagnostic["F_phys"] = physical_energy(energy)
+    diagnostic.update(field_ranges(arrays["h"], [t["J_n"] for t in state["triangles"]]))
     entry = {"state_id": state_id, "state_file": f"states/{state_id}.json",
              "stage": stage[0], "iteration": len(trajectory["states"]),
              "energy": energy, "diagnostics": diagnostic}

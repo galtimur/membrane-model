@@ -16,6 +16,14 @@ def mid_tail_folds(midplane, w, mesh: dict, arrays: dict) -> tuple[int, float]:
     return tail_folds(X, (Y - X) / h[:, None], h, faces, normals=normals)
 
 
+def field_ranges(h, J_n) -> dict:
+    """Min, max and mean of the nodal thickness h and of the triangle curvature
+    J_n (both kept in the state), recorded per trajectory entry for comparisons."""
+    h, J_n = np.asarray(h, float), np.asarray(J_n, float)
+    return {"h_min": float(h.min()), "h_max": float(h.max()), "h_mean": float(h.mean()),
+            "J_n_min": float(J_n.min()), "J_n_max": float(J_n.max()), "J_n_mean": float(J_n.mean())}
+
+
 def initial_diagnostics(config: dict, state: dict, arrays: dict, mesh: dict, midplane) -> dict:
     return {
         "force_max": None,
@@ -33,4 +41,6 @@ def initial_diagnostics(config: dict, state: dict, arrays: dict, mesh: dict, mid
         "lipid_scale": state.get("lipid_scale", 1.0),
         **dict(zip(("tail_fold_count", "tail_fold_area"),
                    mid_tail_folds(midplane, np.zeros(len(midplane.P0)), mesh, arrays))),
+        "F_phys": None,
+        **field_ranges(arrays["h"], [t["J_n"] for t in state["triangles"]]),
     }

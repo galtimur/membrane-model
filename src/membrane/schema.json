@@ -1311,6 +1311,48 @@
             "null"
           ],
           "minimum": 0
+        },
+        "F_phys": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "h_min": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "h_max": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "h_mean": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "J_n_min": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "J_n_max": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "J_n_mean": {
+          "type": [
+            "number",
+            "null"
+          ]
         }
       }
     },
