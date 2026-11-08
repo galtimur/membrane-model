@@ -116,6 +116,9 @@
         },
         "far_field_half_spacing": {
           "$ref": "#/$defs/positive"
+        },
+        "belt_half_height": {
+          "$ref": "#/$defs/positive"
         }
       }
     },
@@ -270,7 +273,9 @@
             "radius": {"$ref": "#/$defs/positive"},
             "rho": {"$ref": "#/$defs/positive"},
             "mode": {"enum": ["al", "penalty"]},
-            "penalty_k": {"$ref": "#/$defs/positive"}
+            "penalty_k": {"$ref": "#/$defs/positive"},
+            "sigma_h": {"$ref": "#/$defs/positive"},
+            "xi_h": {"$ref": "#/$defs/positive"}
           }
         }
       }
@@ -1026,6 +1031,9 @@
           "type": "number"
         },
         "wall": {
+          "type": "number"
+        },
+        "belt": {
           "type": "number"
         }
       }

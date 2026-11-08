@@ -14,8 +14,22 @@ def is_tube(config: dict) -> bool:
     return config["initialization"]["mode"] == "generate_tube"
 
 
+def is_belt(config: dict) -> bool:
+    """Pore with a belt: the two monolayers are separate sheets (two components)."""
+    return "belt_half_height" in config["geometry"]
+
+
 def validate_config(config: dict, base) -> None:
     validate_schema(config, "config")
+    if is_belt(config):
+        g = config["geometry"]
+        edges = {r["group"]: r for r in config["boundary_conditions"] if r["type"] == "fix_cylindrical"}
+        for gid, sign in (("belt_top", 1), ("belt_bottom", -1)):
+            rule = edges.get(gid)
+            if rule is None:
+                raise ValidationError(f"belt geometry needs fix_cylindrical on group {gid}")
+            if abs(rule["radius"] - g["pore_radius"]) > 1e-12 or abs(rule["axial_coordinate"] - sign * g["belt_half_height"]) > 1e-12:
+                raise ValidationError(f"{gid} fix_cylindrical must have radius pore_radius and axial +-belt_half_height")
     if config["numerics"]["h_min"] >= config["material"]["h0"]:
         raise ValidationError("numerics.h_min must be less than material.h0")
     if config["initialization"]["mode"] == "generate_pore":
@@ -302,7 +316,7 @@ def validate_state(config: dict, mesh: dict, state: dict, reference: dict | None
     validate_schema(state, "state")
     if state["mesh_id"] != mesh["mesh_id"]:
         raise ValidationError("state.mesh_id does not match mesh.mesh_id")
-    groups = validate_topology(mesh, is_tube(config))
+    groups = validate_topology(mesh, is_tube(config) or is_belt(config))
     n = np.asarray([v["n"] for v in state["vertices"]])
     if np.max(np.abs(np.linalg.norm(n, axis=1) - 1)) > config["tolerances"]["director_unit"] + 1e-12:
         raise ValidationError("Initial directors are not unit vectors")

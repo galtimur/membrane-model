@@ -102,7 +102,93 @@ def graded_radii(join: float, outer: float, count: int, first: float) -> list[fl
     return radii
 
 
+def generate_belt(config: dict) -> tuple[dict, dict]:
+    """Pore with a hydrophobic belt (geometry.belt_half_height = L).
+
+    The two monolayers are separate sheets. Each one bends from its far-field
+    height +-half down to a free edge ring on the cylinder rho = r at z = +-L
+    (smoothstep over rim_radial_extent). The edge rings are fixed by
+    fix_cylindrical (radius r, axial +-L), so L and r are boundary values;
+    the belt itself is the energy W_h(L, r) (belt.py) and the water cylinder
+    is excluded for tail ends (belt_wall.py). Groups: belt_top/belt_bottom
+    (edge rings), outer_top/outer_bottom (far field).
+    """
+    g = config["geometry"]
+    extent = config["geometry_init"]["rim_radial_extent"]
+    res = config["mesh_resolution"]
+    r, outer, half = g["pore_radius"], g["outer_radius"], g["far_field_half_spacing"]
+    L = g["belt_half_height"]
+    if not 0 < L < half:
+        raise ValidationError("geometry.belt_half_height must lie in (0, far_field_half_spacing)")
+    join = r + extent
+    if outer <= join:
+        raise ValidationError("geometry.outer_radius must exceed pore_radius + rim_radial_extent")
+    nf, nr, na = (res[k] for k in ("flat_meridional_intervals", "rim_meridional_intervals", "azimuthal_intervals"))
+    # Transition rings from the edge (first spacing = edge arc length) to the join,
+    # then the flat sheet coarsening toward the frame.
+    radii = graded_radii(r, join, nr, 2 * math.pi * r / na)
+    radii += graded_radii(join, outer, nf, extent * math.pi / nr)[1:]
+
+    def height(rho):
+        t = min(max((rho - r) / extent, 0.0), 1.0)
+        return L + (half - L) * (3 * t * t - 2 * t**3), (half - L) * 6 * t * (1 - t) / extent, t
+
+    vertices, state_vertices, triangles = [], [], []
+    rings = {}
+    for side, sign in (("top", 1.0), ("bottom", -1.0)):
+        start = len(vertices)
+        for i, rho in enumerate(radii):
+            z, dz, t = height(rho)
+            z, dz = sign * z, sign * dz
+            # Seed director: at the edge the tail reaches the mid surface z = 0
+            # at distance h0 (ratio L/h0 down, sqrt(h0^2-L^2)/h0 outward);
+            # in the flat far field it points straight to the midplane. The
+            # solver relaxes it; the seed only keeps the initial tails off the wall.
+            h0 = config["material"]["h0"]
+            out, down = (math.sqrt(max(h0 * h0 - L * L, 0.0)) / h0, L / h0)
+            a_, b_ = (1 - t) * out + t * 0.0, (1 - t) * down + t * 1.0
+            norm = math.hypot(a_, b_)
+            nr_, nz_ = a_ / norm, -sign * b_ / norm
+            for j in range(na):
+                theta = 2 * math.pi * j / na
+                c, s = math.cos(theta), math.sin(theta)
+                vertex_id = f"{side[0]}{i:04d}_{j:04d}"
+                vertices.append(vertex_id)
+                state_vertices.append({"id": vertex_id, "X": [rho * c, rho * s, z],
+                                       "n": [nr_ * c, nr_ * s, nz_]})
+        rings[side] = start
+        for i in range(len(radii) - 1):
+            for j in range(na):
+                a = start + i * na + j
+                b = start + (i + 1) * na + j
+                c_ = start + (i + 1) * na + (j + 1) % na
+                d = start + i * na + (j + 1) % na
+                # Winding: the neutral normal (right-hand rule) must follow the
+                # director, +z for the bottom sheet and -z for the top one.
+                first, second = ([a, b, c_], [a, c_, d]) if side == "bottom" else ([a, c_, b], [a, d, c_])
+                triangles.append({"id": f"t{side[0]}{i:04d}_{j:04d}_a", "vertex_ids": [vertices[v] for v in first]})
+                triangles.append({"id": f"t{side[0]}{i:04d}_{j:04d}_b", "vertex_ids": [vertices[v] for v in second]})
+
+    def loop(start: int, index: int, name: str, kind: str) -> dict:
+        ring = vertices[start + index * na:start + (index + 1) * na]
+        return {"id": name, "kind": kind, "vertex_ids": ring,
+                "edge_vertex_ids": [[ring[j], ring[(j + 1) % na]] for j in range(na)]}
+
+    m = len(radii) - 1
+    mesh = {"format": "membrane.mesh", "version": 3, "mesh_id": "belt", "vertices": vertices,
+            "triangles": triangles,
+            "groups": [loop(rings["top"], 0, "belt_top", "boundary"),
+                       loop(rings["top"], m, "outer_top", "boundary"),
+                       loop(rings["bottom"], 0, "belt_bottom", "boundary"),
+                       loop(rings["bottom"], m, "outer_bottom", "boundary")]}
+    state = {"format": "membrane.state", "version": 3, "mesh_id": "belt", "state_id": "initial",
+             "vertices": state_vertices}
+    return mesh, state
+
+
 def generate_pore(config: dict) -> tuple[dict, dict]:
+    if "belt_half_height" in config["geometry"]:
+        return generate_belt(config)
     g = config["geometry"]
     extent = config["geometry_init"]["rim_radial_extent"]
     resolution = config["mesh_resolution"]

@@ -134,6 +134,16 @@ class ReducedProblem:
         # Per-vertex inequality multipliers; inactive when the block is absent.
         self.belt = config["numerics"].get("belt")
         self.wall_lambda = np.zeros(len(self.X0))
+        # Belt energy W_h(L, r) of a belt pore (geometry.belt_half_height);
+        # L and r are boundary values, so it is a constant of the solve.
+        self.belt_energy = None
+        if "belt_half_height" in config["geometry"]:
+            from .belt import belt_energy, sigma_h_kT_per_nm2
+            opts = self.belt or {}
+            sigma = sigma_h_kT_per_nm2(opts.get("sigma_h", 36.0), config["units"]["temperature_K"])
+            self.belt_energy = belt_energy(config["geometry"]["belt_half_height"],
+                                           config["geometry"]["pore_radius"], sigma,
+                                           opts.get("xi_h", 1.0))[0]
         # M nodes regularized by the bending term: those carrying less than
         # one monolayer's worth of tail ends; refreshed every outer iteration
         # (fixed within an inner solve, so the energy stays smooth).
@@ -248,6 +258,9 @@ class ReducedProblem:
             mesh_weight * cfg["numerics"].get("mesh_regularization_scale", 1.0),
             self.mesh_reference, lipid_scale[self.component], contact,
             self.tail_terms(variables, rho), wall=self.wall_terms())
+        if self.belt_energy is not None:
+            energy["belt"] = self.belt_energy
+            energy["total"] += self.belt_energy
         hmin = cfg["numerics"]["h_min"]
         if np.any(fields["h"] <= hmin):
             raise ValidationError("Trial thickness violates h_min")
@@ -446,9 +459,10 @@ def _append_trace(path, row):
 def physical_energy(energy):
     """Energy of the shape without the contact multiplier/penalty, the
     mid-surface and mesh regularizations."""
-    # The tail-bend energy of curved tails is physical (a model term).
+    # The tail-bend energy of curved tails and the belt energy W_h(L, r) are
+    # physical (model terms).
     return (energy["membrane_excess"] + energy["stretch"] + energy["tension"]
-            + energy.get("tail_bend", 0.0))
+            + energy.get("tail_bend", 0.0) + energy.get("belt", 0.0))
 
 
 def _trace_metrics(problem, variables, gradient, energy, diagnostic):
