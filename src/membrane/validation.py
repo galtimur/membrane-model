@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections import defaultdict, deque
-import math
 
 import numpy as np
 
@@ -23,8 +22,7 @@ def validate_config(config: dict, base) -> None:
         g = config["geometry"]
         if g["outer_radius"] <= g["pore_radius"] + config["geometry_init"]["rim_radial_extent"]:
             raise ValidationError("outer_radius must exceed pore_radius + rim_radial_extent")
-    for key in ("output_directory",):
-        relative_path(base, config[key])
+    relative_path(base, config["output_directory"])
     if config["initialization"].get("base_run"):
         relative_path(base, config["initialization"]["base_run"])
     if is_tube(config):

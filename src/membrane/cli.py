@@ -316,8 +316,6 @@ def main(argv: list[str] | None = None) -> int:
                   f"{result['stop_reason']} ({len(result['states'])} states)")
             if result["status"] != "converged":
                 return 1
-        else:
-            raise ValidationError(f"membrane {args.command} is scheduled for a later implementation stage")
         return 0
     except (ValidationError, OSError, KeyError, IndexError) as exc:
         print(f"membrane: {exc}", file=sys.stderr)

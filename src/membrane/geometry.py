@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from .formats import ValidationError
+from .formats import ValidationError, read_json, relative_path
 
 
 def far_field_alpha(material: dict) -> float:
@@ -181,7 +181,6 @@ def _base_tube_radii(config: dict, base_dir) -> tuple[float, float, float]:
     """(R_t, r_out, r_in) of the last state of a converged pore-free tube run:
     mean radii of the tail ends and of the two sheets over the central half
     of the tube. The tube must be uniform along z to BASE_RADIUS_SPREAD."""
-    from .formats import read_json, relative_path
     directory = relative_path(base_dir, config["initialization"]["base_run"])
     trajectory = read_json(directory / "trajectory.json")
     base_config = read_json(relative_path(directory, trajectory["config_file"]))
@@ -242,7 +241,8 @@ def generate_tube(config: dict, base_dir=None) -> tuple[dict, dict]:
                 vertex_id = f"{prefix}{k:04d}_{j:04d}"
                 vertices.append(vertex_id)
                 state_vertices.append({"id": vertex_id, "X": [r * c, r * s, z], "n": [sign * c, sign * s, 0.0]})
-        ring = lambda k, j: vertices[start + k * na + j % na]
+        def ring(k, j):
+            return vertices[start + k * na + j % na]
         for k in range(nz):
             for j in range(na):
                 a, b, c, d = ring(k, j), ring(k + 1, j), ring(k + 1, j + 1), ring(k, j + 1)
@@ -286,7 +286,7 @@ def generate_tube_pore(config: dict, base_dir=None) -> tuple[dict, dict]:
     (radius R_t about z) and the pore cylinder (radius pore.radius about x):
     the pore radius is the throat's distance from the pore axis.
     """
-    g, res, h0 = config["geometry"], config["mesh_resolution"], config["material"]["h0"]
+    g, res = config["geometry"], config["mesh_resolution"]
     length, r_p, extent = g["tube_length"], g["pore"]["radius"], g["pore"]["rim_extent"]
     nz, nu = res["axial_intervals"], res["azimuthal_intervals"]
     nr, m = res["rim_meridional_intervals"], res["pore_patch_intervals"]
@@ -330,7 +330,7 @@ def generate_tube_pore(config: dict, base_dir=None) -> tuple[dict, dict]:
     corner = [((j * hg, k * hz)) for k, j in square]
     region_of = {}
     sheets = {}
-    for pre, sheet, r, sign in (("o", "outer", r_out, -1.0), ("i", "inner", r_in, 1.0)):
+    for pre, sheet in (("o", "outer"), ("i", "inner")):
         grid = {}
         for k in range(nz + 1):
             for j in range(nu):

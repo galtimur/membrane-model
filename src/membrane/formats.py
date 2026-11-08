@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import math
 import os
@@ -31,8 +32,13 @@ def read_json(path: Path) -> dict:
     return data
 
 
+@functools.lru_cache(maxsize=1)
+def _package_schema() -> dict:
+    return json.loads(resources.files("membrane").joinpath("schema.json").read_text(encoding="utf-8"))
+
+
 def validate_schema(data: dict, kind: str) -> None:
-    schema = json.loads(resources.files("membrane").joinpath("schema.json").read_text(encoding="utf-8"))
+    schema = _package_schema()
     if kind not in schema["$defs"]:
         raise ValueError(f"Unknown format kind: {kind}")
     wrapper = {"$ref": f"#/$defs/{kind}", "$defs": schema["$defs"]}

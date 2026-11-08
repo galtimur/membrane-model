@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 from membrane.cli import init, validate_run
-from membrane.optimizer import ReducedProblem, STAGES, solve
+from membrane.optimizer import ReducedProblem, solve
 from membrane.geometry import generate_pore, compute_fields
 from membrane.midplane import Midplane, generate_midplane
 import numpy as np

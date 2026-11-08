@@ -10,7 +10,7 @@
 
 Подробные определения входных и выходных JSON-файлов приведены в
 [контракте данных](docs/data_contract.md), ограничения форматов — в
-[JSON Schema](schemas/v3.schema.json) (версия формата 3), математика —
+[JSON Schema](src/membrane/schema.json) (версия формата 3), математика —
 в [численной схеме](docs/bilayer_numerical_scheme.tex).
 
 ## Что подать на вход
@@ -183,7 +183,8 @@ uv run membrane solve examples/reference_tube_fixed_run --max-iterations-per-sta
    сила и момент директора (`0.03 kT/nm`, `0.03 kT` в эталоне), зазор
    контакта `contact_gap` (`0.01 nm`), толщина и качество треугольников.
    Физическая энергия `F_phys = membrane_excess + stretch + tension +
-   boundary + external` (без множителей контакта и численных
+   boundary + external + tail_bend` (`tail_bend` ненулевой только для
+   curved-закона; без множителей контакта и численных
    регуляризаций: конформной энергии формы треугольников `mesh` и изгиба
    свободной части `M` `midplane`). Эталонная пора `r_p = 2 nm` на сетке
    20/32/96 сходится примерно за 50 s, `F_phys ≈ 73 kT`; предел при
@@ -331,5 +332,5 @@ uv run python -m unittest discover -s tests -v
 чувствительности результата к численным регуляризациям. Результаты таких
 проверок и сеточной сходимости — в
 [журнале оптимизации](development/optimization_log.md).
-[Отчёт этапа 4](docs/stage4_verification.md) относится к удалённой
-схеме и сохранён как исторический.
+Исторические заметки о снятых схемах лежат в
+[development/archive](development/archive/).

@@ -2,8 +2,7 @@
 
 Документ описывает форматы текущей схемы: локальный контакт концов
 хвостов со средней поверхностью `M` и свободное число липидов. Структурные
-типы файлов заданы в [JSON Schema](../schemas/v3.schema.json) (та же схема
-поставляется в пакете как `src/membrane/schema.json`), а конфигурация
+типы файлов заданы в [JSON Schema](../src/membrane/schema.json), а конфигурация
 эталона — в [reference_pore.json](../examples/reference_pore.json).
 Правила ниже дополняют JSON Schema проверками связности, геометрии и
 совместимости условий. Математика схемы — в
@@ -337,7 +336,8 @@
 измеренный нуль. После запуска решателя каждое значение `energy` содержит
 `membrane_excess`, `stretch`, `tension`, `contact`, `midplane`, `mesh`, `boundary`, `external` и
 их сумму `total` в kT. Физическая энергия
-`F_phys = membrane_excess + stretch + tension + boundary + external`;
+`F_phys = membrane_excess + stretch + tension + boundary + external + tail_bend`
+(`tail_bend` — энергия изгиба хвостов curved-закона, 0 для linear);
 `contact` (множитель и штраф контакта), `midplane` (`E_M`) и `mesh`
 (`E_mesh`) — численные вклады, в неё не входящие. Статусы: `initialized`, `running`, `converged`,
 `failed`, `interrupted`. Терминальные статусы требуют непустого

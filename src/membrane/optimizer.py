@@ -246,7 +246,7 @@ class ReducedProblem:
     def evaluate(self, variables, stage):
         X, n, tangent, norms = self.unpack(variables)
         w, lipid_scale = self.unpack_extra(variables)
-        name, mesh_weight, rho = stage
+        _, mesh_weight, rho = stage
         cfg = self.config
         contact = dict(midplane=self.midplane, w=w, lam=self.contact_lambda, rho=rho,
                        weight=self.contact_weight, m_stiffness=cfg["numerics"]["midplane_bending"],
@@ -361,10 +361,6 @@ def _lbfgs_apply(vector, history):
     for (s, y, rho), a in zip(history, reversed(alpha)):
         q += s * (a - rho * np.dot(y, q))
     return q
-
-
-def _lbfgs_direction(gradient, history):
-    return -_lbfgs_apply(gradient, history)
 
 
 def _kkt_diagnostics(problem, variables, gradient, diagnostic):
@@ -510,7 +506,7 @@ def _run_masked(problem, variables, energy, gradient, diagnostic, history, stage
         if _stationary(problem.config, diagnostic):
             reason = "stationary"
             break
-        direction = _lbfgs_direction(gradient, history)
+        direction = -_lbfgs_apply(gradient, history)
         direction_type = "lbfgs"
         slope = float(np.dot(gradient, direction))
         if not np.isfinite(slope) or slope >= -1e-16:
@@ -718,7 +714,6 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
     start = 0 if previous == "initial" else min(names.index(previous) + completed_stage,
                                                 len(STAGES) - 1)
     reason = "iteration_limit"
-    stage = _stage_params(config, start)
     for index in range(start, len(STAGES)):
         stage = _stage_params(config, index)
         name = stage[0]
