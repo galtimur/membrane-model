@@ -250,7 +250,6 @@
         "thickness_law": {
           "enum": [
             "linear",
-            "exact",
             "curved"
           ]
         },
@@ -977,14 +976,8 @@
         "gap": {
           "type": "number"
         },
-        "thickness": {
-          "$ref": "#/$defs/positive"
-        },
         "volume_lambda": {
           "type": "number"
-        },
-        "focus_lambda": {
-          "$ref": "#/$defs/nonnegative"
         },
         "tail_end": {
           "$ref": "#/$defs/vec3"

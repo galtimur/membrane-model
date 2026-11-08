@@ -8,7 +8,7 @@ from .formats import ValidationError
 from .geometry import far_field_alpha, thickness
 
 
-def _geometry(X, n, faces, h0, A0, saddle=False):
+def _geometry(X, n, faces, h0, A0):
     x = X[faces]
     e1, e2 = x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]
     C = np.cross(e1, e2)
@@ -47,27 +47,7 @@ def _geometry(X, n, faces, h0, A0, saddle=False):
     z = dict(A=A, N=N, C=C, L=L, d=d, Bvec=Bvec, J=J, W=W, Jl=Jl, h=h,
              alpha=alpha, T=T, alpha_lump=alpha_lump,
              edge=edge, Ne=Csum / Clen[:, None], Clen=Clen)
-    if saddle:
-        # Saddle invariant K = det grad_s n = [(div n)^2 - tr((grad_s n)^2)]/2
-        # with grad_s n = sum_l n_l (x) grad phi_l, Q_kl = grad phi_k . n_l
-        # = C.(d_k x n_l)/L^2, so div n = sum_k Q_kk = -J.
-        R = np.cross(d[:, :, None, :], n[faces][:, None, :, :])
-        Q = np.einsum("tj,tklj->tkl", C, R) / (L**2)[:, None, None]
-        K = 0.5 * (J**2 - np.einsum("tkl,tlk->t", Q, Q))
-        SK = np.zeros(len(X))
-        for k in range(3):
-            np.add.at(SK, faces[:, k], A * K)
-        z.update(R=R, Q=Q, K=K, Kl=SK / W)
     return z
-
-
-def volume_law(h, J, K, alpha, h0):
-    """Exact incompressibility of a straight-tail column, per neutral area:
-    residual c = h - h^2 J/2 + h^3 K/3 - h0/(1+alpha) and the focus factor
-    j = 1 - h J + h^2 K = dc/dh (the Jacobian of X -> X + h n)."""
-    c = h - h * h * J / 2 + h**3 * K / 3 - h0 / (1 + alpha)
-    j = 1 - h * J + h * h * K
-    return c, j
 
 
 GAUSS = (0.5 - 0.5 / np.sqrt(3), 0.5 + 0.5 / np.sqrt(3))
@@ -282,7 +262,7 @@ def _mesh_regularization(config, faces, X, X0, gx, weight, reference=None):
 
 def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
                         mesh_weight=0.0, mesh_reference=None, lipid_scale=1.0,
-                        contact=None, thickness=None, tails=None):
+                        contact=None, tails=None):
     """Return (energy components, dF/dX, dF/dn, geometric fields).
 
     alpha is not an independent DOF: alpha_T = A_T/(s*A0_T) - 1 is derived
@@ -300,14 +280,6 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     m_stiffness and optional m_mask (M nodes to regularize). dE/dw is
     returned in fields["grad_w"].
 
-    `thickness` (optional) switches to the exact volume law: h is the given
-    nodal field (key h) instead of the linear law, and the column volume
-    c_i = h - h^2 J/2 + h^3 K/3 - h0/(1+alpha) = 0 and the focus condition
-    j_i = 1 - h J + h^2 K >= j_min are added as augmented-Lagrangian terms
-    sum_i W_i (mu_i c_i + rho/2 c_i^2) and
-    sum_i W_i/(2 rho) (max(0, nu_i - rho (j_i - j_min))^2 - nu_i^2);
-    keys: h, mu, nu, rho, j_min, weight. dE/dh is returned in fields["grad_h"].
-
     `tails` (optional) makes the tail ends Y independent (curved tails, see
     `_curved_tails`); keys: Y, mu, nu (per face), rho, j_min, k_b, weight.
     dE/dY is returned in fields["grad_Y"].
@@ -317,7 +289,7 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     X, n, X0 = np.asarray(X, float), np.asarray(n, float), np.asarray(X0, float)
     A0 = lipid_scale * np.asarray(A0, float)
     h0 = config["material"]["h0"]
-    z = _geometry(X, n, faces, h0, A0, saddle=thickness is not None)
+    z = _geometry(X, n, faces, h0, A0)
     A, N, J, h, alpha = (z[k] for k in ("A", "N", "J", "h", "alpha"))
     B, kt, J0, sigma, K_a = (config["material"][k] for k in ("B", "k_t", "J0", "sigma_m", "K_a"))
     # sigma_m acts on the lipid number N = sum A_T/(a0(1+alpha_T)), K_a on
@@ -354,16 +326,9 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     adj_J = A * B * (J - J0)
     adj_tm = kt / 3 * A[:, None, None] * tm
     adj_nf = (adj_tm + np.roll(adj_tm, 1, axis=1)) / 2
-    exact = thickness is not None
-    if exact:
-        # Exact volume law: h is an independent nodal field; the column
-        # volume c_i = 0 and the focus condition j_i >= j_min are imposed by
-        # augmented Lagrangians (equality, and PHR for the inequality).
-        h = np.asarray(thickness["h"], float)
-        z["h"] = h
     nv = len(X)
     adj_h = np.zeros(nv)
-    adj_Jl, adj_al, adj_Kl = np.zeros(nv), np.zeros(nv), np.zeros(nv)
+    adj_Jl, adj_al = np.zeros(nv), np.zeros(nv)
     gY = np.zeros_like(X)
     if tails is not None:
         tail_fields, tail_dlogs = _curved_tails(tails, faces, X, n, A0, h0, gx, gn, gY, components)
@@ -389,41 +354,19 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
         components["midplane"] = e_m
         z["grad_w"] = grad_w + g_m
         z["gap"] = g
-    if exact:
-        Jl, Kl, al = z["Jl"], z["Kl"], z["alpha_lump"]
-        c, j = volume_law(h, Jl, Kl, al, h0)
-        W, mu, nu, rho_v = thickness["weight"], thickness["mu"], thickness["nu"], thickness["rho"]
-        viol = np.maximum(0, nu - rho_v * (j - thickness["j_min"]))
-        components["volume"] = float(np.dot(W, mu * c + rho_v / 2 * c * c))
-        components["focus"] = float(np.dot(W, viol * viol - nu * nu) / (2 * rho_v))
-        qc, qj = W * (mu + rho_v * c), -W * viol
-        adj_h += qc * j + qj * (2 * h * Kl - Jl)
-        adj_Jl += -qc * h * h / 2 - qj * h
-        adj_Kl += qc * h**3 / 3 + qj * h * h
-        adj_al += qc * h0 / (1 + al)**2
-        z["grad_h"] = adj_h
-        z["volume_residual"], z["focus"] = c, j
-    elif contact is not None and tails is None:
+    if contact is not None and tails is None:
         # h_i = h0 - h0*alpha_i + h0^2/2*J_i.
         adj_Jl += (h0 * h0 / 2) * adj_h
         adj_al += -h0 * adj_h
-    if contact is not None or exact:
-        # Lumped alpha_i = T_i/W_i, J_i = S_i/W_i, K_i = SK_i/W_i (sums of
-        # A_T*alpha_T, A_T*J_T, A_T*K_T over incident faces).
+    if contact is not None:
+        # Lumped alpha_i = T_i/W_i, J_i = S_i/W_i (sums of A_T*alpha_T,
+        # A_T*J_T over incident faces).
         adj_S, adj_T = adj_Jl / z["W"], adj_al / z["W"]
         adj_W = -(adj_Jl * z["Jl"] + adj_al * z["alpha_lump"]) / z["W"]
         face_S = adj_S[faces].sum(axis=1)
         face_T = adj_T[faces].sum(axis=1)
         adj_J += A * face_S
         adj_A += J * face_S + alpha * face_T
-        if exact:
-            adj_SK = adj_Kl / z["W"]
-            adj_W -= adj_Kl * z["Kl"] / z["W"]
-            face_K = adj_SK[faces].sum(axis=1)
-            adj_K = A * face_K
-            adj_A += z["K"] * face_K
-            # K = (J^2 - sum Q_kl Q_lk)/2
-            adj_J += adj_K * J
         adj_A += adj_W[faces].sum(axis=1)
         dF_dalpha += A * face_T
     adj_A += dF_dalpha / A0
@@ -439,15 +382,6 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     adj_B = -(adj_J / L**2)[:, None] * C
     adj_nf += np.cross(adj_B[:, None, :], d)
     adj_d = np.cross(nf, adj_B[:, None, :])
-    if exact:
-        Q, R = z["Q"], z["R"]
-        adj_Q = -adj_K[:, None, None] * np.swapaxes(Q, 1, 2)
-        # Q_kl = C.R_kl/L^2, R_kl = d_k x n_l.
-        adj_C += (np.einsum("tkl,tklj->tj", adj_Q, R)
-                  - 2 * np.einsum("tkl,tkl->t", adj_Q, Q)[:, None] * C) / (L**2)[:, None]
-        adj_R = adj_Q[..., None] * (C / (L**2)[:, None])[:, None, None, :]
-        adj_d += np.cross(nf[:, None, :, :], adj_R).sum(axis=2)
-        adj_nf += np.cross(adj_R, d[:, :, None, :]).sum(axis=1)
     adj_x = np.stack((adj_d[:, 1] - adj_d[:, 2], adj_d[:, 2] - adj_d[:, 0],
                       adj_d[:, 0] - adj_d[:, 1]), axis=1)
     adj_C += adj_A[:, None] * N / 2

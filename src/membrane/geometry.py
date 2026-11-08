@@ -599,9 +599,6 @@ def compute_fields(mesh: dict, state: dict, h0: float, material: dict,
     J_lump = jsum / weights
     alpha_lump = asum / weights
     h = thickness(h0, alpha_lump, J_lump)
-    if all("thickness" in v for v in state["vertices"]):
-        # Exact volume law: the thickness is an independent unknown of the state.
-        h = np.asarray([by_id[name]["thickness"] for name in ids], float)
     Y = X + h[:, None] * n
     if all("tail_end" in v for v in state["vertices"]):
         # Curved tails: the tail ends are independent; h is the chord length.

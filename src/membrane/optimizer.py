@@ -11,7 +11,7 @@ from .closure import Closure
 from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
 from .diagnostics import field_ranges, mid_tail_folds
 from .functional import (energy_and_gradient, _geometry, mesh_regularization_reference,
-                         prism_volume, tail_jacobian, volume_law)
+                         prism_volume, tail_jacobian)
 from .geometry import (intersection_angle, intersection_frame, intersection_point, lipid_regions,
                        reference_face_areas)
 from .midplane import Midplane
@@ -137,16 +137,14 @@ class ReducedProblem:
         # so the first (steepest-descent) step is not dominated by it.
         self.s_scale = np.sqrt(max(config["material"]["K_a"], 1e-12)
                                * np.bincount(self.component, weights=self.A0, minlength=self.ns))
-        # Exact volume law (numerics.thickness_law = "exact"): the thickness h
-        # is an independent nodal unknown, with the column volume and the
-        # tail focus imposed by augmented Lagrangians (multipliers mu, nu).
-        # "curved": the tail ends Y are the unknowns instead (P1 prism volume,
+        # "curved" (numerics.thickness_law): the tail ends Y are the unknowns
+        # (P1 prism volume with multipliers mu, nu for the tail focus, and
         # tail-bend energy against the director, see functional._curved_tails).
-        law = config["numerics"].get("thickness_law", "linear")
-        self.exact, self.curved = law == "exact", law == "curved"
-        self.nh = len(self.X0) if self.exact else 3 * len(self.X0) if self.curved else 0
+        # "linear" (default): h = h0 - h0 alpha + h0^2/2 J_n, no extra unknowns.
+        self.curved = config["numerics"].get("thickness_law", "linear") == "curved"
+        self.nh = 3 * len(self.X0) if self.curved else 0
         self.volume_mu = np.zeros(len(self.X0))
-        self.focus_nu = np.zeros(len(self.faces) if self.curved else len(self.X0))
+        self.focus_nu = np.zeros(len(self.faces))
         self.j_min = config["numerics"].get("focus_min", 0.1)
         self.closure = Closure(self.faces, self.X0, config["numerics"]["ell_excl"])
         # Self-intersection is checked on the neutral surface X, not on the
@@ -176,10 +174,9 @@ class ReducedProblem:
         s = np.full(self.ns, s[0]) if s.size == 1 else s
         if s.size != self.ns:
             raise ValidationError(f"lipid_scale has {s.size} entries for {self.ns} lipid regions")
-        if (self.exact or self.curved) and h is None:
+        if self.curved and h is None:
             h = _geometry(X, n, self.faces, self.h0, s[self.component] * self.A0)["h"]
-            if self.curved:
-                h = X + h[:, None] * n
+            h = X + h[:, None] * n
         h = np.zeros(0) if self.nh == 0 else np.asarray(h, float).ravel()
         return np.concatenate((X[self.free_x], angles, saddle, radii, n[self.free_n].ravel(), w,
                                np.log(s) * self.s_scale, h))
@@ -215,16 +212,9 @@ class ReducedProblem:
         return variables[self.na:start], np.exp(variables[start:start + self.ns] / self.s_scale)
 
     def unpack_h(self, variables):
-        """Independent nodal thickness (exact volume law), tail ends Y [N, 3]
-        (curved tails), else None."""
+        """Tail ends Y [N, 3] (curved tails), else None."""
         tail = variables[self.na + self.nw + self.ns:]
-        return tail if self.exact else tail.reshape(-1, 3) if self.curved else None
-
-    def thickness_terms(self, variables, rho):
-        if not self.exact:
-            return None
-        return dict(h=self.unpack_h(variables), mu=self.volume_mu, nu=self.focus_nu,
-                    rho=self.volume_rho(rho), j_min=self.j_min, weight=self.contact_weight)
+        return tail.reshape(-1, 3) if self.curved else None
 
     def volume_rho(self, rho):
         return self.config["numerics"].get("volume_rho_factor", 1.0) * rho
@@ -255,7 +245,7 @@ class ReducedProblem:
             cfg, self.mesh, X, n, self.A0, self.X0, self.reference["A_flat"],
             mesh_weight * cfg["numerics"].get("mesh_regularization_scale", 1.0),
             self.mesh_reference, lipid_scale[self.component], contact,
-            self.thickness_terms(variables, rho), self.tail_terms(variables, rho))
+            self.tail_terms(variables, rho))
         hmin = cfg["numerics"]["h_min"]
         if np.any(fields["h"] <= hmin):
             raise ValidationError("Trial thickness violates h_min")
@@ -272,7 +262,7 @@ class ReducedProblem:
         grad_r = np.einsum("ij,ij->i", gx[self.ray_ids], self.ray_dir)
         grad_s = np.bincount(self.component, weights=fields["dF_dlog_s_face"], minlength=self.ns)
         reduced = np.concatenate((gx[self.free_x], grad_c, grad_sd, grad_r, grad_n.ravel(), fields["grad_w"],
-                                  grad_s / self.s_scale, fields.get("grad_h", np.zeros(0)),
+                                  grad_s / self.s_scale,
                                   fields.get("grad_Y", np.zeros((0, 3))).ravel() if self.curved else []))
         reduced_x = np.where(self.free_x, gx, 0)
         force = np.linalg.norm(reduced_x, axis=1)
@@ -295,37 +285,31 @@ class ReducedProblem:
             "contact_gap_max": float(np.max(np.abs(fields["gap"]))),
             "lipid_scale": self.lipid_scale_value(lipid_scale),
         }
-        if self.exact or self.curved:
+        if self.curved:
             diagnostics["volume_residual_max"] = float(np.max(np.abs(fields["volume_residual"])))
-            tail_grad = fields["grad_h"] if self.exact else np.linalg.norm(fields["grad_Y"], axis=1)
-            diagnostics["tail_gradient_max"] = float(np.max(np.abs(tail_grad)))
+            diagnostics["tail_gradient_max"] = float(np.max(np.abs(np.linalg.norm(fields["grad_Y"], axis=1))))
             diagnostics["focus_min"] = float(np.min(fields["focus"]))
         return energy, reduced, diagnostics, X, n
 
     def tail_ends(self, variables):
+        if self.curved:
+            return self.unpack_h(variables)
         X, n, _, _ = self.unpack(variables)
         _, lipid_scale = self.unpack_extra(variables)
-        h = self.unpack_h(variables)
-        if self.curved:
-            return h
-        if h is None:
-            h = _geometry(X, n, self.faces, self.h0, lipid_scale[self.component] * self.A0)["h"]
+        h = _geometry(X, n, self.faces, self.h0, lipid_scale[self.component] * self.A0)["h"]
         return X + h[:, None] * n
 
     def volume_terms(self, variables):
-        """Column-volume residuals c_i and focus factors j_i at `variables`."""
-        X, n, _, _ = self.unpack(variables)
+        """Column-volume residuals c_i and focus factors j_i at `variables` (curved tails)."""
+        X, _, _, _ = self.unpack(variables)
+        Y = self.unpack_h(variables)
         _, lipid_scale = self.unpack_extra(variables)
         A0 = lipid_scale[self.component] * self.A0
-        if self.curved:
-            Y = self.unpack_h(variables)
-            V = prism_volume(X[self.faces], Y[self.faces])[0]
-            Vn = np.zeros(len(X))
-            for k in range(3):
-                np.add.at(Vn, self.faces[:, k], (V - A0 * self.h0) / 3)
-            return Vn / self.contact_weight, tail_jacobian(X[self.faces], Y[self.faces])[0]
-        z = _geometry(X, n, self.faces, self.h0, A0, saddle=True)
-        return volume_law(self.unpack_h(variables), z["Jl"], z["Kl"], z["alpha_lump"], self.h0)
+        V = prism_volume(X[self.faces], Y[self.faces])[0]
+        Vn = np.zeros(len(X))
+        for k in range(3):
+            np.add.at(Vn, self.faces[:, k], (V - A0 * self.h0) / 3)
+        return Vn / self.contact_weight, tail_jacobian(X[self.faces], Y[self.faces])[0]
 
     def gaps(self, variables):
         """Signed tail-end gaps g_i to the mid surface at `variables`."""
@@ -471,10 +455,7 @@ def _checkpoint(directory, trajectory, problem, variables, stage):
             "vertices": [{"id": name, "X": X[i].tolist(), "n": n[i].tolist(),
                           "contact_lambda": float(problem.contact_lambda[i]),
                           **({} if h is None else
-                             {"tail_end": h[i].tolist(), "volume_lambda": float(problem.volume_mu[i])}
-                             if problem.curved else
-                             {"thickness": float(h[i]), "volume_lambda": float(problem.volume_mu[i]),
-                              "focus_lambda": float(problem.focus_nu[i])})}
+                             {"tail_end": h[i].tolist(), "volume_lambda": float(problem.volume_mu[i])})}
                          for i, name in enumerate(problem.mesh["vertices"])]}
     state, arrays = validate_state(problem.config, problem.mesh, bare,
                                    problem.reference,
@@ -635,7 +616,7 @@ def _advance_stage(problem, variables, stage, history, max_iterations_per_stage,
         if outer < max_outer - 1 and not _success(config, diagnostic):
             if diagnostic["contact_gap_max"] > config["tolerances"]["contact_gap"]:
                 problem.contact_lambda = problem.contact_lambda + rho * problem.gaps(variables)
-            if (problem.exact or problem.curved) and not _volume_ok(config, diagnostic):
+            if problem.curved and not _volume_ok(config, diagnostic):
                 c, j = problem.volume_terms(variables)
                 rho_v = problem.volume_rho(rho)
                 problem.volume_mu = problem.volume_mu + rho_v * c
@@ -696,10 +677,6 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
         problem.volume_mu = np.asarray([v.get("volume_lambda", 0.0) for v in latest["vertices"]], float)
         if "focus_lambda_faces" in latest:
             problem.focus_nu = np.asarray(latest["focus_lambda_faces"], float)
-    if problem.exact and all("thickness" in v for v in latest["vertices"]):
-        h = [v["thickness"] for v in latest["vertices"]]
-        problem.volume_mu = np.asarray([v.get("volume_lambda", 0.0) for v in latest["vertices"]], float)
-        problem.focus_nu = np.asarray([v.get("focus_lambda", 0.0) for v in latest["vertices"]], float)
     variables = problem.pack(X, n, w, latest.get("lipid_scale", 1.0), h)
     if trajectory["status"] == "converged":
         return trajectory

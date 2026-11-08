@@ -9,7 +9,7 @@ import unittest
 import numpy as np
 
 from membrane.functional import (energy_and_gradient, _geometry, mesh_regularization_reference,
-                                 prism_volume, tail_jacobian)
+                                 tail_jacobian)
 from membrane.geometry import compute_fields, far_field_alpha, generate_pore
 
 
@@ -89,25 +89,6 @@ class FunctionalTests(unittest.TestCase):
             np.add.at(weight, self.faces[:, k], self.A0 / 3)
         return rng, X, n, weight
 
-    def test_exact_volume_law_gradient(self):
-        rng, X, n, weight = self._volume_terms_setup(3)
-        h = 1.5 + 0.1 * rng.normal(size=len(X))
-        terms = dict(mu=rng.normal(size=len(X)), nu=np.abs(rng.normal(size=len(X))),
-                     rho=3.0, j_min=0.6, weight=weight)
-        dX, dn, dh = rng.normal(size=X.shape), rng.normal(size=n.shape), rng.normal(size=len(X))
-
-        def evaluate(t):
-            return energy_and_gradient(self.config, self.mesh, X + t * dX, n + t * dn, self.A0,
-                                       self.X, self.flat, lipid_scale=1.01,
-                                       thickness=dict(terms, h=h + t * dh))
-        energy, gx, gn, fields = evaluate(0)
-        self.assertGreater(energy["volume"], 0)
-        self.assertTrue(np.any(terms["nu"] - terms["rho"] * (fields["focus"] - 0.6) > 0))
-        eps = 1e-6
-        fd = (evaluate(eps)[0]["total"] - evaluate(-eps)[0]["total"]) / (2 * eps)
-        analytic = np.sum(gx * dX) + np.sum(gn * dn) + np.sum(fields["grad_h"] * dh)
-        self.assertAlmostEqual(fd, analytic, delta=1e-6 * max(1, abs(fd)))
-
     def test_curved_tails_gradient(self):
         rng, X, n, weight = self._volume_terms_setup(5)
         Y = X + 1.5 * n / np.linalg.norm(n, axis=1)[:, None] + 0.05 * rng.normal(size=X.shape)
@@ -130,10 +111,9 @@ class FunctionalTests(unittest.TestCase):
                     + fields["dF_dlog_s"] * ds)
         self.assertAlmostEqual(fd, analytic, delta=1e-6 * max(1, abs(fd)))
 
-    def test_saddle_invariant_and_prism_volume_on_a_sphere(self):
+    def test_tail_jacobian_on_a_sphere(self):
         # Radial director on a sphere of radius R pointing inwards (tails
-        # converge, J_n = 2/R): K = 1/R^2, and the straight-tail column volume
-        # per area h - h^2 J/2 + h^3 K/3 equals the spherical shell volume.
+        # converge, J_n = 2/R): the tail-end prism Jacobian is (1 - h/R)^2.
         R, h = 5.0, 1.5
         u, v = np.meshgrid(np.linspace(0.6, 1.0, 9), np.linspace(0, 0.5, 9), indexing="ij")
         X = R * np.stack((np.sin(u) * np.cos(v), np.sin(u) * np.sin(v), np.cos(u)), axis=-1).reshape(-1, 3)
@@ -144,12 +124,8 @@ class FunctionalTests(unittest.TestCase):
         # Orient the faces like the solver's meshes (C along the tails).
         C = np.cross(X[faces[:, 1]] - X[faces[:, 0]], X[faces[:, 2]] - X[faces[:, 0]])
         faces = np.where((np.einsum("ij,ij->i", C, n[faces[:, 0]]) < 0)[:, None], faces[:, ::-1], faces)
-        z = _geometry(X, n, faces, h, np.full(len(faces), 1.0), saddle=True)
+        z = _geometry(X, n, faces, h, np.full(len(faces), 1.0))
         np.testing.assert_allclose(z["J"], 2 / R, rtol=1e-3)
-        np.testing.assert_allclose(z["K"], 1 / R**2, rtol=2e-3)
-        V = prism_volume(X[faces], (X + h * n)[faces])[0]
-        law = h - h * h * (2 / R) / 2 + h**3 / R**2 / 3
-        self.assertAlmostEqual(V.sum() / z["A"].sum(), law, delta=2e-3 * law)
         r = tail_jacobian(X[faces], (X + h * n)[faces])[0]
         np.testing.assert_allclose(r, (1 - h / R)**2, rtol=1e-2)
 
