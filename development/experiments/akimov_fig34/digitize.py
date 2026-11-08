@@ -1,15 +1,25 @@
 """Digitize Akimov 2017 Fig. 4A (DOPC red, POPC black, DMPC green) from the raster figure
 replication_plan/figures/raw-001.png, and Fig. 5A (reference lipid, J0 = -0.1 / 0 / +0.1) from
-raw5-000.png.  Writes replication_plan/digitized.json: {fig: {curve: [[r, W], ...]}}.
+raw5-000.png.  Writes replication_plan/digitized.json: {fig: {curve: [[r, W], ...]}} (run from any directory).
 Pixel <-> data calibration is from axis tick marks (CAL).  Accuracy about +-1 kT."""
 import json
+from pathlib import Path
 import numpy as np
 from PIL import Image
 
-FIG = "replication_plan/figures/"
+ROOT = Path(__file__).resolve().parents[3]
+FIG = ROOT / "replication_plan" / "figures"
+OUT = ROOT / "replication_plan" / "digitized.json"
 
 def load(f):
-    return np.array(Image.open(FIG + f).convert("RGB")).astype(int)
+    return np.array(Image.open(FIG / f).convert("RGB")).astype(int)
+
+def save_fig(key, value):
+    """Add one figure entry to digitized.json (created if missing), keeping key order."""
+    d = json.load(open(OUT)) if OUT.exists() else {}
+    d[key] = value
+    json.dump(d, open(OUT, "w"))
+    return d
 
 def mask_color(im, kind):
     R, G, B = im[..., 0], im[..., 1], im[..., 2]
@@ -67,11 +77,17 @@ def fig4a():
         res[name] = sorted(inward + outward)
     return res
 
-if __name__ == "__main__":
-    out = {"fig4A": fig4a()}
-    json.dump(out, open("replication_plan/digitized.json", "w"))
-    for k, v in out["fig4A"].items():
+def main():
+    OUT.unlink(missing_ok=True)
+    d = save_fig("fig4A", fig4a())
+    for k, v in d["fig4A"].items():
         print(k, [(round(r, 2), round(w, 1)) for r, w in v[::5]])
+    d = save_fig("fig5A", fig5a())
+    for k, v in d["fig5A"].items():
+        print(k, [(round(r, 2), round(w, 1)) for r, w in v[::6]])
+    d = save_fig("fig3D", fig3d())
+    v = d["fig3D"]["reference"]
+    print("fig3D", [(round(r, 2), round(w, 1)) for r, w in v[::8]])
 
 
 def fig5a():
@@ -92,21 +108,11 @@ def fig5a():
     return res
 
 
-if __name__ == "__main__" and True:
-    d = json.load(open("replication_plan/digitized.json"))
-    d["fig5A"] = fig5a()
-    json.dump(d, open("replication_plan/digitized.json", "w"))
-    for k, v in d["fig5A"].items():
-        print(k, [(round(r, 2), round(w, 1)) for r, w in v[::6]])
-
-
 def fig3d():
     im = load("raw-000.png")
     x0, ppn = 430.5, (738.5 - 430.5) / 3
     ymap = lambda y: (672.0 - y) / 5.2
     excl = [(540, 735, 525, 600)]
-    m = mask_color(im, "black") | (  # coloured markers lie on the curve: count them as curve
-        (im[..., 2] > 100) & (im[..., 0] < 120))
     m = mask_color(im, "black")
     c0 = int(round(x0 + 2.6 * ppn))
     cl = first_row(m, c0, excl, 430, 668)
@@ -117,8 +123,4 @@ def fig3d():
 
 
 if __name__ == "__main__":
-    d = json.load(open("replication_plan/digitized.json"))
-    d["fig3D"] = fig3d()
-    json.dump(d, open("replication_plan/digitized.json", "w"))
-    v = d["fig3D"]["reference"]
-    print("fig3D", [(round(r, 2), round(w, 1)) for r, w in v[::8]])
+    main()

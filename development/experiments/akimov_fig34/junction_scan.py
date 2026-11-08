@@ -1,5 +1,8 @@
-"""junction_scan.py LIPID R: 1D linear law, tail contact imposed only for nodes i >= k (k = junction), prints W(k) (strict = k = 1)."""
-import sys; sys.path.insert(0,'development/experiments/akimov_fig34')
+"""junction_scan.py LIPID R: 1D linear law, tail contact imposed only for nodes i >= k (k = junction), prints W(k) (strict = k = 1).
+Reproduction: python junction_scan.py ref 3.0 > data/junction_scan_ref_3.0.txt"""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import axisym1d as A, numpy as np, time
 lip=sys.argv[1]; r=float(sys.argv[2])
 p=A.Pore(lip,r)

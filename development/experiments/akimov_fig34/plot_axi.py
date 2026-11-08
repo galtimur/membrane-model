@@ -1,12 +1,14 @@
-"""plot_axi.py : Figure 5 of the report: axisymmetric pore, r = 2 nm, reference lipid only.
+"""plot_axi.py : (-> docs/akimov_figs/profile_axi_r2.png, reads data/profiles/*.npz from profiles.py and paper_profile.py)
+Figure 5 of the report: axisymmetric pore, r = 2 nm, reference lipid only.
 Our two laws (1D, profiles.py) and the paper's two-region model (paper_profile.py, R_v = r + h) on one coordinate."""
 import numpy as np
 from pathlib import Path
+PROF = Path(__file__).resolve().parent / "data" / "profiles"
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-FIG = Path("docs/akimov_figs"); FIG.mkdir(parents=True, exist_ok=True)
-OURS = {"linear": ("/tmp/prof_axi_ref_linear_r2.0.npz", "#0072B2", "-"), "curved": ("/tmp/prof_axi_ref_curved_r2.0.npz", "#D55E00", "-")}
-PAP = "/tmp/prof_paper_ref_r2.0.npz"
+FIG = Path(__file__).resolve().parents[3] / "docs" / "akimov_figs"; FIG.mkdir(parents=True, exist_ok=True)
+OURS = {"linear": (PROF / "prof_axi_ref_linear_r2.0.npz", "#0072B2", "-"), "curved": (PROF / "prof_axi_ref_curved_r2.0.npz", "#D55E00", "-")}
+PAP = PROF / "prof_paper_ref_r2.0.npz"
 ld = np.load
 K = [("J", "$J_n$, нм$^{-1}$"), ("alpha", "$\\alpha$"), ("h", "$h$, нм"), ("chi", "угол директора $\\chi$, рад")]
 fig, axs = plt.subplots(2, 3, figsize=(11.5, 6.8))

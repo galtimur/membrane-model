@@ -1,0 +1,50 @@
+1D vs 3D linear
+  ref-0.1  n=10 mean -0.31 rms 0.34 max|d| 0.55
+  ref      n=9 mean -0.33 rms 0.34 max|d| 0.40
+  ref+0.1  n=9 mean -0.33 rms 0.34 max|d| 0.46
+  DOPC     n=10 mean -0.39 rms 0.57 max|d| 1.00
+  POPC     n=9 mean -0.37 rms 0.47 max|d| 0.98
+  DMPC     n=10 mean -0.28 rms 0.32 max|d| 0.54
+1D vs 3D curved
+  ref-0.1  n=8 mean -0.39 rms 0.39 max|d| 0.44
+  ref      n=8 mean -0.35 rms 0.36 max|d| 0.41
+  ref+0.1  n=8 mean -0.34 rms 0.34 max|d| 0.44
+  DOPC     n=10 mean -0.44 rms 0.48 max|d| 0.74
+  POPC     n=9 mean -0.41 rms 0.44 max|d| 0.64
+  DMPC     n=11 mean -0.41 rms 0.41 max|d| 0.45
+ratios model/paper at r=3 (and r=2, r=1.25)
+  r=1.25 ref      paper 33.2  L 32.9  lin1D 18.4  cur1D 31.4   ratios lin 0.55 cur 0.95
+  r=1.25 DOPC     paper 35.5  L 36.1  lin1D 34.7  cur1D 50.9   ratios lin 0.98 cur 1.43
+  r=1.25 POPC     paper 37.7  L 37.6  lin1D 25.6  cur1D 41.9   ratios lin 0.68 cur 1.11
+  r=1.25 DMPC     paper 22.9  L 22.9  lin1D 9.7  cur1D 21.7   ratios lin 0.42 cur 0.94
+  r=1.25 ref-0.1  paper 28.5  L 28.4  lin1D 28.3  cur1D 41.1   ratios lin 1.00 cur 1.45
+  r=1.25 ref+0.1  paper 35.6  L 35.2  lin1D 7.5  cur1D 20.6   ratios lin 0.21 cur 0.58
+  r=2.00 ref      paper 30.7  L 30.5  lin1D 31.0  cur1D 47.7   ratios lin 1.01 cur 1.55
+  r=2.00 DOPC     paper 45.3  L 45.8  lin1D 72.2  cur1D 92.0   ratios lin 1.59 cur 2.03
+  r=2.00 POPC     paper 41.5  L 41.1  lin1D 54.2  cur1D 74.3   ratios lin 1.31 cur 1.79
+  r=2.00 DMPC     paper 21.2  L 21.1  lin1D 21.9  cur1D 37.6   ratios lin 1.03 cur 1.78
+  r=2.00 ref-0.1  paper 33.0  L 32.7  lin1D 51.8  cur1D 67.9   ratios lin 1.57 cur 2.06
+  r=2.00 ref+0.1  paper 27.2  L 26.9  lin1D 9.4  cur1D 26.4   ratios lin 0.34 cur 0.97
+  r=3.00 ref      paper 35.7  L 35.4  lin1D 56.4  cur1D 78.3   ratios lin 1.58 cur 2.20
+  r=3.00 DOPC     paper 68.6  L 69.6  lin1D 132.9  cur1D 157.1   ratios lin 1.94 cur 2.29
+  r=3.00 POPC     paper 57.4  L 56.7  lin1D 103.0  cur1D 127.7   ratios lin 1.79 cur 2.23
+  r=3.00 DMPC     paper 25.5  L 25.3  lin1D 43.9  cur1D 64.5   ratios lin 1.72 cur 2.53
+  r=3.00 ref-0.1  paper 47.9  L 47.3  lin1D 92.6  cur1D 113.7   ratios lin 1.94 cur 2.38
+  r=3.00 ref+0.1  paper 22.7  L 22.5  lin1D 19.5  cur1D 42.1   ratios lin 0.86 cur 1.86
+r=4 ref: paper 44.9 lin 85.6 cur 112.7 L 44.7
+local minima of 1D curved / linear (interior points)
+   ref-0.1 cur []
+   ref-0.1 lin []
+   ref cur [(1.0, 28.9)]
+   ref lin [(1.0, 16.8)]
+   ref+0.1 cur [(1.25, 20.6)]
+   ref+0.1 lin [(1.5, 7.2)]
+   DOPC cur []
+   DOPC lin []
+   POPC cur []
+   POPC lin []
+   DMPC cur [(0.8, 17.2)]
+   DMPC lin [(0.8, 7.4)]
+  kb match ref 2.0 paper 30.7 range 20.5..71.4 kb* = 1.4819928145606291
+  kb match DOPC 1.5 paper 37.5 range 40.4..73.9 kb* = None
+  kb match ref 4.0 paper 44.9 range 66.2..156.5 kb* = None

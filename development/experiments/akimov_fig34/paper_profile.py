@@ -8,7 +8,8 @@ t = n - H' (horizontal), t = v - N_z = v + u' (vertical), h = h0 - h0 alpha + h0
 chi = atan2(v, n) with horizontal directors ~ -z. Density per unit neutral area, both monolayers (factor 2).
 """
 import sys, json
-sys.path.insert(0, __file__.rsplit('/', 1)[0])
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 import paper_model as pm
 import axisym1d as A
@@ -80,5 +81,6 @@ def paper_profile(lip, r):
 if __name__ == "__main__":
     lip, r = sys.argv[1], float(sys.argv[2])
     o = paper_profile(lip, r)
-    np.savez(f"/tmp/prof_paper_{lip}_r{r}.npz", **{k: v for k, v in o.items() if np.ndim(v)})
+    outdir = Path(__file__).resolve().parent / "data" / "profiles"; outdir.mkdir(parents=True, exist_ok=True)
+    np.savez(outdir / f"prof_paper_{lip}_r{r}.npz", **{k: v for k, v in o.items() if np.ndim(v)})
     print(lip, r, {k: round(v, 4) for k, v in o.items() if np.ndim(v) == 0}, flush=True)

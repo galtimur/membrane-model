@@ -151,7 +151,7 @@ $r<0.9$ не использовались, пик Рис.~3D занижен на
 DOPC $r=1.5$): сетка $\times2$ и $\times0.5$, внешний радиус 12~нм, начальная
 форма ободка ($2$ и $4.5$ нм):
 \begin{table}[H]\centering\small
-\input{akimov_fig34_figs/tab_checks.tex}
+\input{akimov_figs/tab_checks.tex}
 \caption{3D, $F_{\rm phys}$, kT.}
 \end{table}
 Для линейного закона разброс $\le0.55$~kT, для \texttt{curved} до $+1.0$~kT
@@ -261,7 +261,7 @@ $R_v=r+h$ поднимает энергию эталона при $r=2$ с 30.5 
 $r=2$; 47.6 против 85.6 при $r=4$), у $J_0=+0.1$ отрицательные значения; статью
 он не воспроизводит. Промежуточное замыкание (контакт только за стыком $R_0$,
 режим как в статье) не считалось в общем скане; пробный скан стыка для эталона
-при $r=3$ (\texttt{junction\_scan.py}, вывод в \texttt{junction\_scan\_ref\_3.0.txt}) даёт
+при $r=3$ (\texttt{junction\_scan.py}, вывод в \texttt{data/junction\_scan\_ref\_3.0.txt}) даёт
 падение с 56.4 до 41.3~kT, ни один стык не даёт 35.7.
 \end{itemize}
 
@@ -390,11 +390,30 @@ $k_b\to\infty$). <<Модель статьи>>~--- не только сопря�
 \end{table}
 
 \section{Воспроизведение}
-\texttt{development/experiments/akimov\_fig34/}: 3D: \texttt{run\_point.py},
-\texttt{collect.py}, \texttt{tables.py}, \texttt{plots.py}, \texttt{digitize.py}, \texttt{results.json};
-1D: \texttt{axisym1d.py} (линейный закон), \texttt{axisym1d\_curved.py}, полоса (прямая кромка): \texttt{strip1d.py}, \texttt{strip\_scan.py}, \texttt{axi\_slope.py}, \texttt{paper\_slope\_all.py}, \texttt{strip\_summary.json}, профили: \texttt{profiles.py}, \texttt{plot\_profiles.py},
-\texttt{paper\_model.py}, \texttt{sweep1d.py}, \texttt{sweep1d\_curved.py},
-\texttt{trunc\_check.py}; сводка: \texttt{final\_stats.py}, \texttt{plots\_final.py},
-\texttt{results1d.json}, \texttt{results\_all.json}. 1D требует \texttt{jax},
-\texttt{scipy} (отдельное окружение, не проектный \texttt{.venv}).
+Все пути от корня репозитория; $F=$\texttt{development/experiments/akimov\_fig34}.
+Результаты лежат в \texttt{\$F/data/} (1D, профили, сводки) и \texttt{replication\_plan/digitized.json};
+3D-точки (\texttt{run\_point.py}, часы на точку, $\approx7.8$~ГБ) в репозиторий не входят, пересборка
+идёт из \texttt{data/results.json}. Окружение: numpy, matplotlib, Pillow; для 1D-решателей и
+\texttt{trunc\_check.py} дополнительно \texttt{jax} и \texttt{scipy} (отдельное окружение, не проектный \texttt{.venv}).
+\begin{verbatim}
+python $F/digitize.py                                  # replication_plan/digitized.json
+python $F/collect.py /scratch/akimov34                 # 3D: per-point JSON -> data/results.json
+python $F/sweep1d.py LIPID R linear                    # 1D -> data/1d/
+python $F/sweep1d.py LIPID R curved [KB]               # 1D curved -> data/1dc/
+python $F/slopes.py paper                              # -> data/paper_slope_all.json
+for L in linear curved; do python $F/profiles.py strip ref $L; python $F/profiles.py axi ref $L 2.0; done   # -> data/profiles/
+python $F/paper_profile.py ref 2.0; python $F/paper_profile.py ref 12.0; python $F/paper_profile.py DOPC 12.0
+python $F/junction_scan.py ref 3.0 > $F/data/junction_scan_ref_3.0.txt
+for a in "ref 1.9" "ref 3.0" "DMPC 2.0"; do python $F/trunc_check.py $a; done > $F/data/trunc_check.txt
+python $F/strip_stability.py ref+0.1 > $F/data/strip_stability_ref+0.1.txt
+python $F/final_stats.py > $F/data/final_stats.txt     # -> data/results_all.json
+python $F/tables.py                                    # docs/akimov_figs/tab_{checks,strip_energy,axi_energy}.tex
+python $F/plots_final.py                               # docs/akimov_figs/{ref,all,kb}.png, tab_{main,verif,paper_fit,full}.tex
+python $F/plot_profiles.py; python $F/plot_axi.py      # profile_strip.png, profile_axi_r2.png
+cd docs && latexmk -pdf akimov_pore_comparison.tex
+\end{verbatim}
+Не выведено из скриптов (записано вручную): \texttt{strip\_summary.json} собран из выводов
+\texttt{strip\_scan.py} (по стартам) и наклонов осесимметричной поры (\texttt{slopes.py axi LIPID LAW}),
+значения не пересчитывались при очистке; ``статья (фиг.)'' в \texttt{tab\_strip\_energy} читается с
+рисунков (\texttt{strip\_summary.json}, поле \texttt{paper\_fig\_pN}).
 \end{document}

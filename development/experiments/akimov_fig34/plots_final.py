@@ -1,12 +1,14 @@
-"""plots_final.py: figures/tables of the merged report (reads results_all.json via final_stats)."""
+"""plots_final.py: figures and tables of the report -> docs/akimov_figs/ (reads data/results_all.json).
+Run after final_stats.py."""
 import json
 from pathlib import Path
 import numpy as np
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import final_stats as S
-FIG = Path("docs/akimov_figs"); FIG.mkdir(parents=True, exist_ok=True)
-A = json.load(open("development/experiments/akimov_fig34/results_all.json"))
+HERE = Path(__file__).resolve().parent
+FIG = HERE.parents[2] / "docs" / "akimov_figs"; FIG.mkdir(parents=True, exist_ok=True)
+A = json.load(open(HERE / "data" / "results_all.json"))
 LIP, RS = S.LIP, S.RS
 INK, LC, CC, PC = "#222222", "#0072B2", "#D55E00", "#009E73"
 NAME = {"ref": "эталон $J_0=0$", "ref-0.1": "эталон $J_0=-0.1$", "ref+0.1": "эталон $J_0=+0.1$", "DOPC": "DOPC", "POPC": "POPC", "DMPC": "DMPC"}
@@ -40,7 +42,6 @@ for ax, (l, r) in zip(axs, (("ref", 2.0), ("DOPC", 1.5), ("ref", 4.0))):
     ax.semilogx(ks, [A["kb"][f"{l}|{r}|{k}"] for k in ks], "o-", color=CC, ms=4, label="curved, 1D")
     ax.axhline(S.paper(l, r), color=INK, lw=2, label="статья")
     ax.axhline(A["lin1d"][f"{l}|{r}"], color=LC, ls="--", label="линейный закон")
-    kb0 = 3 * S.LIPIDS_B[l] / S.LIPIDS_H[l] ** 2 if hasattr(S, "LIPIDS_B") else None
     ax.set_xlabel("$k_b$, kT/нм$^2$"); ax.set_ylabel("W, $k_BT$"); ax.set_title(f"{NAME[l]}, $r={r}$ нм", fontsize=10); ax.grid(alpha=.25)
     for s_ in ("top", "right"): ax.spines[s_].set_visible(False)
 axs[0].legend(frameon=False, fontsize=7); fig.tight_layout(); fig.savefig(FIG / "kb.png", dpi=150)

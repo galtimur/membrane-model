@@ -1,9 +1,15 @@
-"""final_stats.py: collect all models into results_all.json and print the numbers quoted in the merged report."""
+"""final_stats.py: collect all models into data/results_all.json (written by __main__ only) and print the
+numbers quoted in the merged report (stdout; saved as data/final_stats.txt by the reproduction chain).
+Importing this module (plots_final.py does) computes the same tables without writing anything."""
 import json, glob
+from pathlib import Path
 import numpy as np
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+DATA = HERE / "data"
 LIP = ["ref-0.1", "ref", "ref+0.1", "DOPC", "POPC", "DMPC"]
 RS = [0.7, 0.8, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 3.5, 4.0]
-dig = json.load(open("replication_plan/digitized.json"))
+dig = json.load(open(ROOT / "replication_plan" / "digitized.json"))
 def cat(a, b):  # fig3D up to its end, then fig5A J0=0
     return a + [p for p in b if p[0] > a[-1][0]]
 PAP = {"ref": cat(dig["fig3D"]["reference"], dig["fig5A"]["J0=0"]), "ref-0.1": dig["fig5A"]["J0=-0.1"], "ref+0.1": dig["fig5A"]["J0=+0.1"],
@@ -13,15 +19,17 @@ RMAXP = {l: max(p[0] for p in PAP[l]) for l in PAP}
 def paper(l, r):
     p = PAP[l]
     return float(np.interp(r, [a[0] for a in p], [a[1] for a in p])) if RMIN[l] - 0.03 <= r <= RMAXP[l] + 0.06 else None
-L1 = {(d["lipid"], d["r"]): d for d in json.load(open("development/experiments/akimov_fig34/results1d.json"))}
+L1 = {}
+for f in sorted(glob.glob(str(DATA / "1d" / "1d_*.json"))):
+    d = json.load(open(f)); L1[(d["lipid"], d["r"])] = d
 C1 = {}
-for f in glob.glob("/tmp/akimov1d/1dc_*.json"):
+for f in sorted(glob.glob(str(DATA / "1dc" / "1dc_*.json"))):
     if "_kb" in f: continue
     d = json.load(open(f)); C1[(d["lipid"], d["r"])] = d
-rows = json.load(open("development/experiments/akimov_fig34/results.json"))
+rows = json.load(open(DATA / "results.json"))
 D3 = {(r["law"], r["lipid"], r["r"]): (r["E"], r["status"] == "converged") for r in rows if r["tag"].startswith("scan_")}
 KB = {}
-for f in glob.glob("/tmp/akimov1d/1dc_*_kb*.json"):
+for f in sorted(glob.glob(str(DATA / "1dc" / "1dc_*_kb*.json"))):
     d = json.load(open(f)); KB[(d["lipid"], d["r"], d["kb"])] = d["E"]
 allr = dict(
     L_rvh={f"{l}|{r}": L1[(l, r)]["L_rvh"]["W"] for l in LIP for r in RS}, L_rvr={f"{l}|{r}": L1[(l, r)]["L_rvr"]["W"] for l in LIP for r in RS},
@@ -31,8 +39,11 @@ allr = dict(
     lin3d={f"{l}|{r}": D3[("linear", l, r)] for l in LIP for r in RS if ("linear", l, r) in D3},
     cur3d={f"{l}|{r}": D3[("curved", l, r)] for l in LIP for r in RS if ("curved", l, r) in D3},
     kb={f"{k[0]}|{k[1]}|{k[2]}": v for k, v in KB.items()})
-json.dump(allr, open("development/experiments/akimov_fig34/results_all.json", "w"), indent=1)
+def write_all():
+    json.dump(allr, open(DATA / "results_all.json", "w"), indent=1)
+
 if __name__ == "__main__":
+    write_all()
     for law, M1 in (("linear", {k: v["N_strict"]["W"] for k, v in L1.items()}), ("curved", {k: v["E"] for k, v in C1.items()})):
         print("1D vs 3D", law)
         for l in LIP:

@@ -1,15 +1,16 @@
 """plot_profiles.py : Figure 4 of the report (straight edge): deformations and energy density along the full
 neutral surface for the reference lipid and DOPC, both laws of our models and the paper's two-region model
-(R_v = r + h) at r = 12 nm. Reads /tmp/prof_strip_*.npz and /tmp/prof_paper_*_r12.0.npz -> docs/akimov_figs/profile_strip.png"""
+(R_v = r + h) at r = 12 nm. Reads data/profiles/prof_strip_*.npz and prof_paper_*_r12.0.npz -> docs/akimov_figs/profile_strip.png"""
 import numpy as np
 from pathlib import Path
+PROF = Path(__file__).resolve().parent / "data" / "profiles"
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-FIG = Path("docs/akimov_figs"); FIG.mkdir(parents=True, exist_ok=True)
+FIG = Path(__file__).resolve().parents[3] / "docs" / "akimov_figs"; FIG.mkdir(parents=True, exist_ok=True)
 NAME = {"ref": "эталон", "DOPC": "DOPC"}
 OURS = {("ref", "linear"): ("#0072B2", "-"), ("ref", "curved"): ("#D55E00", "-")}
-PAPER = {"ref": "/tmp/prof_paper_ref_r12.0.npz", "DOPC": "/tmp/prof_paper_DOPC_r12.0.npz"}
-OURF = {("ref", "linear"): "/tmp/prof_strip_ref_linear.npz", ("ref", "curved"): "/tmp/prof_strip_ref_curved.npz"}
+PAPER = {"ref": PROF / "prof_paper_ref_r12.0.npz", "DOPC": PROF / "prof_paper_DOPC_r12.0.npz"}
+OURF = {("ref", "linear"): PROF / "prof_strip_ref_linear.npz", ("ref", "curved"): PROF / "prof_strip_ref_curved.npz"}
 ld = lambda f: np.load(f)
 K = [("J", "$J_n$, нм$^{-1}$"), ("alpha", "$\\alpha$"), ("h", "$h$, нм"), ("chi", "угол директора $\\chi$, рад")]
 fig, axs = plt.subplots(2, 3, figsize=(11.5, 6.8))

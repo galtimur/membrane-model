@@ -1,4 +1,4 @@
-"""run_point.py TAG LIPID LAW R_NM [key=value overrides ...]
+"""run_point.py TAG LIPID LAW R_NM [key=value overrides ...]   (env OUT: scratch output directory)
 
 One point of W(r_p): flat pore, throat radius pinned (fix_cylindrical), sigma_m = 0.
 Lipids/parameters: replication_plan/parameters.json.  Output: $OUT/<TAG>/ (run dir)
@@ -14,7 +14,7 @@ from membrane.optimizer import physical_energy, solve
 
 ROOT = Path(__file__).resolve().parents[3]
 PARAMS = json.load(open(ROOT / "replication_plan" / "parameters.json"))["lipids"]
-OUT = Path(os.environ.get("OUT", "/tmp/akimov34"))
+OUT = Path(os.environ["OUT"]) if "OUT" in os.environ else None  # scratch directory, required (GBs; not in the repo)
 
 
 def build(lipid, law, r, extra):
@@ -45,6 +45,8 @@ def build(lipid, law, r, extra):
 
 
 def main():
+    if OUT is None or len(sys.argv) < 5:
+        sys.exit("usage: OUT=/scratch/dir python run_point.py TAG LIPID LAW R_NM [key=value ...]\n" + __doc__)
     tag, lipid, law, r = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4])
     extra = {}
     iters = 300

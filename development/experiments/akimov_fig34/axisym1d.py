@@ -1,6 +1,6 @@
 """1D axisymmetric model of the pore edge: our functional (AGENTS.md) on a meridian curve.
 
-Run with an interpreter that has jax/scipy (e.g. /tmp/plotenv/bin/python); not part of the package.
+Run with an interpreter that has jax and scipy (a separate environment; not the project .venv); not part of the package.
 
 Half meridian (upper monolayer sheet, mirror symmetry z -> -z; energy x2), nodes i = 0..N:
   node 0  : equator, (rho, z) = (r, 0), director angle chi = 0 (horizontal)           [pinned throat]

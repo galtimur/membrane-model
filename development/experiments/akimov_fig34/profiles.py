@@ -3,12 +3,14 @@ from one far-field end (s = -S) through the edge (s = 0) to the other far-field 
 
   geom 'strip' : straight edge (1D cross-section, per unit edge length)
   geom 'axi'   : axisymmetric pore (meridian, polar coordinates as in the paper)
+Usage: profiles.py GEOM LIPID LAW [R]  -> data/profiles/prof_GEOM_LIPID_LAW[_rR].npz
 Nodal values: J (lumped curvature), alpha (lumped area strain), h (thickness), chi (director angle),
 w = energy per unit lumped neutral area, both monolayers (mirror factor 2), tail-bend included for curved.
 """
 import sys, json
+from pathlib import Path
 import numpy as np
-sys.path.insert(0, __file__.rsplit('/', 1)[0])
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import strip1d as S
 import axisym1d as A
 import axisym1d_curved as C
@@ -85,5 +87,6 @@ if __name__ == "__main__":
     geom, lip, law = sys.argv[1], sys.argv[2], sys.argv[3]
     r = float(sys.argv[4]) if len(sys.argv) > 4 else None
     out = profile(geom, lip, law, r)
-    np.savez(f"/tmp/prof_{geom}_{lip}_{law}{'' if r is None else '_r'+str(r)}.npz", **{k: v for k, v in out.items() if np.ndim(v)})
+    outdir = Path(__file__).resolve().parent / "data" / "profiles"; outdir.mkdir(parents=True, exist_ok=True)
+    np.savez(outdir / f"prof_{geom}_{lip}_{law}{'' if r is None else '_r'+str(r)}.npz", **{k: v for k, v in out.items() if np.ndim(v)})
     print(geom, lip, law, r, "E=%.3f" % out["E_total"], "hmin=%.3f" % out["hmin"], flush=True)
