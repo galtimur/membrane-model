@@ -118,3 +118,19 @@ their free modes without biasing the tail-carrying part. The physical energy
 is always reported without it (and without the contact multiplier/penalty and
 the mesh-shape regularization); its influence on the physical energy must
 stay below 0.1 kT.
+
+## Pore belt: water cylinder and monolayer edges
+
+Inside a pore, the water cylinder \(\rho<r\) (any \(z\)) is excluded for tail
+ends: \(\Phi(\mathbf Y_i)=\max(0,\,r-\rho(\mathbf Y_i))=0\). Tails may touch
+the cylinder wall from outside. The constraint is an inequality augmented
+Lagrangian (`src/membrane/belt_wall.py`, argument `wall` of
+`energy_and_gradient`); a pure penalty is the fallback. \(M\) is not cut at
+\(r\): its nodes inside \(\rho<r\) carry no tails and are regularized as
+usual, so the radius of the pore does not add a degree of freedom to \(M\).
+
+The monolayer edges \(z=\pm L\) are boundary conditions of the neutral
+surface, so \(L\) enters the shape problem through them and through the
+volume incompressibility, not only through the belt energy
+\(W_h(L,r)\) (`src/membrane/belt.py`). The physical energy excludes the
+wall multiplier/penalty like the contact term.

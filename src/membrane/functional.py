@@ -7,6 +7,7 @@ import numpy as np
 from .curved_tails import _curved_tails
 from .energy_utils import _scatter
 from .formats import ValidationError
+from .belt_wall import penetration, wall_al, wall_penalty
 from .geometry import far_field_alpha, thickness
 
 
@@ -101,7 +102,7 @@ def _mesh_regularization(config, faces, X, X0, gx, weight, reference=None):
 
 def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
                         mesh_weight=0.0, mesh_reference=None, lipid_scale=1.0,
-                        contact=None, tails=None):
+                        contact=None, tails=None, wall=None):
     """Return (energy components, dF/dX, dF/dn, geometric fields).
 
     alpha is not an independent DOF: alpha_T = A_T/(s*A0_T) - 1 is derived
@@ -122,6 +123,11 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     `tails` (optional) makes the tail ends Y independent (curved tails, see
     `curved_tails._curved_tails`); keys: Y, mu, nu (per face), rho, j_min, k_b, weight.
     dE/dY is returned in fields["grad_Y"].
+
+    `wall` (optional) excludes tail ends from the water cylinder rho < r at
+    every z (`belt_wall.py`); keys: r, lam, rho (AL, default) or k (mode
+    "penalty"), weight. The AL energy is reported as components["wall"] and
+    the multiplier update as fields["wall_lam"]; it is not physical energy.
     """
     ids = {name: i for i, name in enumerate(mesh["vertices"])}
     faces = np.asarray([[ids[v] for v in t["vertex_ids"]] for t in mesh["triangles"]], dtype=int)
@@ -193,11 +199,30 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
         components["midplane"] = e_m
         z["grad_w"] = grad_w + g_m
         z["gap"] = g
-    if contact is not None and tails is None:
+    if wall is not None:
+        # Tail ends outside the water cylinder rho >= r (see belt_wall.py).
+        Yw = X + h[:, None] * n if tails is None else tails["Y"]
+        W_w = wall.get("weight", 1.0)
+        if wall.get("mode", "al") == "penalty":
+            Ew, Gw = wall_penalty(Yw, wall["r"], wall["k"], W_w)
+            z["wall_lam"] = None
+        else:
+            Ew, Gw, lam_new = wall_al(Yw, wall["r"], wall["lam"], wall["rho"], W_w)
+            z["wall_lam"] = lam_new
+        components["wall"] = Ew
+        if tails is not None:
+            gY += Gw
+        else:
+            gx += Gw
+            gn += h[:, None] * Gw
+            adj_h += np.einsum("ij,ij->i", Gw, n)
+        z["wall_phi_max"] = float(penetration(Yw, wall["r"])[0].max(initial=0.0))
+    coupled = contact is not None or wall is not None
+    if coupled and tails is None:
         # h_i = h0 - h0*alpha_i + h0^2/2*J_i.
         adj_Jl += (h0 * h0 / 2) * adj_h
         adj_al += -h0 * adj_h
-    if contact is not None:
+    if coupled:
         # Lumped alpha_i = T_i/W_i, J_i = S_i/W_i (sums of A_T*alpha_T,
         # A_T*J_T over incident faces).
         adj_S, adj_T = adj_Jl / z["W"], adj_al / z["W"]
