@@ -134,3 +134,12 @@ surface, so \(L\) enters the shape problem through them and through the
 volume incompressibility, not only through the belt energy
 \(W_h(L,r)\) (`src/membrane/belt.py`). The physical energy excludes the
 wall multiplier/penalty like the contact term.
+
+Solver (`numerics.belt`: `radius`, `rho`, optional `mode` "al" or "penalty"
+and `penalty_k`): the wall multiplier is per vertex (`wall_lambda` in the
+state file) and is updated in the AL outer loop only while the wall gap is
+above `tolerances.contact_gap`. The wall gap must satisfy the same tolerance
+as the contact gap. `L` is the value of a `fix_position` on the monolayer
+edge group: the initial state must lie at `z = ±L` (validated), so
+continuation in `L` regenerates the initial state rather than moving fixed
+vertices inside the optimizer.

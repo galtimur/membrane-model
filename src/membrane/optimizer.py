@@ -11,6 +11,7 @@ from .closure import Closure
 from .formats import ValidationError, read_json, relative_path, validate_schema, write_json
 from .diagnostics import field_ranges, mid_tail_folds
 from .curved_tails import prism_volume, tail_jacobian
+from .belt_wall import penetration
 from .functional import energy_and_gradient, _geometry, mesh_regularization_reference
 from .geometry import (intersection_angle, intersection_frame, intersection_point, lipid_regions,
                        reference_face_areas)
@@ -129,6 +130,10 @@ class ReducedProblem:
         for k in range(3):
             np.add.at(self.contact_weight, self.faces[:, k], self.A0 / 3)
         self.contact_lambda = np.zeros(len(self.X0))
+        # Belt wall (numerics.belt): tail ends may not enter rho < radius.
+        # Per-vertex inequality multipliers; inactive when the block is absent.
+        self.belt = config["numerics"].get("belt")
+        self.wall_lambda = np.zeros(len(self.X0))
         # M nodes regularized by the bending term: those carrying less than
         # one monolayer's worth of tail ends; refreshed every outer iteration
         # (fixed within an inner solve, so the energy stays smooth).
@@ -242,7 +247,7 @@ class ReducedProblem:
             cfg, self.mesh, X, n, self.A0, self.X0, self.reference["A_flat"],
             mesh_weight * cfg["numerics"].get("mesh_regularization_scale", 1.0),
             self.mesh_reference, lipid_scale[self.component], contact,
-            self.tail_terms(variables, rho))
+            self.tail_terms(variables, rho), wall=self.wall_terms())
         hmin = cfg["numerics"]["h_min"]
         if np.any(fields["h"] <= hmin):
             raise ValidationError("Trial thickness violates h_min")
@@ -282,11 +287,26 @@ class ReducedProblem:
             "contact_gap_max": float(np.max(np.abs(fields["gap"]))),
             "lipid_scale": self.lipid_scale_value(lipid_scale),
         }
+        if self.belt is not None:
+            diagnostics["wall_gap_max"] = float(fields["wall_phi_max"])
         if self.curved:
             diagnostics["volume_residual_max"] = float(np.max(np.abs(fields["volume_residual"])))
             diagnostics["tail_gradient_max"] = float(np.max(np.abs(np.linalg.norm(fields["grad_Y"], axis=1))))
             diagnostics["focus_min"] = float(np.min(fields["focus"]))
         return energy, reduced, diagnostics, X, n
+
+    def wall_terms(self):
+        """Keyword for `energy_and_gradient`: the belt-wall exclusion or None."""
+        if self.belt is None:
+            return None
+        return dict(r=self.belt["radius"], lam=self.wall_lambda, rho=self.belt["rho"],
+                    weight=self.contact_weight, mode=self.belt.get("mode", "al"),
+                    k=self.belt.get("penalty_k", self.belt["rho"]))
+
+    def wall_multiplier_update(self, variables):
+        """lambda <- max(0, lambda + rho Phi) at the tail ends of `variables`."""
+        Phi = penetration(self.tail_ends(variables), self.belt["radius"])[0]
+        return np.maximum(0.0, self.wall_lambda + self.belt["rho"] * Phi)
 
     def tail_ends(self, variables):
         if self.curved:
@@ -378,6 +398,8 @@ def _success(config, diagnostic):
         return False
     if diagnostic.get("tail_gradient_max", 0.0) > t["force"]:
         return False
+    if diagnostic.get("wall_gap_max", 0.0) > t["contact_gap"]:
+        return False
     return (all(diagnostic[a] is not None and diagnostic[a] <= t[b] for a, b in checks)
             and diagnostic["thickness_margin_min"] >= t["thickness_margin"]
             and diagnostic["triangle_quality_min"] >= t["min_triangle_quality"]
@@ -405,6 +427,9 @@ def _unmet_tolerances(config, diagnostic):
     gap = diagnostic.get("contact_gap_max")
     if gap is not None and gap > t["contact_gap"]:
         result.append(f"contact_gap_max={gap:.4g}>{t['contact_gap']:.4g}")
+    wall = diagnostic.get("wall_gap_max")
+    if wall is not None and wall > t["contact_gap"]:
+        result.append(f"wall_gap_max={wall:.4g}>{t['contact_gap']:.4g}")
     if diagnostic.get("tail_gradient_max", 0.0) > t["force"]:
         result.append(f"tail_gradient_max={diagnostic['tail_gradient_max']:.4g}>{t['force']:.4g}")
     if "volume_residual_max" in diagnostic and not _volume_ok(config, diagnostic):
@@ -451,6 +476,7 @@ def _checkpoint(directory, trajectory, problem, variables, stage):
             **({"focus_lambda_faces": problem.focus_nu.tolist()} if problem.curved else {}),
             "vertices": [{"id": name, "X": X[i].tolist(), "n": n[i].tolist(),
                           "contact_lambda": float(problem.contact_lambda[i]),
+                          **({} if problem.belt is None else {"wall_lambda": float(problem.wall_lambda[i])}),
                           **({} if h is None else
                              {"tail_end": h[i].tolist(), "volume_lambda": float(problem.volume_mu[i])})}
                          for i, name in enumerate(problem.mesh["vertices"])]}
@@ -613,6 +639,9 @@ def _advance_stage(problem, variables, stage, history, max_iterations_per_stage,
         if outer < max_outer - 1 and not _success(config, diagnostic):
             if diagnostic["contact_gap_max"] > config["tolerances"]["contact_gap"]:
                 problem.contact_lambda = problem.contact_lambda + rho * problem.gaps(variables)
+            if problem.belt is not None and diagnostic["wall_gap_max"] > config["tolerances"]["contact_gap"]:
+                if problem.belt.get("mode", "al") == "al":
+                    problem.wall_lambda = problem.wall_multiplier_update(variables)
             if problem.curved and not _volume_ok(config, diagnostic):
                 c, j = problem.volume_terms(variables)
                 problem.volume_mu = problem.volume_mu + rho * c
@@ -667,6 +696,7 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
     if w is not None and len(w) != problem.nw:
         raise ValidationError("state.midplane_w does not match the mid-surface vertex count")
     problem.contact_lambda = np.asarray([v.get("contact_lambda", 0.0) for v in latest["vertices"]], float)
+    problem.wall_lambda = np.asarray([v.get("wall_lambda", 0.0) for v in latest["vertices"]], float)
     h = None
     if problem.curved and all("tail_end" in v for v in latest["vertices"]):
         h = [v["tail_end"] for v in latest["vertices"]]

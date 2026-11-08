@@ -261,6 +261,17 @@
         },
         "tail_smoothing": {
           "$ref": "#/$defs/nonnegative"
+        },
+        "belt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["radius", "rho"],
+          "properties": {
+            "radius": {"$ref": "#/$defs/positive"},
+            "rho": {"$ref": "#/$defs/positive"},
+            "mode": {"enum": ["al", "penalty"]},
+            "penalty_k": {"$ref": "#/$defs/positive"}
+          }
         }
       }
     },
@@ -831,6 +842,9 @@
         "contact_lambda": {
           "type": "number"
         },
+        "wall_lambda": {
+          "type": "number"
+        },
         "gap": {
           "type": "number"
         },
@@ -1010,6 +1024,9 @@
         },
         "tail_smooth": {
           "type": "number"
+        },
+        "wall": {
+          "type": "number"
         }
       }
     },
@@ -1096,6 +1113,9 @@
             "number",
             "null"
           ]
+        },
+        "wall_gap_max": {
+          "type": "number"
         },
         "contact_gap_max": {
           "type": [
