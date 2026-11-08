@@ -174,8 +174,6 @@ def validate_boundaries(config: dict, mesh: dict, state: dict, groups: dict,
             raise ValidationError(f"Boundary condition refers to missing group {gid}")
         group = groups[gid]
         kind = rule["type"]
-        if kind.endswith("spring") and group["kind"] not in ("boundary", "interior_loop"):
-            raise ValidationError(f"{kind} requires a loop group: {gid}")
         for vid in group.get("vertex_ids", []):
             if kind == "fix_position":
                 target = (X[vid] if initial_positions is None else np.asarray(initial_positions[vid])) if rule["value"] == "initial" else np.asarray(rule["value"])
@@ -253,29 +251,6 @@ def validate_boundaries(config: dict, mesh: dict, state: dict, groups: dict,
         if vid in fixed_n and np.linalg.norm(fixed_n[vid] - vec) > 1e-8:
             raise ValidationError(f"Conflicting fixed directors at {vid}")
         fixed_n[vid] = vec
-    for rule in config["boundary_conditions"]:
-        kind = rule["type"]
-        for vid in groups[rule["group"]].get("vertex_ids", []):
-            if kind == "position_spring" and len(fixed[vid]) == 3:
-                raise ValidationError(f"Position spring acts on fully fixed vertex {vid}")
-            if kind == "director_spring" and vid in fixed_n:
-                raise ValidationError(f"Director spring acts on fixed director {vid}")
-            if kind == "radial_spring" and vid in cylindrical:
-                raise ValidationError(f"Radial spring duplicates fixed radius at {vid}")
-    seen = set()
-    for load in config["loads"]["nodal_forces"]:
-        vid = load["vertex_id"]
-        if vid not in vertices or vid in seen:
-            raise ValidationError(f"Unknown or repeated nodal force vertex {vid}")
-        seen.add(vid)
-        if any(abs(load["force"][k]) > 0 for k in fixed[vid]):
-            raise ValidationError(f"Nodal force acts along fixed component at {vid}")
-    seen = set()
-    for load in config["loads"]["face_tractions"]:
-        gid = load["group"]
-        if gid in seen or gid not in groups or groups[gid]["kind"] != "face_region" or not groups[gid].get("triangle_ids"):
-            raise ValidationError(f"Invalid or repeated face traction group {gid}")
-        seen.add(gid)
     for name, z in (() if is_tube(config) else (("outer_top", 1), ("outer_bottom", -1))):
         for vid in groups[name]["vertex_ids"]:
             pos = X[vid]

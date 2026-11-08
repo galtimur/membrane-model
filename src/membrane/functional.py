@@ -162,57 +162,6 @@ def _scatter(target, faces, values):
         np.add.at(target, faces[:, k], values[:, k])
 
 
-def _boundary(config, mesh, X, n, X0, gx, gn):
-    ids = {name: i for i, name in enumerate(mesh["vertices"])}
-    groups = {g["id"]: g for g in mesh["groups"]}
-    energy = 0.0
-    nodes = (0.5 - 0.5 / np.sqrt(3), 0.5 + 0.5 / np.sqrt(3))
-    for rule in config["boundary_conditions"]:
-        kind = rule["type"]
-        if not kind.endswith("spring"):
-            continue
-        edges = np.asarray([[ids[a], ids[b]] for a, b in groups[rule["group"]]["edge_vertex_ids"]], dtype=int)
-        a, b = edges[:, 0], edges[:, 1]
-        edge = X[b] - X[a]
-        length = np.linalg.norm(edge, axis=1)
-        if np.any(length <= 1e-12):
-            raise ValidationError("Zero-length boundary edge")
-        density = np.zeros(len(edges))
-        ga, gb = np.zeros((len(edges), 3)), np.zeros((len(edges), 3))
-        for t in nodes:
-            w0, w1 = 1 - t, t
-            if kind == "director_spring":
-                v = w0 * n[a] + w1 * n[b] - np.asarray(rule["vector"])
-                density += np.sum(v * v, axis=1) / 2
-                local = rule["stiffness"] * length[:, None] * v / 2
-                np.add.at(gn, a, w0 * local)
-                np.add.at(gn, b, w1 * local)
-            elif kind == "position_spring":
-                target = (w0 * X0[a] + w1 * X0[b]) if rule["target"] == "initial" else np.asarray(rule["target"])
-                v = w0 * X[a] + w1 * X[b] - target
-                density += np.sum(v * v, axis=1) / 2
-                local = rule["stiffness"] * length[:, None] * v / 2
-                ga += w0 * local
-                gb += w1 * local
-            else:
-                axis, center = np.asarray(rule["axis"]), np.asarray(rule["center"])
-                v = w0 * X[a] + w1 * X[b] - center
-                radial = v - np.einsum("ij,j->i", v, axis)[:, None] * axis
-                radius = np.linalg.norm(radial, axis=1)
-                if np.any(radius <= 1e-12):
-                    raise ValidationError("Radial spring reaches its axis")
-                residual = radius - rule["radius"]
-                density += residual**2 / 2
-                local = (rule["stiffness"] * length * residual / (2 * radius))[:, None] * radial
-                ga += w0 * local
-                gb += w1 * local
-        energy += float(rule["stiffness"] * np.dot(length, density / 2))
-        edge_force = (rule["stiffness"] * density / (2 * length))[:, None] * edge
-        np.add.at(gx, a, ga - edge_force)
-        np.add.at(gx, b, gb + edge_force)
-    return energy
-
-
 def mesh_regularization_reference(faces, X0):
     """Reference triangle shapes, fixed for the run: cot of each reference
     angle (opposite edge k -> k+1) and the reference area."""
@@ -316,7 +265,7 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
                                               - A_flat * alpha_inf**2 / (1 + alpha_inf))),
                   "tension": float(sigma * (np.dot(A, lipid) - A_flat / (1 + alpha_inf))),
                   "contact": 0.0, "volume": 0.0, "focus": 0.0, "tail_bend": 0.0, "tail_smooth": 0.0,
-                  "midplane": 0.0, "mesh": 0.0, "boundary": 0.0, "external": 0.0}
+                  "midplane": 0.0, "mesh": 0.0}
     gx, gn = np.zeros_like(X), np.zeros_like(n)
     # dF/dalpha_T at fixed A_T of stretch A_T*K_a/2*alpha^2/(1+alpha) and
     # tension; the thickness chain adds to it below. Then d/dA_T includes
@@ -399,25 +348,6 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     _scatter(gn, faces, adj_nf)
     components["mesh"] = _mesh_regularization(config, faces, X, X0, gx,
                                                mesh_weight, mesh_reference)
-    components["boundary"] = _boundary(config, mesh, X, n, X0, gx, gn)
-    for load in config["loads"]["nodal_forces"]:
-        i = ids[load["vertex_id"]]
-        force = np.asarray(load["force"])
-        components["external"] -= float(np.dot(force, X[i] - X0[i]))
-        gx[i] -= force
-    face_index = {t["id"]: i for i, t in enumerate(mesh["triangles"])}
-    groups = {g["id"]: g for g in mesh["groups"]}
-    for load in config["loads"]["face_tractions"]:
-        selected = np.asarray([face_index[t] for t in groups[load["group"]]["triangle_ids"]], dtype=int)
-        tri = faces[selected]
-        e1 = X0[tri[:, 1]] - X0[tri[:, 0]]
-        e2 = X0[tri[:, 2]] - X0[tri[:, 0]]
-        initial_area = np.linalg.norm(np.cross(e1, e2), axis=1) / 2
-        traction = np.asarray(load["traction"])
-        displacement = (X[tri] - X0[tri]).mean(axis=1)
-        components["external"] -= float(np.dot(initial_area, displacement @ traction))
-        for k in range(3):
-            np.add.at(gx, tri[:, k], -initial_area[:, None] * traction / 3)
     components["total"] = float(sum(components.values()))
     return components, gx, gn, z
 

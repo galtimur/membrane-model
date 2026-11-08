@@ -64,8 +64,7 @@ class SolverTests(unittest.TestCase):
             last_contact = [entry for entry in iterations if entry["stage"] == "contact"][-1]
             self.assertAlmostEqual(last_contact["energy_physical"],
                                    local_energy["membrane_excess"] + local_energy["stretch"]
-                                   + local_energy["tension"] + local_energy["boundary"]
-                                   + local_energy["external"])
+                                   + local_energy["tension"])
             self.assertIn("Valid run", validate_run(directory))
             resumed = solve(directory, max_iterations_per_stage=1, resume=True, trace_iterations=True)
             self.assertGreater(len(resumed["states"]), len(result["states"]))

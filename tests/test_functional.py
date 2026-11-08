@@ -1,7 +1,6 @@
 """Independent directional-derivative checks of the P1 energy."""
 
 import json
-import copy
 import math
 from pathlib import Path
 import unittest
@@ -44,33 +43,6 @@ class FunctionalTests(unittest.TestCase):
         fd = (evaluate(eps)[0]["total"] - evaluate(-eps)[0]["total"]) / (2 * eps)
         analytic = float(np.sum(gx * dX) + np.sum(gn * dn))
         self.assertAlmostEqual(fd, analytic, delta=1e-5 * max(1, abs(fd)))
-
-    def test_soft_boundaries_and_external_work_gradient(self):
-        config, mesh = copy.deepcopy(self.config), copy.deepcopy(self.mesh)
-        config["boundary_conditions"].extend([
-            {"type": "position_spring", "group": "throat", "target": "initial", "stiffness": 0.3},
-            {"type": "director_spring", "group": "throat", "vector": [0., 0., 1.], "stiffness": 0.2},
-            {"type": "radial_spring", "group": "outer_top", "axis": [0., 0., 1.],
-             "center": [0., 0., 0.], "radius": 20., "stiffness": 0.1},
-        ])
-        config["loads"]["nodal_forces"].append({"vertex_id": mesh["vertices"][30], "force": [0.1, -0.2, 0.3]})
-        mesh["groups"].append({"id": "patch", "kind": "face_region",
-                               "triangle_ids": [mesh["triangles"][5]["id"]]})
-        config["loads"]["face_tractions"].append({"group": "patch", "traction": [0.2, 0.1, -0.3]})
-        rng = np.random.default_rng(41)
-        X = self.X + 0.01 * rng.normal(size=self.X.shape)
-        n = self.n + 0.01 * rng.normal(size=self.n.shape)
-        dX, dn = rng.normal(size=X.shape), rng.normal(size=n.shape)
-        dX /= np.linalg.norm(dX)
-        dn /= np.linalg.norm(dn)
-        def evaluate(t):
-            return energy_and_gradient(config, mesh, X + t * dX, n + t * dn,
-                                       self.A0, self.X, self.flat)
-        _, gx, gn, _ = evaluate(0)
-        eps = 1e-5
-        fd = (evaluate(eps)[0]["total"] - evaluate(-eps)[0]["total"]) / (2 * eps)
-        self.assertAlmostEqual(fd, np.sum(gx * dX) + np.sum(gn * dn),
-                               delta=1e-5 * max(1, abs(fd)))
 
     def test_local_geometry_matches_initializer(self):
         _, state = generate_pore(self.config)
@@ -181,8 +153,7 @@ class FunctionalTests(unittest.TestCase):
         energies = {}
         for J0 in (-0.1, 0.1):
             material = {"B": 10.0, "k_t": 0.0, "K_a": 1.0, "J0": J0, "h0": 1.0, "sigma_m": 0.0}
-            config = {"material": material, "boundary_conditions": [],
-                      "loads": {"nodal_forces": [], "face_tractions": []}}
+            config = {"material": material, "boundary_conditions": []}
             energy, _, _, fields = energy_and_gradient(config, mesh, X, n, np.array([0.5]), X, A_flat=0.0)
             np.testing.assert_allclose(fields["J"], 2 * splay, atol=1e-12)
             energies[J0] = energy["membrane_excess"]
@@ -196,8 +167,7 @@ class FunctionalTests(unittest.TestCase):
         X = np.array([[0., 0, 0], [math.sqrt(2), 0, 0], [0, math.sqrt(2), 0]])
         n = np.tile([0., 0, 1], (3, 1))
         material = {"B": 0.0, "k_t": 0.0, "K_a": 20.0, "J0": 0.0, "h0": 1.0, "sigma_m": 0.0}
-        config = {"material": material, "boundary_conditions": [],
-                 "loads": {"nodal_forces": [], "face_tractions": []}}
+        config = {"material": material, "boundary_conditions": []}
         from membrane.geometry import reference_face_areas
         A0 = reference_face_areas(X0, np.array([[0, 1, 2]]), material)
         self.assertAlmostEqual(A0[0], 0.5, places=12)
@@ -240,8 +210,7 @@ def _strip_mesh(rows, cols):
 
 def _tilt_only(mesh, X, n, faces):
     material = {"B": 0.0, "k_t": 1.0, "K_a": 1.0, "J0": 0.0, "h0": 1.0, "sigma_m": 0.0}
-    config = {"material": material, "boundary_conditions": [],
-              "loads": {"nodal_forces": [], "face_tractions": []}}
+    config = {"material": material, "boundary_conditions": []}
     x = X[faces]
     A = np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1) / 2
     energy, _, gn, _ = energy_and_gradient(config, mesh, X, n, A, X, 0.0)

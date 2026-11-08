@@ -216,14 +216,11 @@ class ReducedProblem:
         tail = variables[self.na + self.nw + self.ns:]
         return tail.reshape(-1, 3) if self.curved else None
 
-    def volume_rho(self, rho):
-        return self.config["numerics"].get("volume_rho_factor", 1.0) * rho
-
     def tail_terms(self, variables, rho):
         if not self.curved:
             return None
         return dict(Y=self.unpack_h(variables), mu=self.volume_mu, nu=self.focus_nu,
-                    rho=self.volume_rho(rho), j_min=self.j_min, weight=self.contact_weight,
+                    rho=rho, j_min=self.j_min, weight=self.contact_weight,
                     k_b=self.config["numerics"].get("tail_bend", self.config["material"]["k_t"]),
                     smooth=self.config["numerics"].get("tail_smoothing", 0.0),
                     cot=self.mesh_reference[0])
@@ -426,7 +423,7 @@ def physical_energy(energy):
     mid-surface and mesh regularizations."""
     # The tail-bend energy of curved tails is physical (a model term).
     return (energy["membrane_excess"] + energy["stretch"] + energy["tension"]
-            + energy["boundary"] + energy["external"] + energy.get("tail_bend", 0.0))
+            + energy.get("tail_bend", 0.0))
 
 
 def _trace_metrics(problem, variables, gradient, energy, diagnostic):
@@ -618,9 +615,8 @@ def _advance_stage(problem, variables, stage, history, max_iterations_per_stage,
                 problem.contact_lambda = problem.contact_lambda + rho * problem.gaps(variables)
             if problem.curved and not _volume_ok(config, diagnostic):
                 c, j = problem.volume_terms(variables)
-                rho_v = problem.volume_rho(rho)
-                problem.volume_mu = problem.volume_mu + rho_v * c
-                problem.focus_nu = np.maximum(0, problem.focus_nu - rho_v * (j - problem.j_min))
+                problem.volume_mu = problem.volume_mu + rho * c
+                problem.focus_nu = np.maximum(0, problem.focus_nu - rho * (j - problem.j_min))
         if trace_path is not None:
             _append_trace(trace_path, {"event": "contact_outer", "stage": name,
                                        "outer_iteration": outer + 1, "contact_rho": rho,

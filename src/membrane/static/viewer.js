@@ -14,7 +14,7 @@ async function getJSON(url) {
   return data;
 }
 function format(value, digits=4) { return value === null || value === undefined || !Number.isFinite(value) ? "—" : Number(value).toPrecision(digits); }
-function physicalEnergy(e) { return e.membrane_excess + e.stretch + e.tension + e.boundary + e.external + (e.tail_bend || 0); }
+function physicalEnergy(e) { return e.membrane_excess + e.stretch + e.tension + (e.tail_bend || 0); }
 function field(v, key) { return typeof v?.[key] === "number" && Number.isFinite(v[key]) ? v[key] : null; }
 function addMetric(parent, name, value) {
   const a = document.createElement("span"), b = document.createElement("span");

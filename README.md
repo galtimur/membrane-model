@@ -183,7 +183,7 @@ uv run membrane solve examples/reference_tube_fixed_run --max-iterations-per-sta
    сила и момент директора (`0.03 kT/nm`, `0.03 kT` в эталоне), зазор
    контакта `contact_gap` (`0.01 nm`), толщина и качество треугольников.
    Физическая энергия `F_phys = membrane_excess + stretch + tension +
-   boundary + external + tail_bend` (`tail_bend` ненулевой только для
+   tail_bend` (`tail_bend` ненулевой только для
    curved-закона; без множителей контакта и численных
    регуляризаций: конформной энергии формы треугольников `mesh` и изгиба
    свободной части `M` `midplane`). Эталонная пора `r_p = 2 nm` на сетке

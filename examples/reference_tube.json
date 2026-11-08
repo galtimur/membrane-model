@@ -46,10 +46,6 @@
     {"type": "fix_director_radial", "group": "inner_leaflet_bottom", "axis": [0.0, 0.0, 1.0], "center": [0.0, 0.0, 0.0], "orientation": "outward"},
     {"type": "fix_director_radial", "group": "inner_leaflet_top", "axis": [0.0, 0.0, 1.0], "center": [0.0, 0.0, 0.0], "orientation": "outward"}
   ],
-  "loads": {
-    "nodal_forces": [],
-    "face_tractions": []
-  },
   "tolerances": {
     "force": 0.001,
     "director_torque": 0.001,

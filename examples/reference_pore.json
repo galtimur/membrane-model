@@ -72,10 +72,6 @@
       "axial_coordinate": 0.0
     }
   ],
-  "loads": {
-    "nodal_forces": [],
-    "face_tractions": []
-  },
   "tolerances": {
     "force": 0.03,
     "director_torque": 0.03,

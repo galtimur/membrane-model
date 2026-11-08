@@ -49,10 +49,6 @@
     {"type": "fix_director_radial", "group": "inner_leaflet_top", "axis": [0.0, 0.0, 1.0], "center": [0.0, 0.0, 0.0], "orientation": "outward"},
     {"type": "fix_cylinder_intersection", "group": "throat", "center": [0.0, 0.0, 0.0], "tube_axis": [0.0, 0.0, 1.0], "pore_axis": [1.0, 0.0, 0.0]}
   ],
-  "loads": {
-    "nodal_forces": [],
-    "face_tractions": []
-  },
   "tolerances": {
     "force": 0.03,
     "director_torque": 0.03,

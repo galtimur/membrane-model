@@ -256,9 +256,6 @@
         "focus_min": {
           "$ref": "#/$defs/nonnegative"
         },
-        "volume_rho_factor": {
-          "$ref": "#/$defs/positive"
-        },
         "tail_bend": {
           "$ref": "#/$defs/nonnegative"
         },
@@ -492,143 +489,8 @@
               "$ref": "#/$defs/vec3"
             }
           }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "type",
-            "group",
-            "axis",
-            "center",
-            "radius",
-            "stiffness"
-          ],
-          "properties": {
-            "type": {
-              "const": "radial_spring"
-            },
-            "group": {
-              "$ref": "#/$defs/id"
-            },
-            "axis": {
-              "$ref": "#/$defs/vec3"
-            },
-            "center": {
-              "$ref": "#/$defs/vec3"
-            },
-            "radius": {
-              "$ref": "#/$defs/positive"
-            },
-            "stiffness": {
-              "$ref": "#/$defs/positive"
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "type",
-            "group",
-            "target",
-            "stiffness"
-          ],
-          "properties": {
-            "type": {
-              "const": "position_spring"
-            },
-            "group": {
-              "$ref": "#/$defs/id"
-            },
-            "target": {
-              "oneOf": [
-                {
-                  "const": "initial"
-                },
-                {
-                  "$ref": "#/$defs/vec3"
-                }
-              ]
-            },
-            "stiffness": {
-              "$ref": "#/$defs/positive"
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "type",
-            "group",
-            "vector",
-            "stiffness"
-          ],
-          "properties": {
-            "type": {
-              "const": "director_spring"
-            },
-            "group": {
-              "$ref": "#/$defs/id"
-            },
-            "vector": {
-              "$ref": "#/$defs/vec3"
-            },
-            "stiffness": {
-              "$ref": "#/$defs/positive"
-            }
-          }
         }
       ]
-    },
-    "loads": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "nodal_forces",
-        "face_tractions"
-      ],
-      "properties": {
-        "nodal_forces": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "vertex_id",
-              "force"
-            ],
-            "properties": {
-              "vertex_id": {
-                "$ref": "#/$defs/id"
-              },
-              "force": {
-                "$ref": "#/$defs/vec3"
-              }
-            }
-          }
-        },
-        "face_tractions": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "group",
-              "traction"
-            ],
-            "properties": {
-              "group": {
-                "$ref": "#/$defs/id"
-              },
-              "traction": {
-                "$ref": "#/$defs/vec3"
-              }
-            }
-          }
-        }
-      }
     },
     "config": {
       "type": "object",
@@ -642,7 +504,6 @@
         "initialization",
         "numerics",
         "boundary_conditions",
-        "loads",
         "tolerances",
         "output_directory"
       ],
@@ -693,9 +554,6 @@
           "items": {
             "$ref": "#/$defs/boundary_rule"
           }
-        },
-        "loads": {
-          "$ref": "#/$defs/loads"
         },
         "tolerances": {
           "$ref": "#/$defs/tolerances"
@@ -1117,8 +975,6 @@
         "contact",
         "midplane",
         "mesh",
-        "boundary",
-        "external",
         "total"
       ],
       "properties": {
@@ -1132,12 +988,6 @@
           "type": "number"
         },
         "mesh": {
-          "type": "number"
-        },
-        "boundary": {
-          "type": "number"
-        },
-        "external": {
           "type": "number"
         },
         "total": {
