@@ -11,6 +11,12 @@ for row in retry:
         for i, old in enumerate(rows):
             if old["r"] == row["r"] and old["L"] == row["L"]:
                 rows[i] = {**old, **row}  # components of the failed run are not kept
+fine = json.loads((HERE / "fixed_path_r2.0_mesh14_24_64.json").read_text(encoding="utf-8"))
+fine_outer = json.loads((HERE / "fixed_path_r2.0_mesh14_24_64_outer12.json").read_text(encoding="utf-8"))
+fine_rows = [r for r in fine if r["L"] == 0.4] + fine_outer
+fine_table = "\n".join(
+    f"{r['L']:.1f} & {r['status']} & {r['F_phys']:.2f} & {r['energy'].get('mesh', 0):.2f} \\\\"
+    for r in sorted(fine_rows, key=lambda x: -x["L"]))
 branch = json.loads((HERE / "branch_check_r2.0.json").read_text(encoding="utf-8"))["branch_check"]
 
 
@@ -160,6 +166,19 @@ $L$, нм & статус & $F_{{\rm phys}}$, кТ & складки & зазор 
 \end{{tabular}}
 \end{{center}}
 Складки хвостов и самопересечения не различают точки; различие в $F_{{\rm phys}}$ на 40 кТ между $L=0.4$ и $L=0.3$ сопровождается ростом регуляризации сетки до $8.7$ кТ в первом прогоне. Это указывает на искажение сетки, а не на переход между физическими ветвями. Вывод требует проверки на более мелкой сетке.
+
+\section{{Проверка на мелкой сетке ($r=2.0$ нм)}}
+Сетка $14/24/64$. Точки $L=0.3$ и $0.2$ нм не сходились при $\texttt{{contact\_max\_outer}}=6$ (зазор контакта $\approx0.017$ нм), с $\texttt{{contact\_max\_outer}}=12$ сошлись:
+\begin{{center}}
+\begin{{tabular}}{{rlrr}}
+\toprule
+$L$, нм & статус & $F_{{\rm phys}}$, кТ & регуляризация сетки, кТ \\
+\midrule
+{fine_table}
+\bottomrule
+\end{{tabular}}
+\end{{center}}
+На мелкой сетке ряд монотонен по $L$: $122.6\to113.9\to100.6$ кТ. На грубой сетке точка $L=0.3$ (84.2 кТ) не подтверждается.
 
 \section{{Ограничения и не сделано}}
 \begin{{itemize}}

@@ -15,6 +15,8 @@ for L in [float(v) for v in sys.argv[3:]]:
     config = config_for(r, L)
     config["mesh_resolution"] = {"flat_meridional_intervals": 14, "rim_meridional_intervals": 24,
                                  "azimuthal_intervals": 64}
+    if os.environ.get("CONTACT_MAX_OUTER"):
+        config["numerics"]["contact_max_outer"] = int(os.environ["CONTACT_MAX_OUTER"])
     with tempfile.TemporaryDirectory() as temp:
         source = Path(temp) / "config.json"
         write_json(source, config)
