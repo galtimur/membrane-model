@@ -1,0 +1,27 @@
+{
+  "r": 2.0,
+  "branch_check": {
+    "0.4": {
+      "status": "converged",
+      "stage": "mesh_relax",
+      "F_phys": 124.12586998393233,
+      "tail_fold_count": 0,
+      "tail_fold_area": -0.0,
+      "thickness_margin_min": 0.4800600156318314,
+      "contact_gap_max": 0.005240501050925245,
+      "force_max": 0.029633096308749548,
+      "self_intersections": 0
+    },
+    "0.3": {
+      "status": "converged",
+      "stage": "mesh_relax",
+      "F_phys": 84.16278143175114,
+      "tail_fold_count": 0,
+      "tail_fold_area": 0.14660055618176696,
+      "thickness_margin_min": 1.159343646068798,
+      "contact_gap_max": 0.006877183234918352,
+      "force_max": 0.028983894895202842,
+      "self_intersections": 0
+    }
+  }
+}

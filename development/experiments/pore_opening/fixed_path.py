@@ -8,6 +8,7 @@ physical energy, its components and the convergence status.
 """
 
 import copy
+import os
 import json
 import sys
 import tempfile
@@ -38,7 +39,7 @@ def point(r: float, L: float) -> dict:
     with tempfile.TemporaryDirectory() as temp:
         source = Path(temp) / "config.json"
         write_json(source, config_for(r, L))
-        result = solve(init(source), max_iterations_per_stage=150)
+        result = solve(init(source), max_iterations_per_stage=int(os.environ.get("MAX_ITER", "150")))
     final = result["states"][-1]
     energy, diag = final["energy"], final["diagnostics"]
     return {"r": r, "L": L, "status": result["status"], "stop_reason": result.get("stop_reason"),

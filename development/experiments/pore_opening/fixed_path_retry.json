@@ -1,0 +1,13 @@
+[
+  {
+    "r": 2.0,
+    "L": 0.3,
+    "status": "converged",
+    "stop_reason": "all_tolerances_satisfied (400 it./stage)",
+    "F_phys": 84.16278143175114,
+    "energy": {
+      "belt": 46.82
+    },
+    "note": "retry of failed 150-it. run"
+  }
+]
