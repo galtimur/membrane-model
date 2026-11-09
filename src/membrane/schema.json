@@ -131,6 +131,9 @@
       "properties": {
         "rim_radial_extent": {
           "$ref": "#/$defs/positive"
+        },
+        "seed_radius": {
+          "$ref": "#/$defs/positive"
         }
       }
     },
@@ -268,14 +271,32 @@
         "belt": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["radius", "rho"],
+          "required": [
+            "radius",
+            "rho"
+          ],
           "properties": {
-            "radius": {"$ref": "#/$defs/positive"},
-            "rho": {"$ref": "#/$defs/positive"},
-            "mode": {"enum": ["al", "penalty"]},
-            "penalty_k": {"$ref": "#/$defs/positive"},
-            "sigma_h": {"$ref": "#/$defs/positive"},
-            "xi_h": {"$ref": "#/$defs/positive"}
+            "radius": {
+              "$ref": "#/$defs/positive"
+            },
+            "rho": {
+              "$ref": "#/$defs/positive"
+            },
+            "mode": {
+              "enum": [
+                "al",
+                "penalty"
+              ]
+            },
+            "penalty_k": {
+              "$ref": "#/$defs/positive"
+            },
+            "sigma_h": {
+              "$ref": "#/$defs/positive"
+            },
+            "xi_h": {
+              "$ref": "#/$defs/positive"
+            }
           }
         }
       }

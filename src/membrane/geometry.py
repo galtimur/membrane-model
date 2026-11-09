@@ -118,6 +118,7 @@ def generate_belt(config: dict) -> tuple[dict, dict]:
     res = config["mesh_resolution"]
     r, outer, half = g["pore_radius"], g["outer_radius"], g["far_field_half_spacing"]
     L = g["belt_half_height"]
+    seed_radius = config["geometry_init"].get("seed_radius")
     if not 0 < L < half:
         raise ValidationError("geometry.belt_half_height must lie in (0, far_field_half_spacing)")
     join = r + extent
@@ -146,7 +147,10 @@ def generate_belt(config: dict) -> tuple[dict, dict]:
             # solver relaxes it; the seed only keeps the initial tails off the wall.
             h0 = config["material"]["h0"]
             out, down = (math.sqrt(max(h0 * h0 - L * L, 0.0)) / h0, L / h0)
-            a_, b_ = (1 - t) * out + t * 0.0, (1 - t) * down + t * 1.0
+            # Optional (geometry_init.seed_radius): the outward tilt fades as
+            # rho/seed_radius near a small hole, so div n ~ n_r/rho stays finite.
+            fade = min(1.0, rho / seed_radius) if seed_radius else 1.0
+            a_, b_ = (1 - t) * out * fade + t * 0.0, (1 - t) * down + t * 1.0
             norm = math.hypot(a_, b_)
             nr_, nz_ = a_ / norm, -sign * b_ / norm
             for j in range(na):

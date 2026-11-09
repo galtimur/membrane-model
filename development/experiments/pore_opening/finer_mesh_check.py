@@ -13,8 +13,9 @@ out, r = Path(sys.argv[1]), float(sys.argv[2])
 rows = []
 for L in [float(v) for v in sys.argv[3:]]:
     config = config_for(r, L)
-    config["mesh_resolution"] = {"flat_meridional_intervals": 14, "rim_meridional_intervals": 24,
-                                 "azimuthal_intervals": 64}
+    nf, nr, na = (int(v) for v in os.environ.get("MESH", "14/24/64").split("/"))
+    config["mesh_resolution"] = {"flat_meridional_intervals": nf, "rim_meridional_intervals": nr,
+                                 "azimuthal_intervals": na}
     if os.environ.get("CONTACT_MAX_OUTER"):
         config["numerics"]["contact_max_outer"] = int(os.environ["CONTACT_MAX_OUTER"])
     with tempfile.TemporaryDirectory() as temp:
@@ -22,7 +23,7 @@ for L in [float(v) for v in sys.argv[3:]]:
         write_json(source, config)
         res = solve(init(source), max_iterations_per_stage=int(os.environ.get("MAX_ITER", "400")))
     f = res["states"][-1]
-    row = {"r": r, "L": L, "mesh": "14/24/64", "status": res["status"],
+    row = {"r": r, "L": L, "mesh": os.environ.get("MESH", "14/24/64"), "status": res["status"],
            "stop_reason": res.get("stop_reason"), "F_phys": physical_energy(f["energy"]),
            "energy": f["energy"], "force_max": f["diagnostics"]["force_max"]}
     rows.append(row)
