@@ -1,0 +1,22 @@
+{
+  "T8_threshold_kT": 0.3,
+  "contact_max_outer": 12,
+  "contact_gap_nm": 0.05,
+  "points": [
+    {
+      "r": 2.0,
+      "L": 0.4,
+      "coarse": 123.3294240288484,
+      "fine": 122.46137783160506,
+      "diff": 0.8680461972433307
+    },
+    {
+      "r": 2.0,
+      "L": 0.3,
+      "coarse": 113.14438274938183,
+      "fine": 112.75991747281319,
+      "diff": 0.3844652765686476
+    }
+  ],
+  "note": "clean comparison: both meshes with contact_max_outer=12; r=1.5 L=0.4 not included (different settings)"
+}
