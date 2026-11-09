@@ -134,6 +134,11 @@
         },
         "seed_radius": {
           "$ref": "#/$defs/positive"
+        },
+        "seed": {
+          "enum": [
+            "vertical"
+          ]
         }
       }
     },
