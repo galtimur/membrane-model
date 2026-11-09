@@ -9,5 +9,16 @@
       "belt": 46.82
     },
     "note": "retry of failed 150-it. run"
+  },
+  {
+    "r": 1.5,
+    "L": 0.4,
+    "status": "converged",
+    "stop_reason": "all_tolerances_satisfied (contact_gap 0.05 nm)",
+    "F_phys": 83.919,
+    "energy": {
+      "belt": 40.0
+    },
+    "note": "rerun with belt contact_gap tolerance 0.05 nm"
   }
 ]

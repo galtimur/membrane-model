@@ -1,0 +1,28 @@
+[
+  {
+    "r": 1.5,
+    "L": 0.4,
+    "status": "converged",
+    "stop_reason": "all_tolerances_satisfied",
+    "F_phys": 83.9190537591951,
+    "energy": {
+      "membrane_excess": 40.503358105175046,
+      "stretch": 4.852243858530013,
+      "tension": -1.4361851752966688,
+      "contact": 0.4594406424983578,
+      "volume": 0.0,
+      "focus": 0.0,
+      "tail_bend": 0.0,
+      "tail_smooth": 0.0,
+      "midplane": 2.8042785218982304e-09,
+      "mesh": 1.4161898246568938,
+      "wall": 0.0,
+      "total": 85.79468422915463,
+      "belt": 39.99963697078671
+    },
+    "force_max": 0.029743618920661994,
+    "contact_gap_max": 0.03635963757011669,
+    "wall_gap_max": 0.0,
+    "stage": "mesh_relax"
+  }
+]

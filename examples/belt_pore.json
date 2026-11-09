@@ -126,7 +126,7 @@
     "boundary_radius": 1e-08,
     "thickness_margin": 0.0001,
     "min_triangle_quality": 0.05,
-    "contact_gap": 0.01
+    "contact_gap": 0.05
   },
   "output_directory": "belt_pore_run"
 }
