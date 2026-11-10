@@ -76,3 +76,33 @@ def belt_energy(L, r, sigma_h: float, xi_h: float = XI_H_NM):
 def belt_energy_small_x_limit(L, r, sigma_h: float, xi_h: float = XI_H_NM) -> float:
     """Leading small-x limit 2 pi sigma_h r^2 L / xi_h (used only in tests)."""
     return 2 * math.pi * sigma_h * r * r * L / xi_h
+
+
+def belt_position_energy(X, top_ids, bottom_ids, sigma_h: float, xi_h: float = XI_H_NM):
+    """Belt energy as a function of the edge-ring positions (plan: L_eff, rbar).
+
+    L_eff = (zbar_top - zbar_bottom)/2 (no assumed symmetry), rbar = mean
+    radius over all ring nodes. W = W_h(L_eff, rbar) with the analytic
+    partials of `belt_energy`; returns (W, dW/dX) with dW/dX of shape (n, 3)
+    for the ring nodes (zero elsewhere, as a full-size array over X).
+    """
+    X = np.asarray(X, float)
+    top = np.asarray(top_ids, dtype=int)
+    bot = np.asarray(bottom_ids, dtype=int)
+    allid = np.concatenate((top, bot))
+    P = X[allid]
+    N_t, N_b, N = len(top), len(bot), len(allid)
+    L_eff = 0.5 * (X[top, 2].mean() - X[bot, 2].mean())
+    rho = np.hypot(P[:, 0], P[:, 1])
+    rbar = float(rho.mean())
+    W, dW_dL, dW_dr = belt_energy(L_eff, rbar, sigma_h, xi_h)
+    grad = np.zeros_like(X)
+    # dL_eff/dz_i = +1/(2 N_top) on top, -1/(2 N_bottom) on bottom
+    grad[top, 2] += dW_dL / (2 * N_t)
+    grad[bot, 2] -= dW_dL / (2 * N_b)
+    # drbar/dx_i = (x_i, y_i)/(rho_i N)
+    safe = np.where(rho > 0, rho, 1.0)
+    g_xy = (dW_dr / N) * P[:, :2] / safe[:, None]
+    grad[allid, 0] += g_xy[:, 0]
+    grad[allid, 1] += g_xy[:, 1]
+    return float(W), grad, {"L_eff": float(L_eff), "rbar": rbar}
