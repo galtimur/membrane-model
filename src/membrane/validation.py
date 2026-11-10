@@ -21,7 +21,7 @@ def is_belt(config: dict) -> bool:
 
 def validate_config(config: dict, base) -> None:
     validate_schema(config, "config")
-    if is_belt(config):
+    if is_belt(config) and not config["numerics"].get("belt", {}).get("ring", False):
         g = config["geometry"]
         edges = {r["group"]: r for r in config["boundary_conditions"] if r["type"] == "fix_cylindrical"}
         for gid, sign in (("belt_top", 1), ("belt_bottom", -1)):

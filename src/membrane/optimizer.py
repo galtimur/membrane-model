@@ -134,10 +134,24 @@ class ReducedProblem:
         # Per-vertex inequality multipliers; inactive when the block is absent.
         self.belt = config["numerics"].get("belt")
         self.wall_lambda = np.zeros(len(self.X0))
+        from .belt import sigma_h_kT_per_nm2
         # Belt energy W_h(L, r) of a belt pore (geometry.belt_half_height);
         # L and r are boundary values, so it is a constant of the solve.
         self.belt_energy = None
-        if "belt_half_height" in config["geometry"]:
+        # Ring mode (numerics.belt.ring): the edge rings are free in z; their mean
+        # radius is the boundary value rbar = r (multiplier mu) and each ring node
+        # satisfies rho_i >= r (AL). W_h(L_eff, rbar) is then a position energy.
+        self.ring = None
+        self.ring_mu = 0.0
+        self.ring_lambda = np.zeros(len(self.X0))
+        if self.belt is not None and self.belt.get("ring"):
+            ids = {name: i for i, name in enumerate(mesh["vertices"])}
+            top = [ids[v] for v in self.groups["belt_top"]["vertex_ids"]]
+            bottom = [ids[v] for v in self.groups["belt_bottom"]["vertex_ids"]]
+            self.ring = dict(top=np.asarray(top, int), bottom=np.asarray(bottom, int),
+                             r=self.belt["radius"], sigma_h=sigma_h_kT_per_nm2(self.belt.get("sigma_h", 36.0), config["units"]["temperature_K"]),
+                             xi_h=self.belt.get("xi_h", 1.0), rho_pen=self.belt["rho"])
+        if "belt_half_height" in config["geometry"] and self.ring is None:
             from .belt import belt_energy, sigma_h_kT_per_nm2
             opts = self.belt or {}
             sigma = sigma_h_kT_per_nm2(opts.get("sigma_h", 36.0), config["units"]["temperature_K"])
@@ -257,7 +271,7 @@ class ReducedProblem:
             cfg, self.mesh, X, n, self.A0, self.X0, self.reference["A_flat"],
             mesh_weight * cfg["numerics"].get("mesh_regularization_scale", 1.0),
             self.mesh_reference, lipid_scale[self.component], contact,
-            self.tail_terms(variables, rho), wall=self.wall_terms())
+            self.tail_terms(variables, rho), wall=self.wall_terms(), ring=self.ring_terms())
         if self.belt_energy is not None:
             energy["belt"] = self.belt_energy
             energy["total"] += self.belt_energy
@@ -300,13 +314,35 @@ class ReducedProblem:
             "contact_gap_max": float(np.max(np.abs(fields["gap"]))),
             "lipid_scale": self.lipid_scale_value(lipid_scale),
         }
-        if self.belt is not None:
+        if self.belt is not None and self.ring is None:
             diagnostics["wall_gap_max"] = float(fields["wall_phi_max"])
+        if self.ring is not None:
+            diagnostics["ring_gap_max"] = float(fields["ring_gap_max"])
+            diagnostics["ring_rbar_gap"] = float(abs(fields["ring_rbar"] - self.ring["r"]))
+            diagnostics["ring_L_eff"] = float(fields["ring_L_eff"])
         if self.curved:
             diagnostics["volume_residual_max"] = float(np.max(np.abs(fields["volume_residual"])))
             diagnostics["tail_gradient_max"] = float(np.max(np.abs(np.linalg.norm(fields["grad_Y"], axis=1))))
             diagnostics["focus_min"] = float(np.min(fields["focus"]))
         return energy, reduced, diagnostics, X, n
+
+    def ring_terms(self):
+        if self.ring is None:
+            return None
+        return dict(self.ring, mu=self.ring_mu, lam=self.ring_lambda)
+
+    def ring_multiplier_update(self, variables):
+        """mu <- mu + rho (rbar - r); lambda_i <- max(0, lambda_i + rho Phi_i)."""
+        X = self.unpack(variables)[0]
+        ids = np.concatenate((self.ring["top"], self.ring["bottom"]))
+        rho_ring = np.hypot(X[ids, 0], X[ids, 1])
+        rbar = float(rho_ring.mean())
+        rho_pen = self.ring["rho_pen"]
+        mu = self.ring_mu + rho_pen * (rbar - self.ring["r"])
+        lam = self.ring_lambda.copy()
+        phi = np.maximum(0.0, self.ring["r"] - np.hypot(X[:, 0], X[:, 1]))
+        lam[ids] = np.maximum(0.0, lam[ids] + rho_pen * phi[ids])
+        return mu, lam
 
     def wall_terms(self):
         """Keyword for `energy_and_gradient`: the belt-wall exclusion or None."""
@@ -412,6 +448,8 @@ def _success(config, diagnostic):
     if diagnostic.get("tail_gradient_max", 0.0) > t["force"]:
         return False
     if diagnostic.get("wall_gap_max", 0.0) > t["contact_gap"]:
+        return False
+    if diagnostic.get("ring_gap_max", 0.0) > t["contact_gap"] or diagnostic.get("ring_rbar_gap", 0.0) > t["contact_gap"]:
         return False
     return (all(diagnostic[a] is not None and diagnostic[a] <= t[b] for a, b in checks)
             and diagnostic["thickness_margin_min"] >= t["thickness_margin"]
@@ -653,9 +691,12 @@ def _advance_stage(problem, variables, stage, history, max_iterations_per_stage,
         if outer < max_outer - 1 and not _success(config, diagnostic):
             if diagnostic["contact_gap_max"] > config["tolerances"]["contact_gap"]:
                 problem.contact_lambda = problem.contact_lambda + rho * problem.gaps(variables)
-            if problem.belt is not None and diagnostic["wall_gap_max"] > config["tolerances"]["contact_gap"]:
-                if problem.belt.get("mode", "al") == "al":
+            if problem.belt is not None and problem.ring is None and diagnostic["wall_gap_max"] > config["tolerances"]["contact_gap"]:
+                if problem.belt.get("mode", "al") == "al" and problem.ring is None:
                     problem.wall_lambda = problem.wall_multiplier_update(variables)
+            if problem.ring is not None and (diagnostic.get("ring_gap_max", 0.0) > config["tolerances"]["contact_gap"]
+                                             or diagnostic.get("ring_rbar_gap", 0.0) > config["tolerances"]["contact_gap"]):
+                problem.ring_mu, problem.ring_lambda = problem.ring_multiplier_update(variables)
             if problem.curved and not _volume_ok(config, diagnostic):
                 c, j = problem.volume_terms(variables)
                 problem.volume_mu = problem.volume_mu + rho * c

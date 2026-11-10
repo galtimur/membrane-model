@@ -95,8 +95,12 @@ def belt_position_energy(X, top_ids, bottom_ids, sigma_h: float, xi_h: float = X
     L_eff = 0.5 * (X[top, 2].mean() - X[bot, 2].mean())
     rho = np.hypot(P[:, 0], P[:, 1])
     rbar = float(rho.mean())
-    W, dW_dL, dW_dr = belt_energy(L_eff, rbar, sigma_h, xi_h)
     grad = np.zeros_like(X)
+    if L_eff <= 0.0:
+        # Inverted belt (the two rings crossed): no belt energy, no belt force.
+        # The mid-surface contact keeps such states from being minimal.
+        return 0.0, grad, {"L_eff": float(L_eff), "rbar": rbar}
+    W, dW_dL, dW_dr = belt_energy(L_eff, rbar, sigma_h, xi_h)
     # dL_eff/dz_i = +1/(2 N_top) on top, -1/(2 N_bottom) on bottom
     grad[top, 2] += dW_dL / (2 * N_t)
     grad[bot, 2] -= dW_dL / (2 * N_b)

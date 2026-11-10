@@ -137,7 +137,8 @@
         },
         "seed": {
           "enum": [
-            "vertical"
+            "vertical",
+            "interpolated"
           ]
         }
       }
@@ -301,6 +302,9 @@
             },
             "xi_h": {
               "$ref": "#/$defs/positive"
+            },
+            "ring": {
+              "type": "boolean"
             }
           }
         }
@@ -884,6 +888,9 @@
         },
         "tail_end": {
           "$ref": "#/$defs/vec3"
+        },
+        "ring_lambda": {
+          "type": "number"
         }
       }
     },
@@ -979,6 +986,9 @@
           "items": {
             "$ref": "#/$defs/nonnegative"
           }
+        },
+        "ring_mu": {
+          "type": "number"
         }
       }
     },
@@ -1060,6 +1070,12 @@
           "type": "number"
         },
         "belt": {
+          "type": "number"
+        },
+        "ring_mu": {
+          "type": "number"
+        },
+        "ring_wall": {
           "type": "number"
         }
       }
@@ -1250,6 +1266,15 @@
             "number",
             "null"
           ]
+        },
+        "ring_gap_max": {
+          "type": "number"
+        },
+        "ring_rbar_gap": {
+          "type": "number"
+        },
+        "ring_L_eff": {
+          "type": "number"
         }
       }
     },
