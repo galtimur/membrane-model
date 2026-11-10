@@ -102,7 +102,7 @@ def _mesh_regularization(config, faces, X, X0, gx, weight, reference=None):
 
 def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
                         mesh_weight=0.0, mesh_reference=None, lipid_scale=1.0,
-                        contact=None, tails=None, wall=None):
+                        contact=None, tails=None, wall=None, ring=None):
     """Return (energy components, dF/dX, dF/dn, geometric fields).
 
     alpha is not an independent DOF: alpha_T = A_T/(s*A0_T) - 1 is derived
@@ -199,6 +199,32 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
         components["midplane"] = e_m
         z["grad_w"] = grad_w + g_m
         z["gap"] = g
+    if ring is not None:
+        # Belt edge ring (plan: rbar = r with multiplier mu; rho_i >= r by AL;
+        # W_h(L_eff, rbar) with its position gradient). Keys: top, bottom
+        # (vertex indices), r, sigma_h, xi_h, mu, lam (per vertex), rho_pen.
+        from .belt import belt_position_energy
+        top, bottom = np.asarray(ring["top"], int), np.asarray(ring["bottom"], int)
+        ids = np.concatenate((top, bottom))
+        Ew, gW, info = belt_position_energy(X, top, bottom, ring["sigma_h"], ring.get("xi_h", 1.0))
+        components["belt"] = components.get("belt", 0.0) + Ew
+        gx += gW
+        rho_ring = np.hypot(X[ids, 0], X[ids, 1])
+        rbar = float(rho_ring.mean())
+        safe = np.where(rho_ring > 0, rho_ring, 1.0)
+        grad_rbar = np.zeros_like(X)
+        grad_rbar[ids, 0] = X[ids, 0] / safe / len(ids)
+        grad_rbar[ids, 1] = X[ids, 1] / safe / len(ids)
+        mu = float(ring["mu"])
+        components["ring_mu"] = mu * (rbar - ring["r"])
+        gx += mu * grad_rbar
+        Eg, gP, lam_new = wall_al(X[ids], ring["r"], ring["lam"][ids], ring["rho_pen"], 1.0)
+        components["ring_wall"] = Eg
+        gx[ids] += gP
+        z["ring_rbar"] = rbar
+        z["ring_L_eff"] = info["L_eff"]
+        z["ring_lam"] = lam_new
+        z["ring_gap_max"] = float(max(0.0, ring["r"] - rho_ring.min()))
     if wall is not None:
         # Tail ends outside the water cylinder rho >= r (see belt_wall.py).
         Yw = X + h[:, None] * n if tails is None else tails["Y"]
