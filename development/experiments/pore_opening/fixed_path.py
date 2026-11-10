@@ -31,6 +31,10 @@ def config_for(r: float, L: float) -> dict:
         if rule["type"] == "fix_cylindrical":
             rule["radius"] = r
             rule["axial_coordinate"] = L if rule["group"] == "belt_top" else -L
+    if os.environ.get("THICKNESS_LAW"):
+        config["numerics"]["thickness_law"] = os.environ["THICKNESS_LAW"]
+    if os.environ.get("NO_WALL"):
+        config["numerics"].pop("belt", None)
     if os.environ.get("SEED_RADIUS"):
         config["geometry_init"]["seed_radius"] = float(os.environ["SEED_RADIUS"])
     config["output_directory"] = "run"
