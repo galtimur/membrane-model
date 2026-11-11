@@ -1,0 +1,133 @@
+% !TEX program = xelatex
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{Droid Serif}
+\usepackage{amsmath,amssymb,booktabs,geometry}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\geometry{margin=2.0cm}
+\title{Отчёт: пора с поясом, сравнение законов толщины \texttt{linear} и \texttt{curved}}
+\author{\texttt{pore-opening-profile}}
+\date{2026-11-11}
+\begin{document}
+\maketitle
+
+\section{Что сделано}
+\begin{itemize}
+  \item Энергия пояса $W_h(L,r)$ с точным $f=I_1/I_0$; ограничение стенки (inequality AL); генератор пояса с двумя листками и краевыми кольцами.
+  \item Развёртка по $L$ при фиксированном радиусе дырки (warm start, адаптивное деление шага). Варианты: \texttt{linear} и \texttt{curved}, с запретом входа в цилиндр и без него (\texttt{NO\_WALL}).
+  \item Проверки T2 (старт при $L=h_0$), T3 (предел $L\to0$), T8 (сетка), T9 (отменён пользователем).
+  \item Ограничения на кромке (режим \texttt{ring}: $\bar\rho=r$ и $\rho_i\ge r$, $W_h(L_{\rm eff},\bar\rho)$ с градиентами) реализованы и протестированы, но первый прогон не сошёлся; здесь не показываются.
+\end{itemize}
+
+\section{Развёртка по $L$ при $\delta=0.05$~нм, \texttt{linear} и \texttt{curved}}
+Сравнение законов толщины на одинаковом старте (аналитическая затравка, $\sigma_m=0$). Энергия $F_{\rm phys}$ — без регуляризации и контакта, включает $W_h$.
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.95\textwidth, height=7.5cm, xlabel={$L$, нм}, ylabel={$F_{\rm phys}$, кТ},
+  grid=major, legend pos=north west, xmin=0.4, xmax=1.55, ymin=0]
+\addplot[mark=*, thick, blue] coordinates {
+(1.250,1.0393)
+(1.300,0.7765)
+(1.400,0.3426)
+(1.450,0.2561)
+(1.490,0.2305)};
+\addlegendentry{\texttt{linear}, без стенки}
+\addplot[mark=square*, thick, teal] coordinates {
+(1.250,1.0439)
+(1.300,0.7661)
+(1.400,0.3426)
+(1.450,0.2561)
+(1.490,0.2305)};
+\addlegendentry{\texttt{linear}, со стенкой}
+\addplot[mark=triangle*, thick, red] coordinates {
+};
+\addlegendentry{\texttt{curved}, без стенки}
+\addplot[mark=diamond*, thick, orange] coordinates {
+(1.450,0.2208)};
+\addlegendentry{\texttt{curved}, со стенкой}
+\end{axis}
+\end{tikzpicture}
+\caption{Физическая энергия на развёртке по $L$ ($\delta=0.05$~нм). Показаны сошедшиеся точки.}
+\end{figure}
+
+\subsection{Таблица: \texttt{linear} без стенки}
+\begin{center}
+\begin{tabular}{rlrrrr}
+\toprule
+$L$, нм & статус & $F_{\rm phys}$, кТ & $E_{\rm mem}$, кТ & складки & внутри цилиндра \\
+\midrule
+1.49 & converged & 0.231 & 0.014 & 0 & 0 \\
+1.45 & converged & 0.256 & 0.053 & 0 & 0 \\
+1.40 & converged & 0.343 & 0.141 & 0 & 0 \\
+1.30 & converged & 0.776 & 0.574 & 0 & 0 \\
+1.25 & converged & 1.039 & 0.829 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Таблица: \texttt{curved} без стенки}
+\begin{center}
+\begin{tabular}{rlrrrr}
+\toprule
+$L$, нм & статус & $F_{\rm phys}$, кТ & $E_{\rm mem}$, кТ & складки & внутри цилиндра \\
+\midrule
+1.49 & failed & 0.184 & -0.027 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Радиус $r=1.0$~нм: \texttt{linear}, с и без стенки}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.95\textwidth, height=7cm, xlabel={$L$, нм}, ylabel={$F_{\rm phys}$, кТ}, grid=major, legend pos=north west]
+\addplot[mark=*, thick, blue] coordinates {
+(0.500,50.7696)
+(0.600,54.1273)
+(0.700,56.0822)
+(0.800,57.6301)
+(0.900,59.0146)
+(1.000,60.5060)
+(1.100,62.1551)
+(1.200,64.1663)
+(1.250,65.3927)
+(1.300,66.7794)
+(1.400,69.9178)
+(1.450,71.7978)
+(1.490,73.4668)};
+\addlegendentry{$r=1.0$, без стенки}
+\addplot[mark=square*, thick, teal] coordinates {
+(1.400,70.2955)
+(1.450,72.3343)
+(1.490,74.2146)};
+\addlegendentry{$r=1.0$, со стенкой}
+\end{axis}
+\end{tikzpicture}
+\caption{$r=1.0$~нм, \texttt{linear}.}
+\end{figure}
+
+\section{Сравнение законов толщины: сводка}
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Закон & Стенка & Результат \\
+\midrule
+\texttt{linear} & нет & сходится до $L=1.25$~нм, $1.20$~нм — лимит итераций \\
+\texttt{linear} & да & сходится до $L=1.25$~нм, складки 18 при $1.25$~нм \\
+\texttt{curved} & нет & первый шаг $L=1.49$~нм не сходится по объёму ($\approx0.011$) \\
+\texttt{curved} & да & $L=1.45$~нм сходится, 96 хвостов внутри цилиндра (глубина $0.004$~нм); дальше по объёму \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Ограничения и не сделано}
+\begin{itemize}
+  \item Скачок $L(r)$, гистерезис и развёртка по $r$ не получены.
+  \item Точки с $L\le1.20$~нм не сошлись (лимит итераций, складки через ось при $\delta=0.05$~нм).
+  \item Режим \texttt{ring} (свободная $L$, $\bar\rho=r$) реализован, но первый прогон не сошёлся; чекпойнты не хранят $\mu$.
+  \item Закон \texttt{curved} не стабилизирует решение при этом допуске по объёму.
+\end{itemize}
+
+\end{document}
