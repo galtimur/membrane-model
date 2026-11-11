@@ -120,6 +120,8 @@ def generate_belt(config: dict) -> tuple[dict, dict]:
     L = g["belt_half_height"]
     seed_radius = config["geometry_init"].get("seed_radius")
     vertical_seed = config["geometry_init"].get("seed") == "vertical"
+    interpolated_seed = config["geometry_init"].get("seed") == "interpolated"
+    h0 = config["material"]["h0"]
     if not 0 < L < half:
         raise ValidationError("geometry.belt_half_height must lie in (0, far_field_half_spacing)")
     join = r + extent
@@ -146,7 +148,6 @@ def generate_belt(config: dict) -> tuple[dict, dict]:
             # at distance h0 (ratio L/h0 down, sqrt(h0^2-L^2)/h0 outward);
             # in the flat far field it points straight to the midplane. The
             # solver relaxes it; the seed only keeps the initial tails off the wall.
-            h0 = config["material"]["h0"]
             out, down = (math.sqrt(max(h0 * h0 - L * L, 0.0)) / h0, L / h0)
             # Optional (geometry_init.seed_radius): the outward tilt fades as
             # rho/seed_radius near a small hole, so div n ~ n_r/rho stays finite.
@@ -154,6 +155,15 @@ def generate_belt(config: dict) -> tuple[dict, dict]:
             if vertical_seed:
                 # Flat sheet with a hole cut out: directors are normal to the plane.
                 a_, b_ = 0.0, 1.0
+            elif interpolated_seed:
+                # Analytic interpolation in L: the edge tail reaches the midplane,
+                # sin(theta_edge) = sqrt(1 - (L/h0)^2) (vertical at L = h0,
+                # horizontal at L = 0), decaying to vertical over the transition.
+                # The radial part carries rho/(rho + c), c = rim_radial_extent, so the
+                # 1/rho divergence of n_r stays bounded for small holes.
+                s_edge = math.sqrt(max(0.0, 1.0 - (L / h0) ** 2))
+                s_ = s_edge * (1 - t) ** 2 * rho / (rho + extent)
+                a_, b_ = s_, math.sqrt(max(0.0, 1.0 - s_ * s_))
             else:
                 a_, b_ = (1 - t) * out * fade + t * 0.0, (1 - t) * down + t * 1.0
             norm = math.hypot(a_, b_)
