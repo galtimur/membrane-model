@@ -156,6 +156,45 @@ class TubePoreTests(unittest.TestCase):
         T = X[problem.sad_ids]
         np.testing.assert_allclose(np.hypot(T[:, 1], T[:, 2]), 1.5, atol=1e-12)
 
+    def test_free_tube_radius_gradient_and_frozen_equivalence(self):
+        config = pore_config()
+        for rule in config["boundary_conditions"]:
+            if rule["type"] == "fix_cylinder_intersection":
+                rule["free_tube_radius"] = True
+        problem, variables = _problem(config, scale=0.002)
+        self.assertTrue(problem.free_rt)
+        self.assertEqual(problem.nrt, 1)
+        stage = ("contact", 0.7, 30.0)
+        _, gradient, diag, _, _ = problem.evaluate(variables, stage)
+        index = problem.nx + problem.nc + problem.nsd
+        self.assertAlmostEqual(variables[index], 7.5, places=2)
+        self.assertEqual(diag["throat_tube_radius"], variables[index])
+        eps = 1e-6
+        for block in (slice(index, index + 1), slice(None)):
+            direction = np.zeros_like(variables)
+            direction[block] = np.random.default_rng(3).normal(size=direction[block].shape)
+            direction /= np.linalg.norm(direction)
+            plus = problem.evaluate(variables + eps * direction, stage)[0]["total"]
+            minus = problem.evaluate(variables - eps * direction, stage)[0]["total"]
+            self.assertAlmostEqual((plus - minus) / (2 * eps), np.dot(gradient, direction), places=5)
+        # the throat stays on the pore cylinder for any R_t, and R_t -> r_p is rejected
+        moved = variables.copy()
+        moved[index] += 0.3
+        X, _, _, _ = problem.unpack(moved)
+        T = X[problem.sad_ids]
+        np.testing.assert_allclose(np.hypot(T[:, 0], T[:, 1]), moved[index], atol=1e-12)
+        np.testing.assert_allclose(np.hypot(T[:, 1], T[:, 2]), 1.5, atol=1e-12)
+        moved[index] = 1.5 + 0.01
+        with self.assertRaises(ValidationError):
+            problem.unpack(moved)
+        # frozen R_t reproduces the fixed-radius energy
+        free0, vfree = _problem(config, perturb=False)
+        fixed0, vfix = _problem(pore_config(), perturb=False)
+        self.assertAlmostEqual(vfree[free0.nx + free0.nc + free0.nsd], 7.5, places=9)
+        e_free = free0.evaluate(vfree, stage)[0]["total"]
+        e_fix = fixed0.evaluate(vfix, stage)[0]["total"]
+        self.assertAlmostEqual(e_free, e_fix, places=9)
+
     def test_base_run_radii_and_uniformity_check(self):
         base = small_config()
         base["output_directory"] = "base"

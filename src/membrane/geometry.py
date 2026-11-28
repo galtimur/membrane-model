@@ -475,15 +475,18 @@ def intersection_frame(rule: dict, X0) -> tuple:
     return c, t, p, np.cross(t, p), R_t, r_p
 
 
-def intersection_point(frame, psi):
+def intersection_point(frame, psi, R_t=None):
     """Point at angle psi on the intersection of the tube cylinder (radius
     R_t about t) and the pore cylinder (radius r_p about p), on the pore's
-    side, and its derivative d/dpsi."""
-    c, t, p, q, R_t, r_p = frame
+    side, its derivative d/dpsi and its derivative d/dR_t.  `R_t` overrides
+    the frame's tube radius (free_tube_radius)."""
+    c, t, p, q, R0, r_p = frame
+    R_t = R0 if R_t is None else R_t
     y, z = r_p * math.cos(psi), r_p * math.sin(psi)
     x = math.sqrt(R_t * R_t - y * y)
     return (c + x * p + y * q + z * t,
-            (y * r_p * math.sin(psi) / x) * p - r_p * math.sin(psi) * q + r_p * math.cos(psi) * t)
+            (y * r_p * math.sin(psi) / x) * p - r_p * math.sin(psi) * q + r_p * math.cos(psi) * t,
+            (R_t / x) * p)
 
 
 def intersection_angle(frame, X):

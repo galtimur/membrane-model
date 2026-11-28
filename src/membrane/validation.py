@@ -63,8 +63,9 @@ def validate_midplane(mesh: dict, midplane: dict) -> None:
 def validate_topology(mesh: dict, tube: bool = False) -> dict:
     """Manifold, consistently oriented mesh with labeled boundary loops. A
     pore (generated or imported) is one connected surface with the groups
-    outer_top, outer_bottom (its two boundary loops) and throat; a tube may
-    consist of several components (its monolayer sheets)."""
+    outer_top, outer_bottom (its two boundary loops) and throat; a tube (or an
+    inclusion, groups inclusion_top/bottom) may consist of several components
+    (its monolayer sheets)."""
     validate_schema(mesh, "mesh")
     ids = mesh["vertices"]
     triangles = mesh["triangles"]
@@ -302,7 +303,9 @@ def validate_state(config: dict, mesh: dict, state: dict, reference: dict | None
     validate_schema(state, "state")
     if state["mesh_id"] != mesh["mesh_id"]:
         raise ValidationError("state.mesh_id does not match mesh.mesh_id")
-    groups = validate_topology(mesh, is_tube(config))
+    # A tube (its monolayer sheets) or an inclusion (two annuli, groups inclusion_*) may be disconnected.
+    several = is_tube(config) or any(g["id"].startswith("inclusion_") for g in mesh["groups"])
+    groups = validate_topology(mesh, several)
     n = np.asarray([v["n"] for v in state["vertices"]])
     if np.max(np.abs(np.linalg.norm(n, axis=1) - 1)) > config["tolerances"]["director_unit"] + 1e-12:
         raise ValidationError("Initial directors are not unit vectors")

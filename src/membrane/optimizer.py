@@ -28,6 +28,7 @@ MAX_FORCE_GROWTH_ABSOLUTE = 5.0  # kT/nm; numerical line-search safeguard
 # Per-vertex line-search step cap, as a fraction of the vertex's local edge
 # length, to make surface self-tunnelling in one step implausible cheaply.
 CFL_STEP_FRACTION = 0.1
+FREE_RT_MARGIN = 0.05  # nm; minimum R_t - r_p for free_tube_radius
 
 
 class ReducedProblem:
@@ -54,6 +55,7 @@ class ReducedProblem:
         cylindrical = {}
         sliding = {}
         saddle = {}
+        self.free_rt, self.rt0, self.rt_min = False, 0.0, 0.0
         for rule in config["boundary_conditions"]:
             vertices = [self.ids[name] for name in self.groups[rule["group"]].get("vertex_ids", [])]
             if rule["type"] == "fix_position":
@@ -70,6 +72,11 @@ class ReducedProblem:
                     cylindrical[i] = rule
             elif rule["type"] == "fix_cylinder_intersection":
                 frame = intersection_frame(rule, self.X0[vertices])
+                if rule.get("free_tube_radius"):
+                    if self.free_rt:
+                        raise ValidationError("free_tube_radius is supported for one throat only")
+                    self.free_rt, self.rt0 = True, frame[4]
+                    self.rt_min = frame[5] + FREE_RT_MARGIN
                 for i in vertices:
                     saddle[i] = frame
             elif rule["type"] in ("radial_slide", "fix_director_radial"):
@@ -119,7 +126,8 @@ class ReducedProblem:
         self.nc = len(self.cyl_ids)
         self.nsd = len(self.sad_ids)
         self.nr = len(self.ray_ids)
-        self.nxc = self.nx + self.nc + self.nsd + self.nr
+        self.nrt = int(self.free_rt)
+        self.nxc = self.nx + self.nc + self.nsd + self.nrt + self.nr
         self.na = self.nxc + 3 * int(np.sum(self.free_n))
         self.A0 = reference_face_areas(self.X0, self.faces, config["material"])
         self.component = lipid_regions(mesh, self.faces)
@@ -178,7 +186,12 @@ class ReducedProblem:
             h = _geometry(X, n, self.faces, self.h0, s[self.component] * self.A0)["h"]
             h = X + h[:, None] * n
         h = np.zeros(0) if self.nh == 0 else np.asarray(h, float).ravel()
-        return np.concatenate((X[self.free_x], angles, saddle, radii, n[self.free_n].ravel(), w,
+        rt = []
+        if self.free_rt:  # R_t from the throat itself, so a resumed run restarts at the stored radius
+            c, t = self.sad_frame[0][0], self.sad_frame[0][1]
+            v = X[self.sad_ids] - c
+            rt = [float(np.mean(np.linalg.norm(v - np.outer(v @ t, t), axis=1)))]
+        return np.concatenate((X[self.free_x], angles, saddle, rt, radii, n[self.free_n].ravel(), w,
                                np.log(s) * self.s_scale, h))
 
     def unpack(self, variables):
@@ -193,10 +206,15 @@ class ReducedProblem:
             X[self.cyl_ids] = self.cyl_center + self.cyl_axial[:, None] * self.cyl_axis + self.cyl_radius[:, None] * radial
         psi = variables[self.nx + self.nc:self.nx + self.nc + self.nsd]
         saddle_tangent = np.empty((self.nsd, 3))
+        saddle_drt = np.zeros((self.nsd, 3))
+        rt = float(variables[self.nx + self.nc + self.nsd]) if self.free_rt else None
+        if self.free_rt and rt < self.rt_min:
+            raise ValidationError("Trial tube radius at the throat approaches the pore radius")
         for k, (i, f) in enumerate(zip(self.sad_ids, self.sad_frame)):
-            X[i], saddle_tangent[k] = intersection_point(f, psi[k])
+            X[i], saddle_tangent[k], saddle_drt[k] = intersection_point(f, psi[k], rt)
+        self.saddle_drt = saddle_drt
         tangent = (tangent, saddle_tangent)
-        radii = variables[self.nx + self.nc + self.nsd:self.nxc]
+        radii = variables[self.nx + self.nc + self.nsd + self.nrt:self.nxc]
         X[self.ray_ids] = self.ray_base + radii[:, None] * self.ray_dir
         raw = variables[self.nxc:self.na].reshape((-1, 3))
         norms = np.linalg.norm(raw, axis=1)
@@ -256,9 +274,10 @@ class ReducedProblem:
         tangent, saddle_tangent = tangent
         grad_c = np.sum(gx[self.cyl_ids] * tangent, axis=1)
         grad_sd = np.sum(gx[self.sad_ids] * saddle_tangent, axis=1)
+        grad_rt = [float(np.sum(gx[self.sad_ids] * self.saddle_drt))] if self.free_rt else []
         grad_r = np.einsum("ij,ij->i", gx[self.ray_ids], self.ray_dir)
         grad_s = np.bincount(self.component, weights=fields["dF_dlog_s_face"], minlength=self.ns)
-        reduced = np.concatenate((gx[self.free_x], grad_c, grad_sd, grad_r, grad_n.ravel(), fields["grad_w"],
+        reduced = np.concatenate((gx[self.free_x], grad_c, grad_sd, grad_rt, grad_r, grad_n.ravel(), fields["grad_w"],
                                   grad_s / self.s_scale,
                                   fields.get("grad_Y", np.zeros((0, 3))).ravel() if self.curved else []))
         reduced_x = np.where(self.free_x, gx, 0)
@@ -282,6 +301,9 @@ class ReducedProblem:
             "contact_gap_max": float(np.max(np.abs(fields["gap"]))),
             "lipid_scale": self.lipid_scale_value(lipid_scale),
         }
+        if self.free_rt:
+            diagnostics["throat_tube_radius"] = float(variables[self.nx + self.nc + self.nsd])
+            diagnostics["throat_tube_radius_grad"] = float(reduced[self.nx + self.nc + self.nsd])
         if self.curved:
             diagnostics["volume_residual_max"] = float(np.max(np.abs(fields["volume_residual"])))
             diagnostics["tail_gradient_max"] = float(np.max(np.abs(np.linalg.norm(fields["grad_Y"], axis=1))))
@@ -358,7 +380,7 @@ def _kkt_diagnostics(problem, variables, gradient, diagnostic):
         start = problem.nx + problem.nc
         force_norm[problem.sad_ids] = (np.abs(gradient[start:start + problem.nsd])
                                        / np.linalg.norm(saddle_tangent, axis=1))
-    force_norm[problem.ray_ids] = np.abs(gradient[problem.nx + problem.nc + problem.nsd:problem.nxc])
+    force_norm[problem.ray_ids] = np.abs(gradient[problem.nx + problem.nc + problem.nsd + problem.nrt:problem.nxc])
     torque = gradient[problem.nxc:problem.na].reshape((-1, 3)) * director_norms[:, None]
     force_max = float(np.max(force_norm, initial=0))
     torque_max = float(np.max(np.linalg.norm(torque, axis=1), initial=0))

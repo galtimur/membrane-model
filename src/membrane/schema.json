@@ -487,6 +487,9 @@
             },
             "pore_axis": {
               "$ref": "#/$defs/vec3"
+            },
+            "free_tube_radius": {
+              "type": "boolean"
             }
           }
         }
@@ -1147,6 +1150,12 @@
             "number",
             "null"
           ]
+        },
+        "throat_tube_radius": {
+          "type": "number"
+        },
+        "throat_tube_radius_grad": {
+          "type": "number"
         },
         "tail_gradient_max": {
           "type": [
