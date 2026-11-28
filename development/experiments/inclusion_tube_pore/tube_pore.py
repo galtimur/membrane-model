@@ -72,6 +72,7 @@ if __name__ == "__main__":
     lipid, rp, base_run, out = sys.argv[1], float(sys.argv[2]), sys.argv[3], Path(sys.argv[4])
     free = (sys.argv[5] != "fixed") if len(sys.argv) > 5 else True
     out.mkdir(parents=True, exist_ok=True)
-    c = build(lipid, rp, base_run, out, free_rt=free)
+    ext = float(sys.argv[6]) if len(sys.argv) > 6 else 1.5
+    c = build(lipid, rp, base_run, out, free_rt=free, rim_extent=ext)
     write_json(out / "cfg.json", c)
     print(c["mesh_resolution"])
