@@ -1,0 +1,191 @@
+[
+  {
+    "branch": "closed",
+    "r": 0.6,
+    "status": "converged",
+    "stop_reason": "all_tolerances_satisfied",
+    "F_phys": 21.18362037392457,
+    "energy": {
+      "membrane_excess": 18.48081762543171,
+      "stretch": 2.7028027484928616,
+      "tension": 0.0,
+      "contact": 0.014960946836178988,
+      "volume": 0.0,
+      "focus": 0.0,
+      "tail_bend": 0.0,
+      "tail_smooth": 0.0,
+      "midplane": 2.1310056130612264e-05,
+      "mesh": 1.1381273521794117,
+      "total": 22.336729982996292
+    },
+    "force_max": 0.026629698184561186
+  },
+  {
+    "branch": "closed",
+    "r": 0.8,
+    "status": "converged",
+    "stop_reason": "all_tolerances_satisfied",
+    "F_phys": 24.618664255196936,
+    "energy": {
+      "membrane_excess": 22.2502838958098,
+      "stretch": 2.3683803593871353,
+      "tension": 0.0,
+      "contact": 0.050341801975858344,
+      "volume": 0.0,
+      "focus": 0.0,
+      "tail_bend": 0.0,
+      "tail_smooth": 0.0,
+      "midplane": 3.4257087814664765e-07,
+      "mesh": 0.7254079734698281,
+      "total": 25.3944143732135
+    },
+    "force_max": 0.026063221776908233
+  },
+  {
+    "branch": "closed",
+    "r": 1.0,
+    "status": "converged",
+    "stop_reason": "all_tolerances_satisfied",
+    "F_phys": 28.971233250181285,
+    "energy": {
+      "membrane_excess": 26.776496904575268,
+      "stretch": 2.194736345606017,
+      "tension": 0.0,
+      "contact": 0.025595314894887373,
+      "volume": 0.0,
+      "focus": 0.0,
+      "tail_bend": 0.0,
+      "tail_smooth": 0.0,
+      "midplane": 1.5532129906270074e-06,
+      "mesh": 1.0832288143471551,
+      "total": 30.08005893263632
+    },
+    "force_max": 0.02731430978918193
+  },
+  {
+    "branch": "closed",
+    "r": 1.2,
+    "status": "converged",
+    "stop_reason": "all_tolerances_satisfied",
+    "F_phys": 35.34374783747906,
+    "energy": {
+      "membrane_excess": 33.15751919038869,
+      "stretch": 2.1862286470903642,
+      "tension": 0.0,
+      "contact": 0.04036052463578056,
+      "volume": 0.0,
+      "focus": 0.0,
+      "tail_bend": 0.0,
+      "tail_smooth": 0.0,
+      "midplane": 4.37597175252578e-07,
+      "mesh": 1.408469096780812,
+      "total": 36.79257789649282
+    },
+    "force_max": 0.015804460484569575
+  },
+  {
+    "branch": "closed",
+    "r": 1.5,
+    "status": "converged",
+    "stop_reason": "all_tolerances_satisfied",
+    "F_phys": 47.7734196123358,
+    "energy": {
+      "membrane_excess": 45.56936850121459,
+      "stretch": 2.2040511111212133,
+      "tension": 0.0,
+      "contact": 0.030805744093654885,
+      "volume": 0.0,
+      "focus": 0.0,
+      "tail_bend": 0.0,
+      "tail_smooth": 0.0,
+      "midplane": 7.032731463474681e-07,
+      "mesh": 1.7209210171293792,
+      "total": 49.525147076831985
+    },
+    "force_max": 0.02502186789781077
+  },
+  {
+    "branch": "closed",
+    "r": 1.8,
+    "status": "converged",
+    "stop_reason": "all_tolerances_satisfied",
+    "F_phys": 62.422063137936746,
+    "energy": {
+      "membrane_excess": 60.20911186678721,
+      "stretch": 2.212951271149532,
+      "tension": 0.0,
+      "contact": 0.07732569022651505,
+      "volume": 0.0,
+      "focus": 0.0,
+      "tail_bend": 0.0,
+      "tail_smooth": 0.0,
+      "midplane": 1.4744054586677992e-06,
+      "mesh": 1.9221900186535443,
+      "total": 64.42158032122227
+    },
+    "force_max": 0.02963385607450414
+  },
+  {
+    "branch": "closed",
+    "r": 2.2,
+    "status": "converged",
+    "stop_reason": "all_tolerances_satisfied",
+    "F_phys": 84.28450802112675,
+    "energy": {
+      "membrane_excess": 81.97727443459212,
+      "stretch": 2.3072335865346356,
+      "tension": 0.0,
+      "contact": 0.07652869762192252,
+      "volume": 0.0,
+      "focus": 0.0,
+      "tail_bend": 0.0,
+      "tail_smooth": 0.0,
+      "midplane": 1.117067866486379e-06,
+      "mesh": 2.0501968726935282,
+      "total": 86.41123470851007
+    },
+    "force_max": 0.028979473014812955
+  },
+  {
+    "branch": "closed",
+    "r": 2.5,
+    "status": "converged",
+    "stop_reason": "all_tolerances_satisfied",
+    "F_phys": 101.78713505782858,
+    "energy": {
+      "membrane_excess": 99.3922227936408,
+      "stretch": 2.394912264187774,
+      "tension": -0.0,
+      "contact": 0.07128217778758009,
+      "volume": 0.0,
+      "focus": 0.0,
+      "tail_bend": 0.0,
+      "tail_smooth": 0.0,
+      "midplane": 4.871078152842422e-07,
+      "mesh": 2.075994876847096,
+      "total": 103.93441259957106
+    },
+    "force_max": 0.02778070817637846
+  },
+  {
+    "branch": "closed",
+    "r": 3.0,
+    "status": "converged",
+    "stop_reason": "all_tolerances_satisfied",
+    "F_phys": 132.11204648663096,
+    "energy": {
+      "membrane_excess": 129.61043127989558,
+      "stretch": 2.5016152067353845,
+      "tension": -0.0,
+      "contact": 0.06153606331221574,
+      "volume": 0.0,
+      "focus": 0.0,
+      "tail_bend": 0.0,
+      "tail_smooth": 0.0,
+      "midplane": 1.0087380477770393e-06,
+      "mesh": 2.158048370061117,
+      "total": 134.33163192874235
+    },
+    "force_max": 0.02930051176797757
+  }
+]

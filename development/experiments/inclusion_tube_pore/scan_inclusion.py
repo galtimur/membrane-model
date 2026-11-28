@@ -14,7 +14,8 @@ from inclusion import build
 
 R_INC = [5.0, 4.0, 3.0, 2.5, 2.0, 1.5, 1.25, 1.0, 0.75, 0.5]
 DH = [-0.6, -0.4, -0.2, 0.0, 0.2, 0.4, 0.6]
-WORK = Path("/tmp/itp/scan_incl_fine")
+WORK = Path("/tmp/itp/scan_incl_tight")
+TOL = 0.003      # force/torque tolerance: 0.03 leaves ~0.7 kT of energy drift in weak chains (plan 0.2 note)
 MESH = dict(na=96, first=0.1, last=1.0)     # fine mesh: the default (64, 0.2, 2.0) is off by ~1 kT at small energies
 FALLBACK = {"contact_rho": 1000.0, "focus_min": 0.01, "tail_smoothing": 0.1}
 
@@ -24,10 +25,12 @@ def run_point(lipid, law, r, dh, fallback=False):
     d = WORK / tag
     if not (d / "row.json").exists():
         c = build(lipid, law, r, dh, d, **MESH)
+        c["tolerances"].update(force=TOL, director_torque=TOL)
+        json.dump(c, open(d / "cfg.json", "w"), indent=1)
         if fallback:
             c["numerics"].update({k: v for k, v in FALLBACK.items() if law == "curved" or k == "contact_rho"})
             json.dump(c, open(d / "cfg.json", "w"), indent=1)
-        subprocess.run([sys.executable, str(HERE / "common/run_config.py"), str(d), "200"],
+        subprocess.run([sys.executable, str(HERE / "common/run_config.py"), str(d), "1500"],
                        capture_output=True, env={**__import__("os").environ, "OMP_NUM_THREADS": "1", "NUMBA_NUM_THREADS": "1"})
     states, row = load_states(d)
     a = accept(states, min_quality_of(d)) if states else {"accepted": False, "reason": row.get("reason", "")[:80]}

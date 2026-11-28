@@ -1,0 +1,33 @@
+[
+  {
+    "branch": "open",
+    "r": 0.7,
+    "status": "failed",
+    "stop_reason": "line_search_failed at mesh_relax iteration 1: Trial step exceeds local CFL displacement cap; unmet: force_max=0.2169>0.03",
+    "F_phys": 21.372098404164596,
+    "energy": {
+      "membrane_excess": 17.894340448433603,
+      "stretch": 3.477757955730995,
+      "tension": 0.0,
+      "contact": 0.3465828760341621,
+      "volume": 0.0,
+      "focus": 0.0,
+      "tail_bend": 0.0,
+      "tail_smooth": 0.0,
+      "midplane": 5.066847828690219e-10,
+      "mesh": 5.603752250896822,
+      "belt": 0.0,
+      "ring_mu": -0.0,
+      "ring_wall": 0.002033617817707189,
+      "wall": 0.0,
+      "total": 27.324467149419974
+    },
+    "L_eff": -2.0713333133890973e-12,
+    "ring_rbar_gap": 0.0006508996530996125,
+    "ring_gap_max": 0.0006511911581343899,
+    "force_max": 0.21685643074659547,
+    "tail_fold_count": 384,
+    "contact_gap_max": 0.043911279987733975,
+    "depth": 0
+  }
+]

@@ -1,0 +1,82 @@
+[
+  {
+    "branch": "closed",
+    "r": 0.4,
+    "status": "error",
+    "stop_reason": "ValidationError: Thickness at v0018_0030 is -0.605117, below h_min",
+    "F_phys": null,
+    "energy": {}
+  },
+  {
+    "branch": "closed",
+    "r": 0.6,
+    "status": "error",
+    "stop_reason": "ValidationError: Cannot read /tmp/traj_closed_02vpxmbs/tmp2ilwlnho/run_001/trajectory.json: [Errno 2] No such file or directory: '/tmp/traj_closed_02vpxmbs/tmp2ilwlnho/run_001/trajectory.json'",
+    "F_phys": null,
+    "energy": {}
+  },
+  {
+    "branch": "closed",
+    "r": 0.8,
+    "status": "error",
+    "stop_reason": "ValidationError: Cannot read /tmp/traj_closed_02vpxmbs/tmpgq31e0lb/run_002/trajectory.json: [Errno 2] No such file or directory: '/tmp/traj_closed_02vpxmbs/tmpgq31e0lb/run_002/trajectory.json'",
+    "F_phys": null,
+    "energy": {}
+  },
+  {
+    "branch": "closed",
+    "r": 1.0,
+    "status": "error",
+    "stop_reason": "ValidationError: Cannot read /tmp/traj_closed_02vpxmbs/tmphxkfd9w8/run_003/trajectory.json: [Errno 2] No such file or directory: '/tmp/traj_closed_02vpxmbs/tmphxkfd9w8/run_003/trajectory.json'",
+    "F_phys": null,
+    "energy": {}
+  },
+  {
+    "branch": "closed",
+    "r": 1.2,
+    "status": "error",
+    "stop_reason": "ValidationError: Cannot read /tmp/traj_closed_02vpxmbs/tmpdss_kghy/run_004/trajectory.json: [Errno 2] No such file or directory: '/tmp/traj_closed_02vpxmbs/tmpdss_kghy/run_004/trajectory.json'",
+    "F_phys": null,
+    "energy": {}
+  },
+  {
+    "branch": "closed",
+    "r": 1.5,
+    "status": "error",
+    "stop_reason": "ValidationError: Cannot read /tmp/traj_closed_02vpxmbs/tmpjl9t3db4/run_005/trajectory.json: [Errno 2] No such file or directory: '/tmp/traj_closed_02vpxmbs/tmpjl9t3db4/run_005/trajectory.json'",
+    "F_phys": null,
+    "energy": {}
+  },
+  {
+    "branch": "closed",
+    "r": 1.8,
+    "status": "error",
+    "stop_reason": "ValidationError: Cannot read /tmp/traj_closed_02vpxmbs/tmpwplfbdx3/run_006/trajectory.json: [Errno 2] No such file or directory: '/tmp/traj_closed_02vpxmbs/tmpwplfbdx3/run_006/trajectory.json'",
+    "F_phys": null,
+    "energy": {}
+  },
+  {
+    "branch": "closed",
+    "r": 2.2,
+    "status": "error",
+    "stop_reason": "ValidationError: Cannot read /tmp/traj_closed_02vpxmbs/tmp6qmebn7d/run_007/trajectory.json: [Errno 2] No such file or directory: '/tmp/traj_closed_02vpxmbs/tmp6qmebn7d/run_007/trajectory.json'",
+    "F_phys": null,
+    "energy": {}
+  },
+  {
+    "branch": "closed",
+    "r": 2.5,
+    "status": "error",
+    "stop_reason": "ValidationError: Cannot read /tmp/traj_closed_02vpxmbs/tmpt9mpnxbl/run_008/trajectory.json: [Errno 2] No such file or directory: '/tmp/traj_closed_02vpxmbs/tmpt9mpnxbl/run_008/trajectory.json'",
+    "F_phys": null,
+    "energy": {}
+  },
+  {
+    "branch": "closed",
+    "r": 3.0,
+    "status": "error",
+    "stop_reason": "ValidationError: Cannot read /tmp/traj_closed_02vpxmbs/tmpneg0deko/run_009/trajectory.json: [Errno 2] No such file or directory: '/tmp/traj_closed_02vpxmbs/tmpneg0deko/run_009/trajectory.json'",
+    "F_phys": null,
+    "energy": {}
+  }
+]

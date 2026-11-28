@@ -1,0 +1,23 @@
+[
+  {
+    "branch": "closed",
+    "r": 0.6,
+    "status": "failed",
+    "stop_reason": "line_search_failed at mesh_relax iteration 1: Trial thickness violates h_min; unmet: force_max=1.719>0.03, director_torque_max=0.2382>0.03, thickness_margin_min=6.723e-11<0.0001, contact_gap_max=0.1971>0.01, tail_gradient_max=1.671>0.03, volume_residual_max=0.9459, focus_min=-0.009146",
+    "F_phys": 21.09250354552508,
+    "energy": {
+      "membrane_excess": 14.814119107393926,
+      "stretch": 2.237189877607015,
+      "tension": 0.0,
+      "contact": 23.083115868079595,
+      "volume": 50.38172534422817,
+      "focus": 0.5983327803870275,
+      "tail_bend": 4.041194560524139,
+      "tail_smooth": 0.0,
+      "midplane": 1.954361773724402e-05,
+      "mesh": 0.07569900272743232,
+      "total": 95.23139608456505
+    },
+    "force_max": 1.7192017454455553
+  }
+]
