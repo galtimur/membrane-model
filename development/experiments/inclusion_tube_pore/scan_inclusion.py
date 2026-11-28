@@ -14,7 +14,8 @@ from inclusion import build
 
 R_INC = [5.0, 4.0, 3.0, 2.5, 2.0, 1.5, 1.25, 1.0, 0.75, 0.5]
 DH = [-0.6, -0.4, -0.2, 0.0, 0.2, 0.4, 0.6]
-WORK = Path("/tmp/itp/scan_incl")
+WORK = Path("/tmp/itp/scan_incl_fine")
+MESH = dict(na=96, first=0.1, last=1.0)     # fine mesh: the default (64, 0.2, 2.0) is off by ~1 kT at small energies
 FALLBACK = {"contact_rho": 1000.0, "focus_min": 0.01, "tail_smoothing": 0.1}
 
 
@@ -22,7 +23,7 @@ def run_point(lipid, law, r, dh, fallback=False):
     tag = f"{lipid}_{law}_r{r}_dh{dh}{'_fb' if fallback else ''}"
     d = WORK / tag
     if not (d / "row.json").exists():
-        c = build(lipid, law, r, dh, d)
+        c = build(lipid, law, r, dh, d, **MESH)
         if fallback:
             c["numerics"].update({k: v for k, v in FALLBACK.items() if law == "curved" or k == "contact_rho"})
             json.dump(c, open(d / "cfg.json", "w"), indent=1)

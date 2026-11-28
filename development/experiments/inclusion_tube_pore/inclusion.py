@@ -9,7 +9,7 @@ from membrane.inclusion import inclusion_boundary_conditions, write_inclusion
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def build(lipid, law, r_inc, dh, out, R_out=25.0, na=64, sigma=0.0, J0=None):
+def build(lipid, law, r_inc, dh, out, R_out=25.0, na=64, sigma=0.0, J0=None, decay=1.5, **mesh_kw):
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
     c = read_json(ROOT / "examples" / "reference_pore.json")
     c.pop("geometry_init"); c.pop("mesh_resolution")
@@ -22,7 +22,7 @@ def build(lipid, law, r_inc, dh, out, R_out=25.0, na=64, sigma=0.0, J0=None):
                          mesh_regularization_scale=1.0)
     if law == "curved":
         c["numerics"].update(tail_bend=KB, focus_min=0.1, tail_smoothing=0.0)
-    c["initialization"] = write_inclusion(out, c, 2 * h0 + dh, na)
+    c["initialization"] = write_inclusion(out, c, 2 * h0 + dh, na, decay=decay, **mesh_kw)
     c["boundary_conditions"] = inclusion_boundary_conditions()
     c["tolerances"].update(force=0.03, director_torque=0.03)
     write_json(out / "cfg.json", c)
