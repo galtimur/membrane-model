@@ -24,7 +24,7 @@ from .midplane import generate_midplane, midplane_document
 def profile_height(rho, r_inc, R_out, H, h_ff, decay):
     """Initial neutral-surface height of the top sheet: wall height H/2 -> h_ff at the frame."""
     s, L = rho - r_inc, R_out - r_inc
-    f = np.exp(-s / decay) * np.maximum(0.0, 1.0 - s / L)
+    f = np.exp(-s / decay) * np.maximum(0.0, 1.0 - s / L) ** 2   # f(L) = f'(L) = 0: flat at the frame
     return h_ff + (H / 2 - h_ff) * f
 
 
@@ -36,6 +36,7 @@ def generate_inclusion(r_inc: float, R_out: float, H: float, h_ff: float, na: in
     radii = np.asarray(_graded_to(r_inc, R_out, first, last))
     z_top = profile_height(radii, r_inc, R_out, H, h_ff, decay)
     dz = np.gradient(z_top, radii)
+    dz[-1] = 0.0      # the frame ring (last radius) is exactly flat: fix_director (0, 0, -+1) is validated to 1e-8
     vertices, state_vertices, triangles, groups = [], [], [], []
     for tag, sign in (("t", 1.0), ("b", -1.0)):
         order = range(len(radii) - 1, -1, -1) if sign > 0 else range(len(radii))
