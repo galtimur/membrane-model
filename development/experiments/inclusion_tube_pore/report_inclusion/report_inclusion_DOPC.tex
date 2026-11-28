@@ -1,0 +1,315 @@
+% !TEX program = xelatex
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{Droid Serif}
+\usepackage{amsmath,amssymb,booktabs,geometry,graphicx,float,caption}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+\geometry{margin=2.0cm}
+\title{Цилиндрическое включение в плоском бислое: энергия $\Delta E(r_{\rm inc},H)$\\
+для DOPC в линейной модели и в модели с изогнутыми хвостами}
+\author{\texttt{inclusion-tube-pore}, задача 1 плана \texttt{development/plan\_inclusion\_tube\_pore.md}}
+\date{\textbf{2026-11-28 20:30}}
+
+% colours for the seven mismatch values
+\definecolor{c1}{RGB}{0,92,171}\definecolor{c2}{RGB}{0,150,200}\definecolor{c3}{RGB}{0,160,120}
+\definecolor{c4}{RGB}{90,90,90}\definecolor{c5}{RGB}{230,160,0}\definecolor{c6}{RGB}{225,100,40}\definecolor{c7}{RGB}{190,30,45}
+\newcommand{\chain}[4]{\addplot[color=#3,mark=#4,mark size=1.4pt,thick] table[x=r,y=F] {data/chain_#1_dh#2.dat};}
+
+\begin{document}
+\maketitle
+
+\section{Цель и объём}
+Рассчитана энергия деформации плоского бислоя вокруг жёсткого цилиндра (белка) радиуса $r_{\rm inc}$ и гидрофобной
+высоты $H=2h_0+\Delta H$ ($h_0$~--- толщина гидрофобной части монослоя). Мембрана плоская на бесконечности,
+натяжение $\sigma_m=0$. Задача решена в двух вариантах модели:
+\begin{itemize}
+  \item \texttt{linear}: толщина монослоя задаётся линейным законом несжимаемости
+  $h=h_0-h_0\alpha+\tfrac{h_0^2}{2}J_{\mathbf n}$, концы хвостов $\mathbf Y=\mathbf X+h\mathbf n$ идут вдоль директора;
+  \item \texttt{curved}: концы хвостов $\mathbf Y_i$~--- независимые переменные, объём призмы узла фиксирован связью,
+  отклонение хвоста от директора штрафуется энергией $\tfrac{k_b}{2}W_i|\mathbf e_i-\mathbf n_i|^2$, $k_b=13$~kT/нм$^2$.
+\end{itemize}
+Сетка параметров: $\Delta H\in\{-0.6,-0.4,-0.2,0,+0.2,+0.4,+0.6\}$~нм, $r_{\rm inc}\in\{5,4,3,2.5,2,1.5,1.25,1,0.75,0.5\}$~нм,
+итого $2\times7\times10=140$ точек. Теоретических значений для сравнения пока нет, поэтому отчёт содержит только расчёт.
+Все значения энергии ниже~--- физическая энергия $F_{\rm phys}$ в единицах $kT$ ($T=293$~K).
+
+\section{Модель}
+Функционал (монослой, по обоим монослоям $\times$ сумма):
+\[
+F=\int_S dA\Big[\tfrac{B}{2}\big((J_{\mathbf n}-J_0)^2-J_0^2\big)+\tfrac{k_t}{2}|\mathbf n-\mathbf N|^2\Big]
++\int_S dA_0\,\tfrac{K_a}{2}\alpha^2+F_{\rm tail}+F_\sigma,\qquad J_{\mathbf n}=-\nabla_s\!\cdot\!\mathbf n,
+\]
+где $F_{\rm tail}=\sum_i \tfrac{k_b}{2}W_i|\mathbf e_i-\mathbf n_i|^2$ ($k_b$ только в \texttt{curved}), $F_\sigma=0$ при
+$\sigma_m=0$. Слагаемое $-\tfrac{B}{2}J_0^2$ вычитает энергию однородного состояния с $J_{\mathbf n}=0$; поэтому
+невозмущённая плоская мембрана при $\sigma_m=0$ имеет $F=0$ и $\Delta E=F_{\rm phys}$.
+Хвосты замыкаются на общую поверхность $M$ (прикрепление концов хвостов, зазор контакта до $0.01$~нм по строгим допускам,
+до $0.05$~нм по мягкому критерию приёмки).
+
+\subsection*{Параметры}
+\begin{table}[H]\centering\small
+\begin{tabular}{llr}
+\toprule
+величина & обозначение & значение \\
+\midrule
+модуль изгиба монослоя & $B$ & $10.3$ kT \\
+спонтанная кривизна & $J_0$ & $-0.091$ нм$^{-1}$ \\
+гидрофобная толщина монослоя & $h_0$ & $1.45$ нм \\
+модуль растяжения монослоя & $K_a$ & $32.88$ kT/нм$^2$ ($133$ мН/м) \\
+модуль наклона & $k_t$ & $9.888$ kT/нм$^2$ ($40$ мН/м) \\
+жёсткость изгиба хвоста (\texttt{curved}) & $k_b$ & $13$ kT/нм$^2$ \\
+сглаживание хвостов (\texttt{curved}) & \texttt{tail\_smoothing} & $0$ \\
+нижняя граница якобиана призмы (\texttt{curved}) & \texttt{focus\_min} & $0.1$ \\
+натяжение & $\sigma_m$ & $0$ \\
+температура & $T$ & $293$~K, $kT=4.045\cdot10^{-21}$~Дж \\
+\bottomrule
+\end{tabular}
+\caption{Материал: DOPC по Akimov et al., Sci.~Rep.~7, 12152 (2017). Пересчёт $1$~мН/м $=0.2472$~kT/нм$^2$.}
+\end{table}
+
+\section{Геометрия, граничные условия, сетка}
+\subsection*{Геометрия}
+Каждый монослой~--- кольцевая поверхность между стенкой включения $\rho=r_{\rm inc}$ и внешней границей $\rho=R_{\rm out}=25$~нм.
+Верхний монослой лежит при $z>0$, нижний~--- зеркальное отражение; директор указывает к хвостам (к средней плоскости $z=0$).
+Монослои образуют две отдельные компоненты сетки (у каждой свой масштаб числа липидов $s$, оба обмениваются с одним резервуаром).
+Средняя поверхность $M$~--- плоскость $z=0$ с шагом сетки $1.45$~нм; узлы $M$ внутри $\rho<r_{\rm inc}$ хвостов не несут
+и регуляризуются только жёсткостью $\kappa_M=3$ (виртуальный параметр, вклад в $F_{\rm phys}$ не входит).
+
+\subsection*{Граничные условия}
+\begin{table}[H]\centering\small
+\begin{tabular}{lll}
+\toprule
+граница & положение нейтральной поверхности & директор \\
+\midrule
+стенка включения, $\rho=r_{\rm inc}$ & закреплено: $z=\pm H/2$, $\rho=r_{\rm inc}$ (все три координаты) & \textbf{свободен} \\
+внешняя граница, $\rho=R_{\rm out}$ & закреплено: $z=\pm h_0$ & закреплён: $(0,0,\mp1)$ \\
+\bottomrule
+\end{tabular}
+\caption{Граничные условия на нейтральную поверхность. Белок задаётся только граничным условием; других условий
+(в частности, стенки для концов хвостов) нет.}
+\end{table}
+Высота $z=\pm h_0$ на внешней границе~--- это невозмущённая мембрана при $\sigma_m=0$ (отсчёт от средней плоскости).
+
+\subsection*{Сетка и начальное состояние}
+Радиальные шаги растут от $0.1$~нм у стенки (геометрическая прогрессия) до не более $1.0$~нм; $96$ узлов по азимуту. Для $r_{\rm inc}=2$
+это $60$ колец на монослой, $11\,520$ вершин и $22\,656$ треугольников (минимальное качество $\ge0.39$ во всех стартовых состояниях).
+Начальный профиль верхнего монослоя
+$z(\rho)=h_0+(H/2-h_0)\,e^{-s/\lambda}(1-s/L)^2$, $s=\rho-r_{\rm inc}$, $L=R_{\rm out}-r_{\rm inc}$, $\lambda=1.5$~нм;
+директор по нормали к поверхности. Профиль и его производная на внешней границе равны нулю, поэтому закреплённое кольцо
+плоское точно.
+
+\subsection*{Численные параметры}
+\begin{table}[H]\centering\small
+\begin{tabular}{ll}
+\toprule
+допуск по силе, моменту директора & $0.003$ \\
+допуск по зазору контакта (строгий) & $0.01$~нм \\
+контакт: $\rho_0$ (начальная), $\rho$ (конечная), макс. внешних итераций & $10$, $100$, $6$ \\
+вес регуляризации сетки (MIPS), масштаб & $1$ \\
+минимальная толщина $h_{\min}$, шаг CFL & $0.1$~нм, $0.1$ \\
+минимальное качество треугольника & $0.05$ \\
+макс. итераций на стадию & $1500$ \\
+\bottomrule
+\end{tabular}
+\caption{Параметры оптимизации. Стадии: \texttt{contact}, \texttt{tighten}, \texttt{mesh\_relax}.}
+\end{table}
+
+\section{Процедура}
+Для каждой пары (закон, $\Delta H$) расчёт идёт цепочкой по $r_{\rm inc}$ от $5$ нм к $0.5$ нм; каждая точка~--- холодный старт
+из аналитического профиля. Цепочка останавливается на первой точке, не прошедшей критерий приёмки, даже после повторного
+запуска с запасными параметрами (здесь это не потребовалось). Критерий приёмки (мягкий): $F_{\rm phys}$ двух последних
+сохранённых состояний различается менее чем на $0.2$~kT; зазор контакта $\le0.05$~нм; толщина положительна, качество
+треугольников выше порога, число складок хвостов не растёт; вклад $\kappa_M<0.1$~kT, $E_{\rm mesh}<1$~kT.
+$F_{\rm phys}$ = энергия изгиба и наклона + растяжения + натяжения + изгиба хвоста; не входят множители и штрафы связей,
+$\kappa_M$, регуляризация сетки.
+
+\textbf{Итог:} принято $140$ из $140$ точек; запасные параметры не применялись; максимальная регуляризация сетки
+$E_{\rm mesh}=0.29$~kT; вклад $\kappa_M\le3.3\cdot10^{-7}$~kT; все точки сошлись по строгому критерию
+(\texttt{all\_tolerances\_satisfied}). Время одной точки: медиана $151$~с, максимум $2788$~с, всего $7.7$ ядро-часа.
+
+\section{Проверки}
+\subsection*{Невозмущённый случай}
+При $J_0=0$, $\Delta H=0$, $r_{\rm inc}=2$~нм получено $F_{\rm phys}=2\cdot10^{-27}$~kT в \texttt{linear} и в \texttt{curved}
+(допуск $0.03$, грубая сетка): включение не вносит деформаций, если рассогласования нет и спонтанная кривизна нулевая.
+При $J_0=-0.091$ и $\Delta H=0$ энергия не нулевая (раздел~\ref{sec:res}): свободный директор у стенки позволяет
+липидам релаксировать к спонтанной кривизне.
+
+\subsection*{Допуск оптимизатора и сетка}
+Точка $\Delta H=+0.2$, $r_{\rm inc}=1.0$~нм, \texttt{linear}:
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrr}
+\toprule
+сетка (азимут, шаг у стенки, макс. шаг) & допуск $0.03$ & допуск $0.003$ & время ($0.03$/$0.003$), с \\
+\midrule
+A: $64$, $0.2$, $2.0$ нм & $-0.909$ & $-0.907$ & $28/35$ \\
+B: $96$, $0.1$, $1.0$ нм & $-0.245$ & $-0.946$ & $77/114$ \\
+D: $192$, $0.1$, $1.0$ нм & $-0.244$ & $-0.947$ & $190/321$ \\
+\bottomrule
+\end{tabular}
+\caption{$F_{\rm phys}$, kT. При допуске $0.03$ оптимизатор останавливается при максимальной силе $0.029$, пока энергия ещё дрейфует;
+при $0.003$ три сетки совпадают в пределах $0.04$~kT.}
+\end{table}
+Итоговый скан поэтому выполнен с допуском $0.003$ на сетке B. Два ранних скана (грубая и мелкая сетка, допуск $0.03$) заменены;
+для сравнения среднее и максимальное $|F_{\rm ранний}-F_{\rm итоговый}|$ по десяти радиусам:
+\begin{table}[H]\centering\small
+\input{tables/tab_scans.tex}
+\caption{Расхождение ранних сканов с итоговым, kT. В слабых цепочках ($|F|\lesssim6$~kT) оно достигает $0.6$--$1.2$~kT.}
+\end{table}
+
+\section{Результаты}\label{sec:res}
+\subsection*{Энергия как функция радиуса включения}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=1.6cm},width=0.5\textwidth,height=0.55\textwidth,
+  xlabel={$r_{\rm inc}$, нм},xmin=0,xmax=5.3,grid=both,grid style={gray!25},tick label style={font=\small},
+  legend style={font=\scriptsize,at={(1.03,1)},anchor=north west}]
+\nextgroupplot[title={\texttt{linear}},ylabel={$F_{\rm phys}$, kT}]
+\chain{linear}{-0.6}{c1}{*}\chain{linear}{-0.4}{c2}{square*}\chain{linear}{-0.2}{c3}{triangle*}\chain{linear}{0.0}{c4}{diamond*}
+\chain{linear}{0.2}{c5}{pentagon*}\chain{linear}{0.4}{c6}{o}\chain{linear}{0.6}{c7}{x}
+\nextgroupplot[title={\texttt{curved}}]
+\chain{curved}{-0.6}{c1}{*}\chain{curved}{-0.4}{c2}{square*}\chain{curved}{-0.2}{c3}{triangle*}\chain{curved}{0.0}{c4}{diamond*}
+\chain{curved}{0.2}{c5}{pentagon*}\chain{curved}{0.4}{c6}{o}\chain{curved}{0.6}{c7}{x}
+\legend{$-0.6$,$-0.4$,$-0.2$,$0$,$+0.2$,$+0.4$,$+0.6$}
+\end{groupplot}
+\end{tikzpicture}
+\caption{$F_{\rm phys}(r_{\rm inc})$ при разных $\Delta H=H-2h_0$ (нм, легенда справа). Слева \texttt{linear}, справа \texttt{curved}.}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\input{tables/tab_F_linear.tex}
+\caption{\texttt{linear}: $F_{\rm phys}$, kT. Столбцы~--- $\Delta H=H-2h_0$, нм.}
+\end{table}
+\begin{table}[H]\centering\small
+\input{tables/tab_F_curved.tex}
+\caption{\texttt{curved}, $k_b=13$: $F_{\rm phys}$, kT.}
+\end{table}
+
+\subsection*{Зависимость от рассогласования $\Delta H$}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.78\textwidth,height=0.48\textwidth,xlabel={$\Delta H=H-2h_0$, нм},ylabel={$F_{\rm phys}$, kT},grid=both,grid style={gray!25},
+  legend style={font=\scriptsize,at={(1.02,1)},anchor=north west}]
+\addplot[color=c1,thick,mark=*,mark size=1.5pt] table[x=dh,y=F]{data/dh_linear_r5.0.dat};
+\addplot[color=c1,thick,dashed,mark=square*,mark size=1.5pt] table[x=dh,y=F]{data/dh_curved_r5.0.dat};
+\addplot[color=c5,thick,mark=*,mark size=1.5pt] table[x=dh,y=F]{data/dh_linear_r2.0.dat};
+\addplot[color=c5,thick,dashed,mark=square*,mark size=1.5pt] table[x=dh,y=F]{data/dh_curved_r2.0.dat};
+\addplot[color=c7,thick,mark=*,mark size=1.5pt] table[x=dh,y=F]{data/dh_linear_r0.5.dat};
+\addplot[color=c7,thick,dashed,mark=square*,mark size=1.5pt] table[x=dh,y=F]{data/dh_curved_r0.5.dat};
+\legend{linear $5$,curved $5$,linear $2$,curved $2$,linear $0.5$,curved $0.5$}
+\end{axis}
+\end{tikzpicture}
+\caption{$F_{\rm phys}(\Delta H)$ при $r_{\rm inc}=5,\,2,\,0.5$ нм; сплошные линии~--- \texttt{linear}, штриховые~--- \texttt{curved}.}
+\end{figure}
+
+Минимум по $\Delta H$ лежит в области $\Delta H\approx0\ldots+0.4$~нм и смещён в положительную сторону: при $\Delta H=0$ энергия
+отрицательна ($-1.5\ldots-4.0$~kT, уходит релаксация $J_0$), а симметричного относительно $\Delta H=0$ профиля нет.
+
+\subsection*{Разложение энергии, $r_{\rm inc}=2$~нм}
+\begin{table}[H]\centering\small
+\input{tables/tab_comp.tex}
+\caption{Компоненты $F_{\rm phys}$, kT ($r_{\rm inc}=2$~нм). <<Сплей+наклон>>~--- избыток над однородным уровнем $J_0$
+(может быть отрицательным).}
+\end{table}
+
+\subsection*{Разность моделей}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.78\textwidth,height=0.48\textwidth,xlabel={$r_{\rm inc}$, нм},ylabel={$F^{\rm curved}-F^{\rm linear}$, kT},xmin=0,xmax=5.3,
+  grid=both,grid style={gray!25},legend style={font=\scriptsize,at={(1.02,1)},anchor=north west}]
+\addplot[color=c1,thick,mark=*,mark size=1.4pt] table[x=r,y=d]{data/diff_dh-0.6.dat};
+\addplot[color=c2,thick,mark=square*,mark size=1.4pt] table[x=r,y=d]{data/diff_dh-0.4.dat};
+\addplot[color=c3,thick,mark=triangle*,mark size=1.4pt] table[x=r,y=d]{data/diff_dh-0.2.dat};
+\addplot[color=c4,thick,mark=diamond*,mark size=1.4pt] table[x=r,y=d]{data/diff_dh0.0.dat};
+\addplot[color=c5,thick,mark=pentagon*,mark size=1.4pt] table[x=r,y=d]{data/diff_dh0.2.dat};
+\addplot[color=c6,thick,mark=o,mark size=1.4pt] table[x=r,y=d]{data/diff_dh0.4.dat};
+\addplot[color=c7,thick,mark=x,mark size=1.4pt] table[x=r,y=d]{data/diff_dh0.6.dat};
+\legend{$-0.6$,$-0.4$,$-0.2$,$0$,$+0.2$,$+0.4$,$+0.6$}
+\end{axis}
+\end{tikzpicture}
+\caption{Разность энергий двух моделей, $\Delta H$ в нм в легенде.}
+\end{figure}
+\begin{table}[H]\centering\small
+\input{tables/tab_diff.tex}
+\caption{$F^{\rm curved}-F^{\rm linear}$, kT.}
+\end{table}
+Разность достигает $-17.6$~kT при $\Delta H=+0.6$~нм и $r_{\rm inc}=5$~нм ($F^{\rm linear}=14.53$, $F^{\rm curved}=-3.12$~kT),
+тогда как энергия изгиба хвоста в этой точке $3.7$~kT (максимум по всему скану). При $r_{\rm inc}=2$~нм разность достигает
+$-7.4$~kT, а изгиб хвоста не превышает $1.5$~kT (таблица разложения). Значит, основная часть разности определяется не
+штрафом $k_b$ самим по себе, а различием законов толщины и объёма (линейный закон против связи по объёму призмы).
+Вклад изгиба хвоста растёт с $r_{\rm inc}$ и с $|\Delta H|$ (рис.~\ref{fig:tb}).
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.78\textwidth,height=0.42\textwidth,xlabel={$r_{\rm inc}$, нм},ylabel={$F_{\rm tail}$, kT},xmin=0,xmax=5.3,ymin=0,
+  grid=both,grid style={gray!25},legend style={font=\scriptsize,at={(1.02,1)},anchor=north west}]
+\addplot[color=c1,thick,mark=*,mark size=1.4pt] table[x=r,y=tb]{data/chain_curved_dh-0.6.dat};
+\addplot[color=c2,thick,mark=square*,mark size=1.4pt] table[x=r,y=tb]{data/chain_curved_dh-0.4.dat};
+\addplot[color=c3,thick,mark=triangle*,mark size=1.4pt] table[x=r,y=tb]{data/chain_curved_dh-0.2.dat};
+\addplot[color=c4,thick,mark=diamond*,mark size=1.4pt] table[x=r,y=tb]{data/chain_curved_dh0.0.dat};
+\addplot[color=c5,thick,mark=pentagon*,mark size=1.4pt] table[x=r,y=tb]{data/chain_curved_dh0.2.dat};
+\addplot[color=c6,thick,mark=o,mark size=1.4pt] table[x=r,y=tb]{data/chain_curved_dh0.4.dat};
+\addplot[color=c7,thick,mark=x,mark size=1.4pt] table[x=r,y=tb]{data/chain_curved_dh0.6.dat};
+\legend{$-0.6$,$-0.4$,$-0.2$,$0$,$+0.2$,$+0.4$,$+0.6$}
+\end{axis}
+\end{tikzpicture}
+\caption{Энергия изгиба хвоста (\texttt{curved}) как функция $r_{\rm inc}$.}\label{fig:tb}
+\end{figure}
+
+\subsection*{Профили, $r_{\rm inc}=2$~нм}
+Верхний монослой, азимут $0$ (осевая симметрия). Слева направо: высота нейтральной поверхности $z(\rho)$,
+толщина $h(\rho)$, угол между хордой хвоста и директором (только \texttt{curved}).
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1,horizontal sep=1.5cm},width=0.34\textwidth,height=0.4\textwidth,xmin=2,xmax=12,
+  xlabel={$\rho$, нм},grid=both,grid style={gray!25},tick label style={font=\scriptsize},label style={font=\small}]
+\nextgroupplot[ylabel={$z$, нм}]
+\addplot[color=c1,thick] table[x=rho,y=z]{data/profile_linear_dh-0.6_r2.0.dat};
+\addplot[color=c1,thick,dashed] table[x=rho,y=z]{data/profile_curved_dh-0.6_r2.0.dat};
+\addplot[color=c4,thick] table[x=rho,y=z]{data/profile_linear_dh0.0_r2.0.dat};
+\addplot[color=c4,thick,dashed] table[x=rho,y=z]{data/profile_curved_dh0.0_r2.0.dat};
+\addplot[color=c7,thick] table[x=rho,y=z]{data/profile_linear_dh0.6_r2.0.dat};
+\addplot[color=c7,thick,dashed] table[x=rho,y=z]{data/profile_curved_dh0.6_r2.0.dat};
+\nextgroupplot[ylabel={$h$, нм}]
+\addplot[color=c1,thick] table[x=rho,y=h]{data/profile_linear_dh-0.6_r2.0.dat};
+\addplot[color=c1,thick,dashed] table[x=rho,y=h]{data/profile_curved_dh-0.6_r2.0.dat};
+\addplot[color=c4,thick] table[x=rho,y=h]{data/profile_linear_dh0.0_r2.0.dat};
+\addplot[color=c4,thick,dashed] table[x=rho,y=h]{data/profile_curved_dh0.0_r2.0.dat};
+\addplot[color=c7,thick] table[x=rho,y=h]{data/profile_linear_dh0.6_r2.0.dat};
+\addplot[color=c7,thick,dashed] table[x=rho,y=h]{data/profile_curved_dh0.6_r2.0.dat};
+\nextgroupplot[ylabel={угол хвоста, град.}]
+\addplot[color=c1,thick,dashed] table[x=rho,y=angle_tail_deg]{data/profile_curved_dh-0.6_r2.0.dat};
+\addplot[color=c4,thick,dashed] table[x=rho,y=angle_tail_deg]{data/profile_curved_dh0.0_r2.0.dat};
+\addplot[color=c7,thick,dashed] table[x=rho,y=angle_tail_deg]{data/profile_curved_dh0.6_r2.0.dat};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Профили при $\Delta H=-0.6$ (синий), $0$ (серый), $+0.6$~нм (красный); сплошные~--- \texttt{linear}, штриховые~--- \texttt{curved}.}
+\end{figure}
+
+\section{Оговорки}
+\begin{itemize}
+  \item Теоретических значений пока нет; сравнения с теорией в отчёте нет. Данные в CSV готовы для сравнения.
+  \item $\Delta E(\Delta H=0)\neq0$: при $J_0=-0.091$ свободный директор у стенки даёт выигрыш спонтанной кривизны
+  ($-4.0$~kT при $r_{\rm inc}=5$ в \texttt{curved}). Это базовая линия релаксации $J_0$; при $J_0=0$ она равна нулю.
+  \item Для сравнения с теорией нужно определить, с чем сравнивать: с $F_{\rm phys}$ или с разностью относительно $\Delta H=0$.
+  \item Закон \texttt{curved} посчитан без сглаживания хвостов ($\texttt{tail\_smoothing}=0$) и с $\texttt{focus\_min}=0.1$:
+  в плоской поре тот же закон без сглаживания неустойчив (раздел <<Проверки>> и \texttt{PILOTS.md}), а здесь он сошёлся строго
+  во всех $140$ точках.
+  \item Сходимость по сетке проверена в одной точке (три сетки, допуск $0.003$: разброс $0.04$~kT). Полная проверка
+  сходимости по сетке и по внешнему радиусу в сильных цепочках не выполнялась; ранние сканы дают оценку: в сильных
+  цепочках ($|\Delta H|\ge0.4$) среднее расхождение $\lesssim0.2$~kT.
+  \item Внешний радиус $R_{\rm out}=25$~нм фиксирован; зависимость от него не проверялась для этого скана
+  (для плоской поры радиуса $3$~нм изменение с $24$ до $40$~нм давало $0.2$~kT).
+\end{itemize}
+
+\section*{Воспроизведение}
+Из корня репозитория, окружение \texttt{.venv}; скрипты в \texttt{development/experiments/inclusion\_tube\_pore/}:
+\begin{verbatim}
+python scan_inclusion.py DOPC data/inclusion_DOPC_tight.csv 14   # 140 точек, около 20 мин на 14 ядрах
+python profiles_inclusion.py                                      # профили для рисунка
+python report_inclusion/make_data.py                              # таблицы и данные для графиков
+xelatex report_inclusion/report_inclusion_DOPC.tex
+\end{verbatim}
+Данные: \texttt{data/inclusion\_DOPC\_tight.csv} (итоговые), \texttt{inclusion\_DOPC.csv}, \texttt{inclusion\_DOPC\_fine.csv} (ранние, заменены).
+Код: \texttt{src/membrane/inclusion.py} (генератор), \texttt{common/accept.py} (критерий приёмки).
+
+\end{document}
