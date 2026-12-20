@@ -1,4 +1,12 @@
-"""Builds report_inclusion/data/*.dat and tables/*.tex from data/inclusion_DOPC_tight.csv (and the two earlier scans)."""
+"""Builds report_inclusion/data/*.dat and tables/*.tex.
+
+Sources (all DOPC):
+  ../data/inclusion_DOPC_tight.csv         3D scan, linear and curved, measure dA0 (current convention)
+  ../data/inclusion_DOPC_tight_geomA.csv   3D scan, same points, measure dA (geometric; previous convention)
+  data/paper_variants_1d_DOPC.csv          1D horizontal model of Akimov et al. (scan_paper_variants.py), measure dA0:
+                                           literal ("paper") and with the tail projection cos(theta) ("papercos"),
+                                           N = 200, 300 and the Richardson extrapolation (columns F_paper, F_papercos)
+"""
 import csv
 from pathlib import Path
 import numpy as np
@@ -6,11 +14,27 @@ import numpy as np
 HERE = Path(__file__).parent
 D = HERE.parent / "data"
 (HERE / "data").mkdir(exist_ok=True); (HERE / "tables").mkdir(exist_ok=True)
-rows = list(csv.DictReader(open(D / "inclusion_DOPC_tight.csv")))
 DH = ["-0.6", "-0.4", "-0.2", "0.0", "0.2", "0.4", "0.6"]
 R = ["5.0", "4.0", "3.0", "2.5", "2.0", "1.5", "1.25", "1.0", "0.75", "0.5"]
-F = {(r["law"], r["dh"], r["r_inc"]): r for r in rows}
-f = lambda law, dh, r, k="F_phys": float(F[(law, dh, r)][k] or 0.0)
+
+def load3d(path):
+    out = {}
+    for r in csv.DictReader(open(path)):
+        out[(r["law"], r["dh"], r["r_inc"])] = r
+    return out
+
+rows = load3d(D / "inclusion_DOPC_tight.csv")
+old = load3d(D / "inclusion_DOPC_tight_geomA.csv")
+F = {k: float(v["F_phys"] or 0.0) for k, v in rows.items()}
+Fold = {k: float(v["F_phys"] or 0.0) for k, v in old.items()}
+# 1D paper model: literal ("paper") and with the tail vertical projection cos(theta) ("papercos"), Richardson-extrapolated in N
+ONE = {}
+for r in csv.DictReader(open(HERE / "data" / "paper_variants_1d_DOPC.csv")):
+    ONE[(f"{float(r['dh'])}", f"{float(r['r_inc'])}")] = (float(r["F_paper"]), float(r["F_papercos"]))
+def p1(dh, r, k=0):
+    return ONE[(dh, r)][k]
+def f(law, dh, r, k="F_phys"):
+    return float(rows[(law, dh, r)][k] or 0.0)
 
 # chains for pgfplots: r_inc F excess stretch tail_bend
 for law in ("linear", "curved"):
@@ -19,32 +43,51 @@ for law in ("linear", "curved"):
             o.write("r F excess stretch tb\n")
             for r in R:
                 o.write(f"{r} {f(law,dh,r)} {f(law,dh,r,'membrane_excess')} {f(law,dh,r,'stretch')} {f(law,dh,r,'tail_bend')}\n")
+for dh in DH:
+    for name, k in (("paper", 0), ("papercos", 1)):
+        with open(HERE / "data" / f"chain_{name}_dh{dh}.dat", "w") as o:
+            o.write("r F\n")
+            for r in R:
+                o.write(f"{r} {p1(dh, r, k)}\n")
 # F vs dH at fixed r_inc
-for law in ("linear", "curved"):
-    for r in ("5.0", "2.0", "1.0", "0.5"):
+for r in ("5.0", "2.0", "1.0", "0.5"):
+    for law in ("linear", "curved"):
         with open(HERE / "data" / f"dh_{law}_r{r}.dat", "w") as o:
             o.write("dh F\n")
             for dh in DH:
                 o.write(f"{dh} {f(law,dh,r)}\n")
-# curved - linear
+    for name, k in (("paper", 0), ("papercos", 1)):
+        with open(HERE / "data" / f"dh_{name}_r{r}.dat", "w") as o:
+            o.write("dh F\n")
+            for dh in DH:
+                o.write(f"{dh} {p1(dh, r, k)}\n")
+# differences
 for dh in DH:
     with open(HERE / "data" / f"diff_dh{dh}.dat", "w") as o:
         o.write("r d\n")
         for r in R:
             o.write(f"{r} {f('curved',dh,r)-f('linear',dh,r)}\n")
+    for name, k in (("diffp", 0), ("diffpc", 1)):
+        with open(HERE / "data" / f"{name}_dh{dh}.dat", "w") as o:
+            o.write("r d\n")
+            for r in R:
+                o.write(f"{r} {f('linear',dh,r)-p1(dh, r, k)}\n")
 
-def table(law, name):
+def table_grid(name, cell):
     with open(HERE / "tables" / name, "w") as o:
         o.write("\\begin{tabular}{r" + "r" * len(DH) + "}\n\\toprule\n$r_{\\rm inc}$, нм & " + " & ".join(f"${d}$" for d in DH) + " \\\\\n\\midrule\n")
         for r in R:
-            o.write(f"{r} & " + " & ".join(f"{f(law,dh,r):.2f}" for dh in DH) + " \\\\\n")
+            o.write(f"{r} & " + " & ".join(cell(dh, r) for dh in DH) + " \\\\\n")
         o.write("\\bottomrule\n\\end{tabular}\n")
-table("linear", "tab_F_linear.tex"); table("curved", "tab_F_curved.tex")
-with open(HERE / "tables" / "tab_diff.tex", "w") as o:
-    o.write("\\begin{tabular}{r" + "r" * len(DH) + "}\n\\toprule\n$r_{\\rm inc}$, нм & " + " & ".join(f"${d}$" for d in DH) + " \\\\\n\\midrule\n")
-    for r in R:
-        o.write(f"{r} & " + " & ".join(f"{f('curved',dh,r)-f('linear',dh,r):+.2f}" for dh in DH) + " \\\\\n")
-    o.write("\\bottomrule\n\\end{tabular}\n")
+table_grid("tab_F_linear.tex", lambda dh, r: f"{f('linear',dh,r):.2f}")
+table_grid("tab_F_curved.tex", lambda dh, r: f"{f('curved',dh,r):.2f}")
+table_grid("tab_F_paper.tex", lambda dh, r: f"{p1(dh,r):.2f}")
+table_grid("tab_diff.tex", lambda dh, r: f"{f('curved',dh,r)-f('linear',dh,r):+.2f}")
+table_grid("tab_F_papercos.tex", lambda dh, r: f"{p1(dh,r,1):.2f}")
+table_grid("tab_diffp.tex", lambda dh, r: f"{f('linear',dh,r)-p1(dh,r):+.2f}")
+table_grid("tab_diffpc.tex", lambda dh, r: f"{f('linear',dh,r)-p1(dh,r,1):+.2f}")
+table_grid("tab_measure.tex", lambda dh, r: f"{f('linear',dh,r)-Fold[('linear',dh,r)]:+.2f}/{f('curved',dh,r)-Fold[('curved',dh,r)]:+.2f}")
+
 with open(HERE / "tables" / "tab_comp.tex", "w") as o:
     o.write("\\begin{tabular}{rrrrrrrr}\n\\toprule\n$\\Delta H$, нм & \\multicolumn{3}{c}{\\texttt{linear}} & \\multicolumn{4}{c}{\\texttt{curved}} \\\\\n"
             "\\cmidrule(lr){2-4}\\cmidrule(lr){5-8}\n & $F_{\\rm phys}$ & сплей+наклон & растяж. & $F_{\\rm phys}$ & сплей+наклон & растяж. & изгиб хв. \\\\\n\\midrule\n")
@@ -52,18 +95,5 @@ with open(HERE / "tables" / "tab_comp.tex", "w") as o:
         r = "2.0"
         o.write(f"${dh}$ & {f('linear',dh,r):.2f} & {f('linear',dh,r,'membrane_excess'):.2f} & {f('linear',dh,r,'stretch'):.3f} & "
                 f"{f('curved',dh,r):.2f} & {f('curved',dh,r,'membrane_excess'):.2f} & {f('curved',dh,r,'stretch'):.3f} & {f('curved',dh,r,'tail_bend'):.3f} \\\\\n")
-    o.write("\\bottomrule\n\\end{tabular}\n")
-
-# comparison with the earlier scans (coarse mesh/tol 0.03 and fine mesh/tol 0.03)
-def load(p):
-    return {(r["law"], r["dh"], r["r_inc"]): float(r["F_phys"]) for r in csv.DictReader(open(D / p))}
-A, B = load("inclusion_DOPC.csv"), load("inclusion_DOPC_fine.csv")
-with open(HERE / "tables" / "tab_scans.tex", "w") as o:
-    o.write("\\begin{tabular}{llrrrr}\n\\toprule\n закон & $\\Delta H$, нм & \\multicolumn{2}{c}{грубая сетка, 0.03} & \\multicolumn{2}{c}{мелкая сетка, 0.03} \\\\\n"
-            "\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}\n & & среднее & макс. & среднее & макс. \\\\\n\\midrule\n")
-    for law in ("linear", "curved"):
-        for dh in DH:
-            da = [abs(A[(law, dh, r)] - f(law, dh, r)) for r in R]; db = [abs(B[(law, dh, r)] - f(law, dh, r)) for r in R]
-            o.write(f"\\texttt{{{law}}} & ${dh}$ & {np.mean(da):.2f} & {max(da):.2f} & {np.mean(db):.2f} & {max(db):.2f} \\\\\n")
     o.write("\\bottomrule\n\\end{tabular}\n")
 print("ok", len(rows))
