@@ -30,8 +30,10 @@ class RegressionTests(unittest.TestCase):
         # 73.4 kT at the reference tolerance 0.03 (73.1 kT on 20/32/96).
         # With the old, inverted J0 sign (J0 = -0.1 acting as a lysolipid)
         # it was 16.4 kT; J0 = 0 gives 45 kT.
-        self.assertGreater(physical_energy(final["energy"]), 72.5)
-        self.assertLess(physical_energy(final["energy"]), 74.5)
+        # 2026-12-20: splay and tilt are weighted by dA0 = dA/(1+alpha) like the stretching; the reference pore
+        # then gives 72.1 kT on this mesh (about 1 kT below the dA weights), band moved accordingly.
+        self.assertGreater(physical_energy(final["energy"]), 71.6)
+        self.assertLess(physical_energy(final["energy"]), 73.6)
         self.assertLessEqual(diagnostics["contact_gap_max"], config["tolerances"]["contact_gap"])
         self.assertEqual(diagnostics["self_intersections"], 0)
         # Folds of the tail-end fan at the throat, measured on the M normal:

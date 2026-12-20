@@ -97,3 +97,31 @@ with open(HERE / "tables" / "tab_comp.tex", "w") as o:
                 f"{f('curved',dh,r):.2f} & {f('curved',dh,r,'membrane_excess'):.2f} & {f('curved',dh,r,'stretch'):.3f} & {f('curved',dh,r,'tail_bend'):.3f} \\\\\n")
     o.write("\\bottomrule\n\\end{tabular}\n")
 print("ok", len(rows))
+
+# ---- convergence (mesh, R_out), dA0 measure
+conv = list(csv.DictReader(open(D / "inclusion_DOPC_convergence.csv")))
+cd = {(x["law"], x["r_inc"], x["dh"], x["variant"]): x for x in conv}
+with open(HERE / "tables" / "tab_conv.tex", "w") as o:
+    o.write("\\begin{tabular}{lrrrrrr}\n\\toprule\n закон & $r_{\\rm inc}$, нм & $\\Delta H$, нм & $F$ (скан) & азимут $192$ & радиальная сетка & $R_{\\rm out}=40$ \\\\\n\\midrule\n")
+    for law in ("linear", "curved"):
+        for r, dh in (("2.0", "0.4"), ("1.0", "-0.4"), ("3.0", "0.6")):
+            base = cd[(law, r, dh, "azim192")]["F_base"]
+            d = [float(cd[(law, r, dh, v)]["diff"]) for v in ("azim192", "radial", "rout40")]
+            o.write(f"\\texttt{{{law}}} & {r} & ${dh}$ & {float(base):.2f} & " + " & ".join(f"{x:+.3f}" for x in d) + " \\\\\n")
+    o.write("\\bottomrule\n\\end{tabular}\n")
+CONV_MAX = max(abs(float(x["diff"])) for x in conv)
+
+# ---- dH = 0: free vs fixed director at the wall, and 1D decomposition
+fx = list(csv.DictReader(open(D / "inclusion_fixed_director_dh0.csv")))
+with open(HERE / "tables" / "tab_dh0_fixed.tex", "w") as o:
+    o.write("\\begin{tabular}{lrrr}\n\\toprule\n закон & $r_{\\rm inc}$, нм & директор свободен, $F$ & директор закреплён, $F$ \\\\\n\\midrule\n")
+    for x in fx:
+        o.write(f"\\texttt{{{x['law']}}} & {x['r_inc']} & {float(x['F_free']):.2f} & ${float(x['F_fixed']):.1e}$ \\\\\n")
+    o.write("\\bottomrule\n\\end{tabular}\n")
+dc = list(csv.DictReader(open(HERE / "data" / "dh0_decomposition_1d.csv")))
+with open(HERE / "tables" / "tab_dh0_1d.tex", "w") as o:
+    o.write("\\begin{tabular}{rrrrrrrr}\n\\toprule\n $r_{\\rm inc}$ & $F$ & изгиб $\\tfrac{B}{2}\\!\\int\\! J^2$ & изгиб $-BJ_0\\!\\int\\! J$ & наклон & растяж. & $n_\\rho(r_{\\rm inc})$ & $-2BJ_0\\,2\\pi r\\,n_\\rho$ \\\\\n\\midrule\n")
+    for x in dc:
+        o.write(f"{float(x['r_inc']):g} & {float(x['F']):.2f} & {float(x['bend_quad']):.2f} & {float(x['bend_linear']):.2f} & {float(x['tilt']):.2f} & {float(x['stretch']):.2f} & {float(x['n_wall']):+.3f} & {float(x['wall_flux_estimate']):.2f} \\\\\n")
+    o.write("\\bottomrule\n\\end{tabular}\n")
+print("conv max", CONV_MAX)

@@ -89,8 +89,8 @@ def write_inclusion(directory: Path, config: dict, H: float, na: int = 64, **kw)
     """Write mesh.json, state.json, midplane.json into `directory`; return the import `initialization` block.
 
     `config["geometry"]` must carry pore_radius (= r_inc), outer_radius and far_field_half_spacing.
-    A_flat is the area of the two flat annuli (used only for the reference level of stretch/tension, which
-    vanishes at sigma_m = 0).
+    A_flat is the area of the two flat (polygonal) annuli, the reference level of stretch/tension: both terms
+    vanish for the flat state at any sigma_m (A_flat is irrelevant at sigma_m = 0).
     """
     directory = Path(directory)
     g = config["geometry"]
@@ -99,6 +99,8 @@ def write_inclusion(directory: Path, config: dict, H: float, na: int = 64, **kw)
     write_json(directory / "inclusion_mesh.json", mesh)
     write_json(directory / "inclusion_state.json", state)
     write_json(directory / "inclusion_midplane.json", midplane_document(P, faces, mesh["mesh_id"]))
-    A_flat = 2 * math.pi * (g["outer_radius"] ** 2 - g["pore_radius"] ** 2)
+    # area of the two flat polygonal annuli of the mesh (na-gon rings): na sin(2 pi/na) (R^2 - r^2); the continuum
+    # value 2 pi (R^2 - r^2) is larger by (2 pi/na)^2/6 (0.07% for na = 96), i.e. sigma_m * dA of spurious energy
+    A_flat = na * math.sin(2 * math.pi / na) * (g["outer_radius"] ** 2 - g["pore_radius"] ** 2)
     return {"mode": "import", "mesh_file": "inclusion_mesh.json", "state_file": "inclusion_state.json",
             "midplane_file": "inclusion_midplane.json", "A_flat": A_flat}

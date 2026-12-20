@@ -20,6 +20,18 @@ def far_field_alpha(material: dict) -> float:
     return 2 * sigma / K_a / (1 + math.sqrt(1 + 2 * sigma / K_a))
 
 
+def equilibrium_half_thickness(material: dict, law: str = "linear") -> float:
+    """Hydrophobic thickness of one monolayer of the flat, unstretched-by-bending membrane at sigma_m.
+
+    The far-field strain alpha_inf (far_field_alpha) thins the monolayer: the linear law gives
+    h0 (1 - alpha_inf) (J = 0), the exact prism volume of the `curved` law s A0 h0 gives h0/(1 + alpha_inf).
+    Mismatch dH of an inclusion is counted from 2 * this value; at sigma_m = 0 it is h0.
+    """
+    alpha = far_field_alpha(material)
+    h0 = material["h0"]
+    return h0 / (1 + alpha) if law == "curved" else h0 * (1 - alpha)
+
+
 def thickness(h0: float, alpha, J_lump):
     """Linearized volume incompressibility h = h0 - h0*alpha + h0^2/2*J_n,
     J_n = -div_s n."""
