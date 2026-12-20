@@ -150,7 +150,7 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     # bend has div n < 0 and J_n = -div n > 0, the same sign as the
     # conventional J0 (lysolipids J0 > 0, DOPC/DOPE J0 < 0).
     splay_density = B / 2 * ((J - J0)**2 - J0**2)
-    components = {"membrane_excess": float(np.dot(A, splay_density + tilt_density)),
+    components = {"membrane_excess": float(np.dot(A * lipid, splay_density + tilt_density)),
                   "stretch": float(K_a / 2 * (np.dot(A0, alpha * alpha)
                                               - A_flat * alpha_inf**2 / (1 + alpha_inf))),
                   "tension": float(sigma * (np.dot(A, lipid) - A_flat / (1 + alpha_inf))),
@@ -160,10 +160,11 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
     # dF/dalpha_T at fixed A_T of stretch A_T*K_a/2*alpha^2/(1+alpha) and
     # tension; the thickness chain adds to it below. Then d/dA_T includes
     # dalpha_T/dA_T = 1/A0_T.
-    dF_dalpha = A * lipid * lipid * (K_a * alpha * (1 + alpha / 2) - sigma)
-    adj_A = splay_density + tilt_density + (K_a / 2 * alpha * alpha + sigma) * lipid
-    adj_J = A * B * (J - J0)
-    adj_tm = kt / 3 * A[:, None, None] * tm
+    dF_dalpha = A * lipid * lipid * (K_a * alpha * (1 + alpha / 2) - sigma) \
+        - A * lipid * lipid * (splay_density + tilt_density)
+    adj_A = lipid * (splay_density + tilt_density) + (K_a / 2 * alpha * alpha + sigma) * lipid
+    adj_J = A * lipid * B * (J - J0)
+    adj_tm = kt / 3 * (A * lipid)[:, None, None] * tm
     adj_nf = (adj_tm + np.roll(adj_tm, 1, axis=1)) / 2
     nv = len(X)
     adj_h = np.zeros(nv)

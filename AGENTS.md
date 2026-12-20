@@ -4,15 +4,19 @@ For the current monolayer mechanics model, use the director-splay, tilt and
 stretching functional
 
 \[
-F = \int_S dA\,\left[
-  \frac{\kappa}{2}\left(J_{\mathbf n}-J_0\right)^2
+F = \int_S dA_0\,\left[
+  \frac{\kappa}{2}\left(\left(J_{\mathbf n}-J_0\right)^2-J_0^2\right)
   + \frac{k_t}{2}\left|\mathbf n-\mathbf N\right|^2
+  + \frac{K_a}{2}\alpha^2
 \right]
-+ \int_S dA_0\,\frac{K_a}{2}\alpha^2,
++ F_\sigma,
 \qquad J_{\mathbf n}=-\nabla_s\!\cdot\!\mathbf n,
 \qquad dA_0=\frac{dA}{1+\alpha},
 \qquad \alpha=\frac{a-a_0}{a_0}.
 \]
+
+Every areal density (splay, tilt, stretching) is weighted by the base
+(unstretched, lipid) area \(dA_0\), not by the current area \(dA\).
 
 Here, \(\mathbf N\) is the surface normal, \(a\) is the area per lipid at
 the neutral surface and \(K_a\) is the stretching modulus of one monolayer.
@@ -31,13 +35,22 @@ across the rim. Do not write the splay as \((J_{\mathbf n}+J_0)^2\) or
 lysolipid-like lipid. In code the field `J` / `J_n` / `J_n_lump` is
 \(J_{\mathbf n}=-\nabla_s\!\cdot\!\mathbf n\).
 In the local planar/small-slope description, \(\mathbf n\) denotes the
-in-surface projection of the director.  No cross terms between \(\alpha\)
-and splay are included.  The stretching energy is integrated over the
+in-surface projection of the director.  In the planar/small-strain expansion the weight \(1/(1+\alpha)\) is
+set to 1, so no cross terms between \(\alpha\) and splay appear there;
+the functional itself keeps the exact weight.  All areal densities (splay, tilt, stretching) are integrated over the
 reference (lipid) area \(dA_0=a_0\,dN\), not the current area: its cost per
 lipid, \(a_0K_a\alpha^2/2\), is monotone and convex on \(\alpha>-1\) (with
 \(\int dA\,K_a\alpha^2/2\) it would be \(a_0(1+\alpha)K_a\alpha^2/2\), which
 decreases for \(\alpha<-2/3\)). To second order the two agree.  Discretely,
-\(F_{\rm str}=\sum_T sA_{0,T}\,K_a\alpha_T^2/2\).
+\(F_{\rm str}=\sum_T sA_{0,T}\,K_a\alpha_T^2/2\). Splay and tilt use the same
+weight, \(sA_{0,T}=A_T/(1+\alpha_T)\).
+
+Reference for the bending term: the subtraction \(-\tfrac{B}{2}J_0^2\,dA_0\)
+(in \(\tfrac{B}{2}((J_{\mathbf n}-J_0)^2-J_0^2)\)) makes a flat monolayer
+(\(J_{\mathbf n}=0\)) carry zero energy for any \(\alpha\). The far-field strain
+\(\alpha_\infty\) is therefore set by \(\sigma_m\) alone, and no compensating
+tension is added (adding one would shift \(\alpha_\infty\)). Reported energies
+use this base-area reference.
 
 The mesh is a physical (material) mesh: each triangle's area is tied to its
 lipid content, so \(\alpha\) is not an independent field but is derived per
