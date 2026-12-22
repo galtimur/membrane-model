@@ -1,0 +1,183 @@
+% !TEX program = xelatex
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{Droid Serif}
+\usepackage{amsmath,amssymb,booktabs,geometry,graphicx,float,caption}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\geometry{margin=2.0cm}
+\emergencystretch=4em
+\tolerance=1500
+\title{Закон толщины \texttt{prism}: директор~--- хорда хвоста, без $k_b$\\
+Цилиндрическое включение, DOPC, $r_{\rm inc}=2$~нм}
+\author{Задача 1: замена закона \texttt{curved} на модель без независимого директора}
+\date{\textbf{2026-12-22 23:11}}
+\definecolor{c1}{RGB}{0,92,171}\definecolor{c3}{RGB}{0,160,120}\definecolor{c4}{RGB}{90,90,90}
+\definecolor{c5}{RGB}{230,160,0}\definecolor{c7}{RGB}{190,30,45}
+\begin{document}
+\maketitle
+
+\section{Итог}
+\begin{itemize}
+\item Реализован закон толщины \texttt{thickness\_law: "prism"}. Неизвестные~--- положения голов $\mathbf X_i$ и концов хвостов $\mathbf Y_i$; директор не
+независимое поле, а хорда хвоста $\mathbf n_i=(\mathbf Y_i-\mathbf X_i)/|\mathbf Y_i-\mathbf X_i|$. Штрафа изгиба хвоста и параметра $k_b$ нет.
+Тилт и сплей считаются прежним кодом по этому $\mathbf n$. Объём липидов задаётся точным объёмом P1-призм $\mathbf X\to\mathbf Y$, связью <<на узел>>.
+\item По смыслу это \texttt{linear} (хвост вдоль директора) с точным, а не линеаризованным законом объёма. Это подтверждено расчётом: при всех $\Delta H$
+\texttt{prism} совпадает с пределом $k_b\to\infty$ закона \texttt{curved} (приближённо, $k_b=1300$) в пределах $0.0$--$0.25$~kT, кроме $\Delta H=+0.6$ нм ($0.6$~kT).
+\item Связь на узел оставляет паразитную азимутальную <<шахматную>> моду у стенки белка (объёмы соседних граней отличаются на $\pm10$--$27\,\%$). Она
+занижает энергию при $\Delta H>0$ ($-0.45$ вместо $0.00$ при $+0.4$; $1.7$ вместо $3.1$ при $+0.6$). Добавлена слабая численная регуляризация
+(\texttt{face\_volume\_stiffness}, $k_v=100$~kT/нм$^3$): она убирает моду и вне зоны её влияния меняет энергию не более чем на $0.03$~kT.
+\item Отрицательная энергия \texttt{curved} ($k_b=13$) при $\Delta H>0$ (до $-2.8$~kT) в \texttt{prism} не воспроизводится: при $\Delta H=+0.4$ получается $0.00$~kT,
+при $+0.6$~---~$3.1$~kT. Эта часть \texttt{curved} была следствием свободы хвостов, не оплачиваемой модулем $B$.
+\item Проверено только $r_{\rm inc}=2$~нм, один шаг сетки. Пора, труба, сходимость по сетке и сравнение с теорией не делались (раздел~\ref{sec:lim}).
+\end{itemize}
+
+\section{Зачем нужна новая постановка}
+Закон \texttt{linear}, $h=h_0-h_0\alpha+\tfrac{h_0^2}{2}J_{\mathbf n}$, отбрасывает член $h^3K/3$ точного объёма ($K$~--- гауссова кривизна). На горле поры это
+давало дефицит объёма $\approx30\,\%$. Закон \texttt{curved} делал концы хвостов независимыми и считал точный объём призм, но связывал хвост с директором
+только локальным штрафом $\tfrac{k_b}{2}|\mathbf e-\mathbf n|^2$, а модуль $B$ начислялся на директор. Анализ включения (отчёт \texttt{report\_inclusion\_DOPC})
+показал, что при этом толщина у стенки меняется за счёт дивергенции хвостов $J_{\mathbf e}$, которую $B$ не оплачивает; результат определялся не измеренным $k_b$
+(при $\Delta H=+0.6$: $-3.2$, $-2.1$, $-1.1$, $+1.1$, $+2.5$~kT для $k_b=6.5\ldots1300$). Градиентный член для $\mathbf e-\mathbf n$ или начисление $B$ на $J_{\mathbf e}$
+дублировали бы обычный модуль. Поэтому оставлено только то, что нужно: точный закон объёма при директоре, равном направлению хвоста.
+
+\section{Модель \texttt{prism}}
+\paragraph{Неизвестные и производные величины.} На узел $i$: $\mathbf X_i$ (с прежними связями границ) и $\mathbf Y_i$ (три компоненты); дополнительно множители контакта и
+объёма, высоты поверхности $M$ и масштабы числа липидов $s$ по компонентам. Директор $\mathbf n_i$~--- не переменная:
+\[
+\mathbf n_i=\frac{\mathbf Y_i-\mathbf X_i}{|\mathbf Y_i-\mathbf X_i|},\qquad h_i=|\mathbf Y_i-\mathbf X_i| .
+\]
+Функционал тот же (сплей $\tfrac B2[(J_{\mathbf n}-J_0)^2-J_0^2]$, тилт $\tfrac{k_t}{2}|\mathbf n-\mathbf N|^2$, растяжение $\tfrac{K_a}{2}\alpha^2$, всё по $dA_0$); производные по $\mathbf n$
+переносятся на $\mathbf X,\mathbf Y$ по цепному правилу $\partial\mathbf n=(I-\mathbf n\mathbf n^{T})(\partial\mathbf Y-\partial\mathbf X)/h$.
+
+\paragraph{Объём.} Для каждой грани $T$ берётся точный объём P1-призмы $V_T(\mathbf X,\mathbf Y)$ (двухточечная квадратура Гаусса по высоте, точна). Связь (augmented Lagrangian)
+ставится на узел: $\sum_{T\ni i}V_T/3=\sum_{T\ni i}sA_{0,T}h_0/3$. Плюс прежнее ограничение на якобиан призмы $r_T\ge j_{\min}$ (фокальные линии хвостов) и контакт
+концов хвостов с поверхностью $M$.
+
+\paragraph{Граничное условие на директор.} Закреплённый директор (внешняя граница: $\mp\hat{\mathbf z}$) означает, что $\mathbf Y_i$ лежит на луче из $\mathbf X_i$:
+$\mathbf Y_i=\mathbf X_i+((\mathbf Y_i-\mathbf X_i)\!\cdot\!\mathbf n_i^{\rm fix})\mathbf n_i^{\rm fix}$. На стенке белка директор свободен (решение 2026-12-20).
+
+\paragraph{Опорная толщина.} Для плоской мембраны при $\sigma_m=0$ $\alpha_\infty=0$ и $h_{\rm eq}=h_0/(1+\alpha_\infty)=h_0$ (для закона \texttt{prism}, как у \texttt{curved}); $\Delta H$ отсчитывается от $2h_{\rm eq}$, стенка задаётся как раньше.
+
+\section{Почему связь на узел, а не на грань}\label{sec:node}
+Связь на каждую грань ($V_T=sA_{0,T}h_0$) физически привлекательна, но запирает концы хвостов. В линейном приближении при закреплённых головах сдвиги концов
+хвостов вдоль $M$ допустимы, если $\operatorname{div}_T\mathbf u=0$ на каждом треугольнике. Граней в сетке $F\approx2V$, а неизвестных $2V_{\rm in}<2V$,
+поэтому для типичной сетки единственное решение $\mathbf u=0$. Численно (квадратные сетки $8$--$16$ узлов в стороне): связь на грань оставляет $0$
+свободных сдвигов из $72$--$392$, связь на узел~--- порядка $V$. Вывод и таблица: \texttt{development/prism\_locking/prism\_locking.pdf}. Связь на узел~--- дискретизация
+того же непрерывного закона, но она оставляет и лишние моды (раздел~\ref{sec:mode}).
+
+\section{Реализация и проверки}
+Код: \texttt{src/membrane/optimizer.py} (\texttt{ReducedProblem.prism\_tails}, ветка \texttt{prism} в \texttt{evaluate}), \texttt{curved\_tails.py} (штраф на объём грани),
+\texttt{schema.json}; ветка git \texttt{prism-thickness}, коммит \texttt{d10eb86}.
+\begin{itemize}
+\item \emph{Градиент.} Сравнение с конечными разностями на сетке $24$ интервала, случайное возмущение $\mathbf X,\mathbf Y$ и ненулевые множители: относительная ошибка
+$4.5\cdot10^{-8}$ (40 случайных компонент), $5\cdot10^{-8}$ для $\mathbf Y$ узлов с закреплённым директором, производные по $s$ совпадают на $7$ знаков.
+Новый тест \texttt{test\_prism\_law\_has\_no\_director\_unknowns\_and\_exact\_gradient}; весь набор: $49$ тестов проходит, \texttt{linear} и \texttt{curved} не затронуты.
+\item \emph{Плоская мембрана.} При $J_0=0$, $\Delta H=0$: $F=3.4\cdot10^{-26}$~kT (\texttt{prism}), $3.0\cdot10^{-26}$ (\texttt{linear}).
+\item \emph{Согласие с \texttt{curved}.} Таблица~\ref{tab:F}.
+\end{itemize}
+
+\section{Результаты: $r_{\rm inc}=2$~нм}
+Условия расчёта как в предыдущем отчёте: DOPC, $\sigma_m=0$, $R_{\rm out}=25$~нм, $96$ азимутальных интервалов, холодный старт, допуск силы $0.003$.
+Принятые состояния (мягкий критерий плана: $|\Delta F|<0.2$~kT между последними стадиями, зазор контакта, качество сетки, $\kappa_M$-часть $<0.1$~kT).
+\begin{table}[H]\centering\small
+\input{tables/tab_F.tex}
+\caption{$F$, kT, оба монослоя. \texttt{curved} $k_b{=}1300$~--- приближение предела $k_b\to\infty$. \texttt{prism} без регуляризации~--- диагностика
+(раздел~\ref{sec:mode}); \texttt{prism} $k_v{=}100$~--- рабочий вариант.}\label{tab:F}
+\end{table}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.78\textwidth,height=0.46\textwidth,xlabel={$\Delta H$, нм},ylabel={$F$, kT},grid=both,grid style={gray!25},
+  legend style={font=\scriptsize,at={(1.02,1)},anchor=north west}]
+\addplot[color=c1,thick,mark=*,mark size=1.4pt] table[x=dh,y=F]{data/F_linear.dat};
+\addplot[color=c7,thick,dashed,mark=square*,mark size=1.4pt] table[x=dh,y=F]{data/F_curved13.dat};
+\addplot[color=c5,thick,dash dot,mark=triangle*,mark size=1.5pt] table[x=dh,y=F]{data/F_curvedinf.dat};
+\addplot[color=c4,thick,dotted,mark=o,mark size=1.5pt] table[x=dh,y=F]{data/F_prism0.dat};
+\addplot[color=c3,very thick,mark=diamond*,mark size=1.6pt] table[x=dh,y=F]{data/F_prism100.dat};
+\legend{\texttt{linear},\texttt{curved} $k_b{=}13$,\texttt{curved} $k_b{=}1300$,\texttt{prism} без рег.,\texttt{prism} $k_v{=}100$}
+\end{axis}
+\end{tikzpicture}
+\caption{$F(\Delta H)$ при $r_{\rm inc}=2$~нм.}
+\end{figure}
+\paragraph{Что видно.}
+\begin{enumerate}
+\item \texttt{prism} с регуляризацией совпадает с \texttt{curved} при $k_b=1300$ на $\Delta H\le+0.2$ (разность $\le0.11$~kT, при $-0.6$~--- $0.24$), на $+0.4$~--- $0.25$, на $+0.6$~--- $0.6$~kT.
+Это ожидаемо: оба~--- прямые хвосты с точным объёмом призмы; различие~--- в $k_b$ (конечный) и в том, что \texttt{curved} $1300$ при $\Delta H=+0.4,\,+0.6$ тоже
+имеет слабый разброс объёмов граней ($0.976$--$1.028$ при $+0.6$).
+\item Отличие от \texttt{linear}~--- только закон объёма. Оно мало вблизи $\Delta H=0$ и растёт с $|\Delta H|$: $+1.8$~kT при $-0.6$, $-2.6$~kT при $+0.6$ ($3.1$ против $5.7$~kT).
+Знак согласуется с оценкой по плоскому случаю: при утолщении точный закон $h=h_0/(1+\alpha)$ требует меньшего сжатия, чем $h_0(1-\alpha)$.
+\item Отрицательная энергия \texttt{curved} $k_b=13$ ($-2.7$, $-2.8$, $-2.1$ при $\Delta H=+0.2,+0.4,+0.6$) пропала: она определялась свободой хвостов, а не объёмом.
+Минимум по $\Delta H$ у \texttt{prism} плоский в области $\Delta H\approx0\ldots+0.2$ (около $-1.6$~kT); у \texttt{linear} он лежит там же ($0$), а у \texttt{curved} $13$ смещён к $+0.4$ и глубже ($-2.8$~kT).
+\item При $\Delta H=0$ энергия не нулевая ($-1.6$~kT) во всех законах: это выигрыш линейного члена изгиба $-BJ_0\!\int\!J_{\mathbf n}dA_0$ при свободном директоре на стенке
+(раздел <<Происхождение энергии при $\Delta H=0$>> предыдущего отчёта), не связанный с законом толщины.
+\end{enumerate}
+\begin{table}[H]\centering\small
+\input{tables/tab_wall.tex}
+\caption{Состояние у стенки (верхний монослой, первое кольцо): $\alpha$, $J_{\mathbf n}$ ($\mathrm{нм}^{-1}$), радиальная компонента директора $n_\rho$, расстояние конца хвоста от оси $Y_\rho$ (нм), и
+минимальное/максимальное $V_T/V_{\rm nom}$ по всем граням ($V_{\rm nom}=sA_{0,T}h_0$).}\label{tab:wall}
+\end{table}
+
+\section{Шахматная мода и регуляризация}\label{sec:mode}
+Связь на узел фиксирует только сумму долей объёма вокруг узла. У стенки белка (первые кольца, $\rho=2$--$2.6$~нм) в \texttt{prism} без регуляризации при $\Delta H=+0.4,+0.6$ возникает
+азимутально чередующаяся деформация: объёмы призм соседних граней отличаются от номинального на $\pm10$--$27\,\%$ (табл.~\ref{tab:wall}), минимальный якобиан призмы падает до $0.10$--$0.19$, расчёт при
+$+0.6$ без регуляризации идёт $26$~мин против $3$--$6$~мин при остальных $\Delta H$. Вне колец $\rho<3$~нм объёмы совпадают с номинальными в пределах $1\,\%$. Симметрия решения нарушается, и энергия занижается.
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.7\textwidth,height=0.42\textwidth,xlabel={$\rho$, нм},ylabel={$\max|V_T/V_{\rm nom}-1|$},ymode=log,xmin=2,xmax=10,grid=both,grid style={gray!25},
+  legend style={font=\scriptsize,at={(1.02,1)},anchor=north west}]
+\addplot[color=c7,thick,mark=square*,mark size=1.3pt] table[x=rho,y=dev]{data/ratio_prism0_dh0.4.dat};
+\addplot[color=c3,thick,mark=*,mark size=1.3pt] table[x=rho,y=dev]{data/ratio_prism100_dh0.4.dat};
+\addplot[color=c7,thick,dashed,mark=triangle*,mark size=1.3pt] table[x=rho,y=dev]{data/ratio_prism0_dh0.6.dat};
+\addplot[color=c3,thick,dashed,mark=diamond*,mark size=1.3pt] table[x=rho,y=dev]{data/ratio_prism100_dh0.6.dat};
+\legend{без рег. $+0.4$,$k_v{=}100$ $+0.4$,без рег. $+0.6$,$k_v{=}100$ $+0.6$}
+\end{axis}
+\end{tikzpicture}
+\caption{Максимальное отклонение объёма грани от номинального по кольцам $\rho$.}
+\end{figure}
+\paragraph{Регуляризация.} К энергии добавлен член $\tfrac{k_v}{2}\sum_T N_T c_T^2$, $N_T=sA_{0,T}h_0$, $c_T=V_T/N_T-1$ (параметр \texttt{numerics.face\_volume\_stiffness}, по умолчанию $0$).
+Он не входит в $F_{\rm phys}$ (как \texttt{tail\_smoothing}, зеркальный по духу: $k_v\to\infty$~--- запертая связь на грань, $k_v\to0$~--- связь на узел). Градиент проверен (в том числе по $s$).
+\begin{table}[H]\centering\small
+\begin{tabular}{rrrrrr}
+\toprule
+$\Delta H$, нм & $k_v$, kT/нм$^3$ & $F$, kT & $E_{k_v}$, kT & $V_T/V_{\rm nom}$ min/max & принят \\
+\midrule
+$+0.4$ & $0$ & $-0.45$ & --- & $0.764/1.207$ & да \\
+$+0.4$ & $10$ & $0.18$ & $0.003$ & $0.995/1.004$ & да \\
+$+0.4$ & $100$ & $0.00$ & $0.048$ & $0.998/1.007$ & да \\
+$+0.4$ & $1000$ & $0.14$ & $0.106$ & $0.999/1.001$ & да \\
+\midrule
+$+0.6$ & $0$ & $1.69$ & --- & $0.730/1.274$ & да \\
+$+0.6$ & $10$ & $2.19$ & --- & --- & нет ($\kappa_M\ge0.1$~kT) \\
+$+0.6$ & $100$ & $3.12$ & $0.085$ & $0.996/1.010$ & да \\
+$+0.6$ & $1000$ & $2.85$ & $0.148$ & $0.999/1.002$ & да \\
+\midrule
+$0.0$ & $0$ / $100$ & $-1.57$ / $-1.58$ & $0.018$ & $0.999/1.002$ & да \\
+$-0.6$ & $0$ / $100$ & $9.68$ / $9.66$ & $0.076$ & $0.990/1.006$ & да \\
+\bottomrule
+\end{tabular}
+\caption{Зависимость от $k_v$ ($r_{\rm inc}=2$~нм). $E_{k_v}$~--- энергия самого штрафа. Выбран $k_v=100$: мода подавлена, $E_{k_v}\le0.09$~kT; там, где моды нет ($\Delta H=0,-0.6$), $F$ меняется на $\le0.02$~kT.}
+\end{table}
+При $\Delta H=+0.4$ $F$ не зависит от $k_v$ в пределах допуска сходимости ($0.00$--$0.18$~kT). При $+0.6$ разброс $0.3$~kT ($2.85$--$3.12$), значение $2.19$ при $k_v=10$ не принято критерием
+(энергия виртуальной жёсткости $M$ выше $0.1$~kT), поэтому в оценку не включено. Неопределённость от регуляризации при $+0.6$ я оцениваю в $\pm0.2$~kT.
+
+\section{Ограничения и что не проверено}\label{sec:lim}
+\begin{itemize}
+\item Только $r_{\rm inc}=2$~нм и один шаг сетки ($96$ азимутальных интервалов, кольцо $0.1$--$1$~нм). Сходимость по сетке и по внешнему радиусу для \texttt{prism} не проверялась;
+для \texttt{linear} и \texttt{curved} она была не хуже $0.13$~kT.
+\item Скан по $r_{\rm inc}$ ($140$ точек) для \texttt{prism} не делался. Линейное натяжение и зависимость от радиуса неизвестны.
+\item Пора в плоской мембране и трубка с порой, ради которых вводился точный объём (дефицит около $30\,\%$ на горле), на \texttt{prism} не запускались. Остаётся проверить, что исчезает дефицит
+и что регуляризация $k_v=100$ не влияет на энергию поры больше чем на $0.1$~kT. Для трубки с порой \texttt{curved} не сходился ранее.
+\item Многостартовой проверки \texttt{prism} на несколько локальных минимумов не было; для \texttt{curved} при малых $r_{\rm inc}$ они находились.
+\item Нерегуляризованный \texttt{prism} получен с холодного старта; зависимость решения от начального состояния (в том числе симметричного) не изучалась. Азимутальную симметрию
+решения не навязывали~--- мода найдена именно как её нарушение.
+\item \texttt{curved} $k_b=1300$~--- только приближение предела; точный предел с $\mathbf e\equiv\mathbf n$ и есть \texttt{prism}, поэтому остаточные $0.1$--$0.6$~kT нельзя отнести
+ни к одному из двух определённо.
+\item Сравнения с теорией (Akimov и др.) нет, она ожидается; \texttt{prism} показывает только эффект линеаризации закона объёма ($\le2.6$~kT на этих точках), а не правильность модели.
+\item Вывод о запирании связи на грань проверен на плоских квадратных сетках с диагоналями; на сетках с чередующимися диагоналями связь на грань оставляла часть мод ($8$--$72$ из $72$--$392$), так что запирание зависит от структуры сетки. Сетка включения (кольца с постоянным шаблоном диагоналей) отдельно не проверялась.
+\end{itemize}
+
+\section{Воспроизведение}
+Ветка \texttt{prism-thickness} (от \texttt{main}, которая fast-forward'нута на \texttt{inclusion-tube-pore}); коммит \texttt{d10eb86}. Каталог \texttt{development/experiments/inclusion\_tube\_pore/}:
+\texttt{runs\_prism.py} (расчёты, \texttt{python runs\_prism.py [kv|fill]}), \texttt{analyse\_prism.py}, \texttt{report\_prism/make\_data.py}; таблица значений \texttt{data/prism\_r2.csv} и
+\texttt{report\_prism/data/summary.csv}. Состояния расчётов хранятся в \texttt{/tmp/itp/prism} (не в репозитории). Конфигурация: \texttt{thickness\_law: "prism"},
+\texttt{face\_volume\_stiffness: 100}, \texttt{focus\_min: 0.1}, остальное как в предыдущем отчёте.
+\end{document}
