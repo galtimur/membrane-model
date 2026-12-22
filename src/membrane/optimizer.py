@@ -149,7 +149,15 @@ class ReducedProblem:
         # (P1 prism volume with multipliers mu, nu for the tail focus, and
         # tail-bend energy against the director, see curved_tails._curved_tails).
         # "linear" (default): h = h0 - h0 alpha + h0^2/2 J_n, no extra unknowns.
-        self.curved = config["numerics"].get("thickness_law", "linear") == "curved"
+        law = config["numerics"].get("thickness_law", "linear")
+        self.curved = law in ("curved", "prism")
+        # "prism": curved tails with the director eliminated, n = (Y - X)/|Y - X|
+        # (the chord of the tail); no tail-bend energy, no free-director unknowns.
+        # A fixed-director vertex keeps Y on its ray, Y = X + ((Y - X).n) n.
+        self.prism = law == "prism"
+        if self.prism:
+            self.free_n = np.zeros_like(self.free_n)
+            self.na = self.nxc
         self.nh = 3 * len(self.X0) if self.curved else 0
         self.volume_mu = np.zeros(len(self.X0))
         self.focus_nu = np.zeros(len(self.faces))
@@ -239,8 +247,10 @@ class ReducedProblem:
             return None
         return dict(Y=self.unpack_h(variables), mu=self.volume_mu, nu=self.focus_nu,
                     rho=rho, j_min=self.j_min, weight=self.contact_weight,
-                    k_b=self.config["numerics"].get("tail_bend", self.config["material"]["k_t"]),
+                    k_b=0.0 if self.prism else
+                    self.config["numerics"].get("tail_bend", self.config["material"]["k_t"]),
                     smooth=self.config["numerics"].get("tail_smoothing", 0.0),
+                    face_volume=self.config["numerics"].get("face_volume_stiffness", 0.0),
                     cot=self.mesh_reference[0])
 
     @staticmethod
@@ -248,9 +258,24 @@ class ReducedProblem:
         """`lipid_scale` as stored: a number for one component, else a list."""
         return float(s[0]) if len(s) == 1 else [float(v) for v in s]
 
+    def prism_tails(self, X, variables):
+        """Prism law: tail ends Y' (fixed-director vertices projected on their ray),
+        chord lengths and the director n = e. Returns Y', n, ell, and the projector data."""
+        Y = self.unpack_h(variables).copy()
+        P = self.fixed_n_values
+        D = Y - X
+        Dp = np.where(self.fixed_n[:, None], np.sum(D * P, axis=1)[:, None] * P, D)
+        Y = X + Dp
+        ell = np.linalg.norm(Dp, axis=1)
+        if np.any(ell < 1e-10):
+            raise ValidationError("Trial tail has near-zero length")
+        return Y, Dp / ell[:, None], ell
+
     def evaluate(self, variables, stage):
         X, n, tangent, norms = self.unpack(variables)
         w, lipid_scale = self.unpack_extra(variables)
+        if self.prism:
+            Yp, n, ell = self.prism_tails(X, variables)
         _, mesh_weight, rho = stage
         cfg = self.config
         contact = dict(midplane=self.midplane, w=w, lam=self.contact_lambda, rho=rho,
@@ -260,7 +285,19 @@ class ReducedProblem:
             cfg, self.mesh, X, n, self.A0, self.X0, self.reference["A_flat"],
             mesh_weight * cfg["numerics"].get("mesh_regularization_scale", 1.0),
             self.mesh_reference, lipid_scale[self.component], contact,
-            self.tail_terms(variables, rho))
+            self.tail_terms(variables, rho) if not self.prism else
+            dict(self.tail_terms(variables, rho), Y=Yp))
+        if self.prism:
+            # n = (Y' - X)/ell: chain rule of the director gradient onto X and Y'.
+            gD = (gn - np.sum(gn * n, axis=1)[:, None] * n) / ell[:, None]
+            gx = gx - gD
+            gY = fields["grad_Y"] + gD
+            # fixed-director vertices: Y' = X + P (Y - X), P = n n^T
+            pf = self.fixed_n[:, None]
+            Pg = np.sum(gY * n, axis=1)[:, None] * n
+            gx = gx + np.where(pf, gY - Pg, 0.0)
+            fields["grad_Y"] = np.where(pf, Pg, gY)
+            gn = np.zeros_like(gn)
         hmin = cfg["numerics"]["h_min"]
         if np.any(fields["h"] <= hmin):
             raise ValidationError("Trial thickness violates h_min")
@@ -311,6 +348,9 @@ class ReducedProblem:
         return energy, reduced, diagnostics, X, n
 
     def tail_ends(self, variables):
+        if self.prism:
+            X, _, _, _ = self.unpack(variables)
+            return self.prism_tails(X, variables)[0]
         if self.curved:
             return self.unpack_h(variables)
         X, n, _, _ = self.unpack(variables)
@@ -321,7 +361,7 @@ class ReducedProblem:
     def volume_terms(self, variables):
         """Column-volume residuals c_i and focus factors j_i at `variables` (curved tails)."""
         X, _, _, _ = self.unpack(variables)
-        Y = self.unpack_h(variables)
+        Y = self.tail_ends(variables)
         _, lipid_scale = self.unpack_extra(variables)
         A0 = lipid_scale[self.component] * self.A0
         V = prism_volume(X[self.faces], Y[self.faces])[0]
@@ -465,7 +505,7 @@ def _trace_metrics(problem, variables, gradient, energy, diagnostic):
 def _checkpoint(directory, trajectory, problem, variables, stage):
     energy, _, diagnostic, X, n = problem.evaluate(variables, stage)
     w, lipid_scale = problem.unpack_extra(variables)
-    h = problem.unpack_h(variables)
+    h = problem.tail_ends(variables) if problem.curved else None
     state_id = f"step{len(trajectory['states']):06d}"
     bare = {"format": "membrane.state", "version": 3, "mesh_id": problem.mesh["mesh_id"],
             "state_id": state_id, "lipid_scale": problem.lipid_scale_value(lipid_scale),
@@ -717,7 +757,8 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
         # Re-seed with unit directors, exactly as a resume from the stage
         # checkpoint does, so both paths are identical.
         X, n, _, _ = problem.unpack(variables)
-        variables = problem.pack(X, n, *problem.unpack_extra(variables), problem.unpack_h(variables))
+        variables = problem.pack(X, n, *problem.unpack_extra(variables),
+                                 problem.tail_ends(variables) if problem.curved else None)
         try:
             energy, gradient, diagnostic, _, _ = problem.evaluate(variables, stage)
         except ValidationError as exc:

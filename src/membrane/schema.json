@@ -250,13 +250,17 @@
         "thickness_law": {
           "enum": [
             "linear",
-            "curved"
+            "curved",
+            "prism"
           ]
         },
         "focus_min": {
           "$ref": "#/$defs/nonnegative"
         },
         "tail_bend": {
+          "$ref": "#/$defs/nonnegative"
+        },
+        "face_volume_stiffness": {
           "$ref": "#/$defs/nonnegative"
         },
         "tail_smoothing": {
@@ -1012,6 +1016,9 @@
           "type": "number"
         },
         "tail_smooth": {
+          "type": "number"
+        },
+        "face_volume": {
           "type": "number"
         }
       }

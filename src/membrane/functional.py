@@ -154,7 +154,7 @@ def energy_and_gradient(config, mesh, X, n, A0, X0, A_flat,
                   "stretch": float(K_a / 2 * (np.dot(A0, alpha * alpha)
                                               - A_flat * alpha_inf**2 / (1 + alpha_inf))),
                   "tension": float(sigma * (np.dot(A, lipid) - A_flat / (1 + alpha_inf))),
-                  "contact": 0.0, "volume": 0.0, "focus": 0.0, "tail_bend": 0.0, "tail_smooth": 0.0,
+                  "contact": 0.0, "volume": 0.0, "focus": 0.0, "tail_bend": 0.0, "tail_smooth": 0.0, "face_volume": 0.0,
                   "midplane": 0.0, "mesh": 0.0}
     gx, gn = np.zeros_like(X), np.zeros_like(n)
     # dF/dalpha_T at fixed A_T of stretch A_T*K_a/2*alpha^2/(1+alpha) and

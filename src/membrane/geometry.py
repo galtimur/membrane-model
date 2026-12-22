@@ -29,7 +29,7 @@ def equilibrium_half_thickness(material: dict, law: str = "linear") -> float:
     """
     alpha = far_field_alpha(material)
     h0 = material["h0"]
-    return h0 / (1 + alpha) if law == "curved" else h0 * (1 - alpha)
+    return h0 / (1 + alpha) if law in ("curved", "prism") else h0 * (1 - alpha)
 
 
 def thickness(h0: float, alpha, J_lump):

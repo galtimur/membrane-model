@@ -105,6 +105,21 @@ def _curved_tails(tails, faces, X, n, A0, h0, gx, gn, gY, components):
         np.add.at(Vnom, faces[:, k], A0 * h0 / 3)
     c = (Vn - Vnom) / W
     components["volume"] = float(np.dot(W, mu * c + rho / 2 * c * c))
+    kv = tails.get("face_volume", 0.0)
+    dlog_fv = 0.0
+    if kv > 0:
+        # Numerical regularization (not physical): the nodal volume shares leave modes
+        # in which the face prisms alternate around the ring (some faces thicker, the
+        # neighbours thinner, equal nodal sums). The penalty kv/2 sum_T N_T c_T^2,
+        # N_T = s A0_T h0, c_T = V_T/N_T - 1 removes them; kv -> inf is the (locking)
+        # per-face constraint, kv -> 0 the nodal one.
+        N = A0 * h0
+        cf = V / N - 1
+        components["face_volume"] = float(kv / 2 * np.dot(N, cf * cf))
+        qv = kv * cf
+        _scatter(gx, faces, qv[:, None, None] * dVx)
+        _scatter(gY, faces, qv[:, None, None] * dVy)
+        dlog_fv = kv / 2 * N * cf * cf - kv * N * cf * (cf + 1)   # N = s A0_ref h0, dc/dlog s = -(1 + c)
     q = mu + rho * c  # dE/dV_i = dE/dc_i / W_i * W_i
     qf = q[faces].sum(axis=1) / 3
     _scatter(gx, faces, qf[:, None, None] * dVx)
@@ -116,5 +131,5 @@ def _curved_tails(tails, faces, X, n, A0, h0, gx, gn, gY, components):
     _scatter(gx, faces, qr[:, None, None] * drx)
     _scatter(gY, faces, qr[:, None, None] * dry)
     # focus weight A0 = s A0_ref and V_nom both scale with s.
-    dlogs = -qf * A0 * h0 + (viol * viol - nu * nu) / (2 * rho) * A0
+    dlogs = -qf * A0 * h0 + (viol * viol - nu * nu) / (2 * rho) * A0 + dlog_fv
     return dict(volume_residual=c, focus=r, tail_length=ell), dlogs

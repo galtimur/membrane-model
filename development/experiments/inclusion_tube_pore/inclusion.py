@@ -26,7 +26,7 @@ def build(lipid, law, r_inc, dh, out, R_out=25.0, na=64, sigma=0.0, J0=None, dec
     c["geometry"] = {"pore_radius": r_inc, "outer_radius": R_out, "far_field_half_spacing": h_eq}
     c["numerics"].update(midplane_spacing=h0, thickness_law=law, contact_rho0=10.0, contact_rho=100.0,
                          mesh_regularization_scale=1.0)
-    if law == "curved":
+    if law in ("curved", "prism"):
         c["numerics"].update(tail_bend=KB, focus_min=0.1, tail_smoothing=0.0)
     c["initialization"] = write_inclusion(out, c, 2 * h_eq + dh, na, decay=decay, **mesh_kw)
     c["boundary_conditions"] = inclusion_boundary_conditions()
