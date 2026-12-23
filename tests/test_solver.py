@@ -82,10 +82,13 @@ class SolverTests(unittest.TestCase):
         self.assertEqual(c.shape, (len(problem.faces),))
 
     def test_relaxed_zone_diagnostics_keep_exact_gradient(self):
-        for mode in ("closure", "volume"):
+        for mode in ("closure", "volume", "soft", "pool", "soft+pool"):
             problem, variables = _small_problem(thickness_law="prism", volume_constraint="face",
-                                                relax_zone=1.6, relax_mode=mode)
+                                                relax_zone=1.6, relax_mode=mode, soft_contact_stiffness=5.0)
             self.assertTrue(np.any(problem.contact_mask == 0) or np.any(problem.volume_mask == 0))
+            problem.volume_mu = np.random.default_rng(3).normal(size=problem.volume_mu.shape)
+            if "pool" in mode:
+                self.assertIsNotNone(problem.pool_idx)
             stage = ("contact", 0.7, 30.0)
             _, gradient, _, _, _ = problem.evaluate(variables, stage)
             rng = np.random.default_rng(17)

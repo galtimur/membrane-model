@@ -111,6 +111,20 @@ def _curved_tails(tails, faces, X, n, A0, h0, gx, gn, gY, components):
         # N_T ~ s: dE/dlog s = N (mu c + rho c^2/2) + N (mu + rho c) dc/dlog s, dc/dlog s = -(1 + c)
         dlog_vol = m * N * (mu * c + rho / 2 * c * c) - N * qf * (1 + c)
         c = m * c
+        pool = tails.get("pool")
+        if pool is not None:
+            # pooled zone: one constraint on the total volume of the faces in `pool` (multiplier at pool[0])
+            Np = N[pool]
+            Ng = np.sum(Np)
+            cg = np.sum(V[pool] - Np) / Ng
+            mg = mu[pool[0]]
+            components["volume"] += float(Ng * (mg * cg + rho / 2 * cg * cg))
+            qf = qf.copy()
+            qf[pool] += mg + rho * cg
+            dlog_vol = dlog_vol.copy()
+            dlog_vol[pool[0]] += Ng * (mg * cg + rho / 2 * cg * cg) - Ng * (mg + rho * cg) * (1 + cg)
+            c = c.copy()
+            c[pool[0]] = cg
     else:
         Vn, Vnom = np.zeros(len(X)), np.zeros(len(X))
         for k in range(3):

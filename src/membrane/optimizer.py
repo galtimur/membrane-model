@@ -166,6 +166,8 @@ class ReducedProblem:
         # Diagnostic zone around the throat (numerics.relax_zone [nm], relax_mode "closure": no contact Y in M there,
         # "volume": no per-face volume constraint there; face volume mode only): see tube_pore_closure_problem.md, D1/D2.
         self.contact_mask = np.ones(len(self.X0))
+        self.soft_mask = np.zeros(len(self.X0))
+        self.pool_idx = None
         self.volume_mask = np.ones(len(self.faces))
         zone = config["numerics"].get("relax_zone", 0.0)
         if zone > 0:
@@ -177,10 +179,18 @@ class ReducedProblem:
                 raise ValidationError("relax_zone needs a throat group (fix_cylinder_intersection or fix_cylindrical)")
             d = np.min(np.linalg.norm(self.X0[:, None, :] - self.X0[throat][None, :, :], axis=2), axis=1)
             inside = d < zone
-            if config["numerics"].get("relax_mode") == "closure":
+            modes = set(str(config["numerics"].get("relax_mode", "")).split("+"))
+            zf = np.any(inside[self.faces], axis=1)
+            if modes & {"closure", "soft"}:
                 self.contact_mask = (~inside).astype(float)
-            elif config["numerics"].get("relax_mode") == "volume":
-                self.volume_mask = (~np.any(inside[self.faces], axis=1)).astype(float)
+            if "soft" in modes:
+                # soft closure (variant B): in the zone Y-M is only a spring kc/2 W g^2, no multiplier
+                self.soft_mask = inside.astype(float)
+            if modes & {"volume", "pool"}:
+                self.volume_mask = (~zf).astype(float)
+            if "pool" in modes and self.volume_face:
+                # pooled volume (zone Z): one constraint on the total volume of the zone faces
+                self.pool_idx = np.flatnonzero(zf)
         self.closure = Closure(self.faces, self.X0, config["numerics"]["ell_excl"])
         # Self-intersection is checked on the neutral surface X, not on the
         # tail ends: in a closed pore the tail ends of the two monolayers
@@ -271,7 +281,7 @@ class ReducedProblem:
                     smooth=self.config["numerics"].get("tail_smoothing", 0.0),
                     face_volume=self.config["numerics"].get("face_volume_stiffness", 0.0),
                     volume_mode="face" if self.volume_face else "node", volume_mask=self.volume_mask,
-                    cot=self.mesh_reference[0])
+                    pool=self.pool_idx, cot=self.mesh_reference[0])
 
     @staticmethod
     def lipid_scale_value(s):
@@ -299,7 +309,8 @@ class ReducedProblem:
         _, mesh_weight, rho = stage
         cfg = self.config
         contact = dict(midplane=self.midplane, w=w, lam=self.contact_lambda, rho=rho,
-                       weight=self.contact_weight * self.contact_mask, m_stiffness=cfg["numerics"]["midplane_bending"],
+                       weight=self.contact_weight * (self.contact_mask + self.soft_mask * (
+                           cfg["numerics"].get("soft_contact_stiffness", 0.0) / rho)), m_stiffness=cfg["numerics"]["midplane_bending"],
                        m_mask=self.midplane_free)
         energy, gx, gn, fields = energy_and_gradient(
             cfg, self.mesh, X, n, self.A0, self.X0, self.reference["A_flat"],
@@ -358,6 +369,10 @@ class ReducedProblem:
             "contact_gap_max": float(np.max(np.abs(fields["gap"]) * self.contact_mask)),
             "lipid_scale": self.lipid_scale_value(lipid_scale),
         }
+        if np.any(self.soft_mask):
+            kc = self.config["numerics"].get("soft_contact_stiffness", 0.0)
+            diagnostics["soft_contact_energy"] = float(kc / 2 * np.sum(self.soft_mask * self.contact_weight * fields["gap"]**2))
+            diagnostics["soft_gap_max"] = float(np.max(np.abs(fields["gap"]) * self.soft_mask))
         if self.free_rt:
             diagnostics["throat_tube_radius"] = float(variables[self.nx + self.nc + self.nsd])
             diagnostics["throat_tube_radius_grad"] = float(reduced[self.nx + self.nc + self.nsd])
@@ -388,7 +403,11 @@ class ReducedProblem:
         A0 = lipid_scale[self.component] * self.A0
         V = prism_volume(X[self.faces], Y[self.faces])[0]
         if self.volume_face:
-            return self.volume_mask * (V / (A0 * self.h0) - 1), tail_jacobian(X[self.faces], Y[self.faces])[0]
+            c = self.volume_mask * (V / (A0 * self.h0) - 1)
+            if self.pool_idx is not None:
+                N = (A0 * self.h0)[self.pool_idx]
+                c[self.pool_idx[0]] = np.sum(V[self.pool_idx] - N) / np.sum(N)
+            return c, tail_jacobian(X[self.faces], Y[self.faces])[0]
         Vn = np.zeros(len(X))
         for k in range(3):
             np.add.at(Vn, self.faces[:, k], (V - A0 * self.h0) / 3)
@@ -549,7 +568,7 @@ def _checkpoint(directory, trajectory, problem, variables, stage):
     diagnostic["intersection_depth_max"] = depth
     diagnostic["tail_fold_count"], diagnostic["tail_fold_area"] = mid_tail_folds(
         problem.midplane, w, problem.mesh, arrays)
-    diagnostic["F_phys"] = physical_energy(energy)
+    diagnostic["F_phys"] = physical_energy(energy) + diagnostic.get("soft_contact_energy", 0.0)
     diagnostic.update(field_ranges(arrays["h"], [t["J_n"] for t in state["triangles"]]))
     entry = {"state_id": state_id, "state_file": f"states/{state_id}.json",
              "stage": stage[0], "iteration": len(trajectory["states"]),

@@ -168,12 +168,13 @@ def tube_job(j):
     if rp is None:
         states, row = load_states(bdir); return record(j.get("stage") or ("tube9" if j["R"] == 9.0 else "tube"), basetag, j, accept(states, min_quality_of(bdir)))
     tag = (f"pore_{law}_R{R:g}_rp{rp:g}_ext{ext:g}" + (f"_kv{kv:g}" if kv else "") + sfx
-           + (f"_rz-{rz[0]}{rz[1]:g}" if rz else ""))
+           + (f"_rz-{rz[0]}{rz[1]:g}" if rz else "") + j.get("xtag", ""))
     d = ROOT / "tube" / tag
     if not (d / "row.json").exists():
         c = tube_pore.build("DOPC", rp, bdir / "run", d, law=law, rim_extent=ext,
                             thickness_numerics={"volume_constraint": vc, **({"face_volume_stiffness": kv} if kv else {}),
-                                                **({"relax_mode": rz[0], "relax_zone": rz[1]} if rz else {})})
+                                                **({"relax_mode": rz[0], "relax_zone": rz[1]} if rz else {}),
+                                                **j.get("xnum", {})})
         res = execute(d, c, 3000)
     else:
         states, row = load_states(d); res = accept(states, min_quality_of(d))
@@ -230,6 +231,35 @@ def diag_jobs():
     return face_dispatch, J
 
 
+def exp_jobs():
+    """Closure fixes at the throat (R = 9, r_p = 1.5, kante 1.5, per-face volume): soft closure in the zone (variant B),
+    pooled zone volume (Z), both, and a lower j_min."""
+    St = dict(stage="exp", vc="face", kv=None, law="prism", R=9.0, rp=1.5, ext=1.5)
+    J = []
+    for kc in (1.0, 10.0, 100.0):
+        J.append(("tube", dict(St, relax=("soft", 2.0), xtag=f"_kc{kc:g}", xnum={"soft_contact_stiffness": kc})))
+    for z in (1.0, 2.0, 3.0):
+        J.append(("tube", dict(St, relax=("pool", z))))
+    J.append(("tube", dict(St, relax=("soft+pool", 2.0), xtag="_kc10", xnum={"soft_contact_stiffness": 10.0})))
+    J.append(("tube", dict(St, relax=("soft+pool", 3.0), xtag="_kc10", xnum={"soft_contact_stiffness": 10.0})))
+    J.append(("tube", dict(St, relax=("pool", 2.0), xtag="_fm0.01", xnum={"focus_min": 0.01})))
+    J.append(("tube", dict(St, relax=("soft+pool", 2.0), xtag="_kc10_fm0.01", xnum={"soft_contact_stiffness": 10.0, "focus_min": 0.01})))
+    J.append(("tube", dict(St, relax=None, xtag="_fm0.01only", xnum={"focus_min": 0.01})))
+    return face_dispatch, J
+
+
+def exp2_jobs():
+    """Soft closure + pooled volume: scan of zone and stiffness (R = 9, r_p = 1.5), then r_p = 2 at the best-looking point."""
+    St = dict(stage="exp2", vc="face", kv=None, law="prism", R=9.0, rp=1.5, ext=1.5)
+    J = []
+    for z, kc in ((3.0, 3.0), (3.0, 30.0), (3.0, 100.0), (4.0, 3.0), (4.0, 10.0), (4.0, 30.0), (4.0, 100.0), (5.0, 10.0)):
+        J.append(("tube", dict(St, relax=("soft+pool", z), xtag=f"_kc{kc:g}", xnum={"soft_contact_stiffness": kc})))
+    St2 = dict(St, rp=2.0)
+    J.append(("tube", dict(St2, relax=("soft+pool", 3.0), xtag="_kc10", xnum={"soft_contact_stiffness": 10.0})))
+    J.append(("tube", dict(St2, relax=("soft+pool", 4.0), xtag="_kc10", xnum={"soft_contact_stiffness": 10.0})))
+    return face_dispatch, J
+
+
 def face2_jobs():
     """Per-face constraint with the volume tolerance tightened from 1 % to 0.1 %."""
     St = dict(stage="face2", vc="face", kv=0.0, vtol=0.001)
@@ -246,7 +276,7 @@ def face_dispatch(item):
     return {"incl": incl_job, "flat": flat_job, "tube": tube_job}[kind](j)
 
 
-STAGES = {"diag": diag_jobs, "face2": face2_jobs, "face": face_jobs, "flat": flat_jobs, "incl": incl_jobs, "scan": scan_jobs, "tube": tube_jobs, "tube9": tube9_jobs}
+STAGES = {"exp2": exp2_jobs, "exp": exp_jobs, "diag": diag_jobs, "face2": face2_jobs, "face": face_jobs, "flat": flat_jobs, "incl": incl_jobs, "scan": scan_jobs, "tube": tube_jobs, "tube9": tube9_jobs}
 
 if __name__ == "__main__":
     stage = sys.argv[1]

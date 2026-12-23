@@ -258,10 +258,11 @@
           "$ref": "#/$defs/nonnegative"
         },
         "relax_mode": {
-          "enum": [
-            "closure",
-            "volume"
-          ]
+          "type": "string",
+          "pattern": "^(closure|volume|soft|pool)(\\+(closure|volume|soft|pool))*$"
+        },
+        "soft_contact_stiffness": {
+          "$ref": "#/$defs/nonnegative"
         },
         "volume_constraint": {
           "enum": [
@@ -1178,6 +1179,19 @@
             "number",
             "null"
           ]
+        },
+        "soft_contact_energy": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "soft_gap_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
         },
         "face_volume_dev_max": {
           "type": [
