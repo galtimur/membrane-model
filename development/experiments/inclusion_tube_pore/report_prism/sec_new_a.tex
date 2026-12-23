@@ -1,0 +1,70 @@
+\section{Проверки надёжности на включении ($r_{\rm inc}=2$~нм)}\label{sec:rel}
+Базовая точка~--- \texttt{prism}, $k_v=100$, $na=96$, внешний радиус $25$~нм. Варианты: сетка по азимуту ($64,\,128,\,160$), более мелкий шаг у стенки, внешний радиус ($18,\,40$~нм),
+жёсткость регуляризации ($30,\,300$), начальный профиль $z(\rho)$ с длиной спада $\lambda=0.7,\,1.5,\,3.0$~нм (так делался выбор ветви для \texttt{curved}). Холодный старт, допуск $0.003$,
+все $26$ расчётов приняты. Шахматный индикатор $\max|V_T/V_{\rm nom}-1|$ во всех расчётах не превышает $2\,\%$.
+\begin{table}[H]\centering\small
+\input{tables/tab_incl.tex}
+\caption{Устойчивость $F$ (kT) на включении $r_{\rm inc}=2$~нм при $\Delta H=+0.4$ и $+0.6$~нм.}\label{tab:incl}
+\end{table}
+\begin{table}[H]\centering\small
+\input{tables/tab_incl_ctrl.tex}
+\caption{Контроль на $\Delta H=0$ и $-0.6$ (там, где шахматной моды нет), $F$ в kT.}
+\end{table}
+\paragraph{Выводы.}
+\begin{itemize}
+\item При $\Delta H=+0.4$ все варианты лежат в пределах $0.09$~kT: сетка, $R_{\rm out}$, $k_v$ и начальный профиль на результат не влияют.
+\item При $\Delta H=+0.6$ разброс $0.51$~kT ($2.61$--$3.12$), центр $\approx2.9$. Он не монотонен по сетке ($3.07,\,3.12,\,2.67,\,3.08$ для $na=64,\,96,\,128,\,160$), то есть это не ошибка
+дискретизации, а плоский ландшафт энергии, на котором решения с разными тонкими деталями у стенки различаются на $\sim0.5$~kT. Поэтому значение при $+0.6$ следует
+считать $2.9\pm0.3$~kT, а не $3.12$, как в первой версии отчёта.
+\item При $\Delta H=0$ и $-0.6$ разброс не больше $0.03$~kT.
+\end{itemize}
+
+\section{Скан по $r_{\rm inc}$ и $\Delta H$}\label{sec:scan}
+Полный скан в тех же условиях, что для \texttt{linear} и \texttt{curved}: $10$ радиусов $\times\,7$ значений $\Delta H$, DOPC, $\sigma_m=0$, $na=96$, шаг у стенки $0.1$--$1$~нм, допуск $0.003$,
+\texttt{prism} с $k_v=100$, независимые холодные старты. Сходимость: $69$ из $70$ точек приняты и ни одна не отвергнута; ; ни одна не потребовала запасных параметров; $E_{\rm mesh}<1$~kT везде.
+(Единственная незавершённая точка: $r_{\rm inc}=0.5$~нм, $\Delta H=+0.6$~нм; в табл.~\ref{tab:scan} она отмечена прочерком.)
+\begin{table}[H]\centering\small
+\input{tables/tab_scan.tex}
+\caption{$F_{\rm phys}$, kT, \texttt{prism} $k_v=100$.}\label{tab:scan}
+\end{table}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1,horizontal sep=1.4cm},width=0.34\textwidth,height=0.4\textwidth,
+  xlabel={$r_{\rm inc}$, нм},xmin=0,xmax=5.3,grid=both,grid style={gray!25},tick label style={font=\small},title style={font=\small}]
+\nextgroupplot[title={$\Delta H=-0.4$~нм},ylabel={$F$, kT},legend style={font=\tiny}]
+\addplot[color=c1,thick,mark=*,mark size=1.2pt] table[x=r,y=F]{data/scan_linear_dh-0.4.dat};
+\addplot[color=c7,thick,dashed,mark=square*,mark size=1.2pt] table[x=r,y=F]{data/scan_curved_dh-0.4.dat};
+\addplot[color=c3,very thick,mark=diamond*,mark size=1.4pt] table[x=r,y=F]{data/scan_prism_dh-0.4.dat};
+\legend{\texttt{linear},\texttt{curved} $13$,\texttt{prism}}
+\nextgroupplot[title={$\Delta H=+0.2$~нм}]
+\addplot[color=c1,thick,mark=*,mark size=1.2pt] table[x=r,y=F]{data/scan_linear_dh0.2.dat};
+\addplot[color=c7,thick,dashed,mark=square*,mark size=1.2pt] table[x=r,y=F]{data/scan_curved_dh0.2.dat};
+\addplot[color=c3,very thick,mark=diamond*,mark size=1.4pt] table[x=r,y=F]{data/scan_prism_dh0.2.dat};
+\nextgroupplot[title={$\Delta H=+0.6$~нм}]
+\addplot[color=c1,thick,mark=*,mark size=1.2pt] table[x=r,y=F]{data/scan_linear_dh0.6.dat};
+\addplot[color=c7,thick,dashed,mark=square*,mark size=1.2pt] table[x=r,y=F]{data/scan_curved_dh0.6.dat};
+\addplot[color=c3,very thick,mark=diamond*,mark size=1.4pt] table[x=r,y=F]{data/scan_prism_dh0.6.dat};
+\end{groupplot}
+\end{tikzpicture}
+\caption{$F(r_{\rm inc})$ для \texttt{linear}, \texttt{curved} ($k_b=13$, базовая ветвь скана) и \texttt{prism}.}
+\end{figure}
+\begin{table}[H]\centering\small
+\input{tables/tab_slope.tex}
+\caption{Эффективное линейное натяжение $dF/dr_{\rm inc}$, kT/нм (МНК по $r_{\rm inc}=3,4,5$~нм), по столбцам $\Delta H$, нм.}\label{tab:slope}
+\end{table}
+\begin{table}[H]\centering\small
+\input{tables/tab_scan_diff.tex}
+\caption{Разность \texttt{prism} с \texttt{linear} и с \texttt{curved} ($k_b=13$, базовая ветвь), kT; по столбцам $\Delta H$, нм.}\label{tab:scandiff}
+\end{table}
+\paragraph{Что видно.}
+\begin{itemize}
+\item Все цепочки гладкие и монотонные по $r_{\rm inc}$; в отличие от \texttt{curved} при $\Delta H=0$, $r_{\rm inc}\lesssim1.9$ нет двух ветвей.
+\item Разность \texttt{prism}$-$\texttt{linear} растёт примерно линейно с $r_{\rm inc}$ (периметр белка): это поправка к линейному натяжению, а не объёмная. Она положительна при $\Delta H<0$
+(до $+4.4$~kT при $r_{\rm inc}=5$, $-0.6$), отрицательна при $\Delta H>0$ (до $-6.0$~kT при $+0.6$) и мала ($|{\le}0.5|$~kT) при $|\Delta H|\le0.2$.
+\item Линейное натяжение (табл.~\ref{tab:slope}) у \texttt{prism} остаётся положительным и качественно как у \texttt{linear} ($4.0$ против $3.2$ при $-0.6$; $2.2$ против $3.3$ при $+0.6$).
+У \texttt{curved} при $\Delta H=+0.4,\,+0.6$ оно отрицательное ($-0.8$, $-0.3$): толстый белок в мембране выигрывал энергию на периметре, что для \texttt{prism} не воспроизводится.
+\item Расхождение с \texttt{curved} ($k_b=13$) при $\Delta H>0$ велико ($7$--$13$~kT при $r_{\rm inc}=5$), потому что \texttt{curved} в этой области использовал свободу хвостов (раздел <<Механизм разности \texttt{curved}$-$\texttt{linear}>> прежнего отчёта).
+\end{itemize}
+\paragraph{Шахматные артефакты в скане.} Максимальное отклонение объёма грани от номинального $5.5\,\%$ ($r_{\rm inc}=0.5$, $\Delta H=+0.2$); больше $3\,\%$ только в пяти точках, все при $r_{\rm inc}\le1$~нм
+(на малых радиусах кольцо у стенки содержит мало граней). Энергия штрафа $E_{k_v}$ не больше $0.26$~kT, больше $0.1$~kT в $17$ точках из $69$; в этих точках $F_{\rm phys}$ получена как обычно (штраф в неё не входит),
+поэтому их вклад в неопределённость $F$ оценён по разделу~\ref{sec:rel}: порядка $0.1$--$0.3$~kT.
