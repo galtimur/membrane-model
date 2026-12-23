@@ -99,12 +99,28 @@ def _curved_tails(tails, faces, X, n, A0, h0, gx, gn, gY, components):
     gx -= gD
     x, y = X[faces], Y[faces]
     V, dVx, dVy = prism_volume(x, y)
-    Vn, Vnom = np.zeros(len(X)), np.zeros(len(X))
-    for k in range(3):
-        np.add.at(Vn, faces[:, k], V / 3)
-        np.add.at(Vnom, faces[:, k], A0 * h0 / 3)
-    c = (Vn - Vnom) / W
-    components["volume"] = float(np.dot(W, mu * c + rho / 2 * c * c))
+    if tails.get("volume_mode", "node") == "face":
+        # Per-face constraint c_T = V_T/N_T - 1 = 0, N_T = s A0_T h0 (augmented Lagrangian,
+        # multiplier mu per face): every prism holds its own lipid volume.
+        N = A0 * h0
+        c = V / N - 1
+        m = tails.get("volume_mask")          # diagnostic: faces with m = 0 are free of the volume constraint
+        m = np.ones(len(N)) if m is None else m
+        components["volume"] = float(np.dot(m * N, mu * c + rho / 2 * c * c))
+        qf = m * (mu + rho * c)                              # dE/dV_T
+        # N_T ~ s: dE/dlog s = N (mu c + rho c^2/2) + N (mu + rho c) dc/dlog s, dc/dlog s = -(1 + c)
+        dlog_vol = m * N * (mu * c + rho / 2 * c * c) - N * qf * (1 + c)
+        c = m * c
+    else:
+        Vn, Vnom = np.zeros(len(X)), np.zeros(len(X))
+        for k in range(3):
+            np.add.at(Vn, faces[:, k], V / 3)
+            np.add.at(Vnom, faces[:, k], A0 * h0 / 3)
+        c = (Vn - Vnom) / W
+        components["volume"] = float(np.dot(W, mu * c + rho / 2 * c * c))
+        q = mu + rho * c  # dE/dV_i = dE/dc_i / W_i * W_i
+        qf = q[faces].sum(axis=1) / 3
+        dlog_vol = -qf * A0 * h0
     kv = tails.get("face_volume", 0.0)
     dlog_fv = 0.0
     if kv > 0:
@@ -120,8 +136,6 @@ def _curved_tails(tails, faces, X, n, A0, h0, gx, gn, gY, components):
         _scatter(gx, faces, qv[:, None, None] * dVx)
         _scatter(gY, faces, qv[:, None, None] * dVy)
         dlog_fv = kv / 2 * N * cf * cf - kv * N * cf * (cf + 1)   # N = s A0_ref h0, dc/dlog s = -(1 + c)
-    q = mu + rho * c  # dE/dV_i = dE/dc_i / W_i * W_i
-    qf = q[faces].sum(axis=1) / 3
     _scatter(gx, faces, qf[:, None, None] * dVx)
     _scatter(gY, faces, qf[:, None, None] * dVy)
     r, drx, dry = tail_jacobian(x, y)
@@ -131,6 +145,6 @@ def _curved_tails(tails, faces, X, n, A0, h0, gx, gn, gY, components):
     _scatter(gx, faces, qr[:, None, None] * drx)
     _scatter(gY, faces, qr[:, None, None] * dry)
     # focus weight A0 = s A0_ref and V_nom both scale with s.
-    dlogs = -qf * A0 * h0 + (viol * viol - nu * nu) / (2 * rho) * A0 + dlog_fv
+    dlogs = dlog_vol + (viol * viol - nu * nu) / (2 * rho) * A0 + dlog_fv
     face_ratio = V / (A0 * h0)
     return dict(volume_residual=c, focus=r, tail_length=ell, face_ratio=face_ratio), dlogs

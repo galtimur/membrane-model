@@ -159,9 +159,28 @@ class ReducedProblem:
             self.free_n = np.zeros_like(self.free_n)
             self.na = self.nxc
         self.nh = 3 * len(self.X0) if self.curved else 0
-        self.volume_mu = np.zeros(len(self.X0))
+        self.volume_face = config["numerics"].get("volume_constraint", "node") == "face"
+        self.volume_mu = np.zeros(len(self.faces) if self.volume_face else len(self.X0))
         self.focus_nu = np.zeros(len(self.faces))
         self.j_min = config["numerics"].get("focus_min", 0.1)
+        # Diagnostic zone around the throat (numerics.relax_zone [nm], relax_mode "closure": no contact Y in M there,
+        # "volume": no per-face volume constraint there; face volume mode only): see tube_pore_closure_problem.md, D1/D2.
+        self.contact_mask = np.ones(len(self.X0))
+        self.volume_mask = np.ones(len(self.faces))
+        zone = config["numerics"].get("relax_zone", 0.0)
+        if zone > 0:
+            throat = np.unique(np.concatenate([[self.ids[n] for n in self.groups[r["group"]].get("vertex_ids", [])]
+                                               for r in config["boundary_conditions"]
+                                               if r["type"] in ("fix_cylinder_intersection", "fix_cylindrical")]
+                                              + [[]]).astype(int))
+            if len(throat) == 0:
+                raise ValidationError("relax_zone needs a throat group (fix_cylinder_intersection or fix_cylindrical)")
+            d = np.min(np.linalg.norm(self.X0[:, None, :] - self.X0[throat][None, :, :], axis=2), axis=1)
+            inside = d < zone
+            if config["numerics"].get("relax_mode") == "closure":
+                self.contact_mask = (~inside).astype(float)
+            elif config["numerics"].get("relax_mode") == "volume":
+                self.volume_mask = (~np.any(inside[self.faces], axis=1)).astype(float)
         self.closure = Closure(self.faces, self.X0, config["numerics"]["ell_excl"])
         # Self-intersection is checked on the neutral surface X, not on the
         # tail ends: in a closed pore the tail ends of the two monolayers
@@ -251,6 +270,7 @@ class ReducedProblem:
                     self.config["numerics"].get("tail_bend", self.config["material"]["k_t"]),
                     smooth=self.config["numerics"].get("tail_smoothing", 0.0),
                     face_volume=self.config["numerics"].get("face_volume_stiffness", 0.0),
+                    volume_mode="face" if self.volume_face else "node", volume_mask=self.volume_mask,
                     cot=self.mesh_reference[0])
 
     @staticmethod
@@ -279,7 +299,7 @@ class ReducedProblem:
         _, mesh_weight, rho = stage
         cfg = self.config
         contact = dict(midplane=self.midplane, w=w, lam=self.contact_lambda, rho=rho,
-                       weight=self.contact_weight, m_stiffness=cfg["numerics"]["midplane_bending"],
+                       weight=self.contact_weight * self.contact_mask, m_stiffness=cfg["numerics"]["midplane_bending"],
                        m_mask=self.midplane_free)
         energy, gx, gn, fields = energy_and_gradient(
             cfg, self.mesh, X, n, self.A0, self.X0, self.reference["A_flat"],
@@ -335,7 +355,7 @@ class ReducedProblem:
             "self_intersections": None,
             "intersection_depth_max": None,
             "contact_rho": rho,
-            "contact_gap_max": float(np.max(np.abs(fields["gap"]))),
+            "contact_gap_max": float(np.max(np.abs(fields["gap"]) * self.contact_mask)),
             "lipid_scale": self.lipid_scale_value(lipid_scale),
         }
         if self.free_rt:
@@ -367,6 +387,8 @@ class ReducedProblem:
         _, lipid_scale = self.unpack_extra(variables)
         A0 = lipid_scale[self.component] * self.A0
         V = prism_volume(X[self.faces], Y[self.faces])[0]
+        if self.volume_face:
+            return self.volume_mask * (V / (A0 * self.h0) - 1), tail_jacobian(X[self.faces], Y[self.faces])[0]
         Vn = np.zeros(len(X))
         for k in range(3):
             np.add.at(Vn, self.faces[:, k], (V - A0 * self.h0) / 3)
@@ -375,7 +397,7 @@ class ReducedProblem:
     def gaps(self, variables):
         """Signed tail-end gaps g_i to the mid surface at `variables`."""
         w, _ = self.unpack_extra(variables)
-        return self.midplane.gap_and_gradient(self.tail_ends(variables), w)[0]
+        return self.midplane.gap_and_gradient(self.tail_ends(variables), w)[0] * self.contact_mask
 
     def update_midplane_free(self, variables):
         """Regularize the M nodes carrying < 1 monolayer of tail ends."""
@@ -513,10 +535,11 @@ def _checkpoint(directory, trajectory, problem, variables, stage):
             "state_id": state_id, "lipid_scale": problem.lipid_scale_value(lipid_scale),
             "midplane_w": w.tolist(),
             **({"focus_lambda_faces": problem.focus_nu.tolist()} if problem.curved else {}),
+            **({"volume_lambda_faces": problem.volume_mu.tolist()} if problem.curved and problem.volume_face else {}),
             "vertices": [{"id": name, "X": X[i].tolist(), "n": n[i].tolist(),
                           "contact_lambda": float(problem.contact_lambda[i]),
                           **({} if h is None else
-                             {"tail_end": h[i].tolist(), "volume_lambda": float(problem.volume_mu[i])})}
+                             {"tail_end": h[i].tolist(), "volume_lambda": 0.0 if problem.volume_face else float(problem.volume_mu[i])})}
                          for i, name in enumerate(problem.mesh["vertices"])]}
     state, arrays = validate_state(problem.config, problem.mesh, bare,
                                    problem.reference,
@@ -734,7 +757,11 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
     h = None
     if problem.curved and all("tail_end" in v for v in latest["vertices"]):
         h = [v["tail_end"] for v in latest["vertices"]]
-        problem.volume_mu = np.asarray([v.get("volume_lambda", 0.0) for v in latest["vertices"]], float)
+        if problem.volume_face:
+            if "volume_lambda_faces" in latest:
+                problem.volume_mu = np.asarray(latest["volume_lambda_faces"], float)
+        else:
+            problem.volume_mu = np.asarray([v.get("volume_lambda", 0.0) for v in latest["vertices"]], float)
         if "focus_lambda_faces" in latest:
             problem.focus_nu = np.asarray(latest["focus_lambda_faces"], float)
     variables = problem.pack(X, n, w, latest.get("lipid_scale", 1.0), h)

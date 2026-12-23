@@ -45,11 +45,16 @@ def record(stage, tag, meta, res):
 def flat_job(j):
     from flat_pore import build
     law, rp, kb, kv = j["law"], j["rp"], j.get("kb"), j.get("kv")
-    tag = f"flat_{law}_rp{rp}" + (f"_kb{kb:g}" if kb else "") + (f"_kv{kv:g}" if kv is not None else "")
+    vc, na = j.get("vc", "node"), j.get("na", 96)
+    tag = (f"flat_{law}_rp{rp}" + (f"_kb{kb:g}" if kb else "") + (f"_kv{kv:g}" if kv is not None else "")
+           + ("" if vc == "node" else "_" + vc) + ("" if na == 96 else f"_na{na}") + (f"_vt{j['vtol']:g}" if "vtol" in j else ""))
     d = ROOT / "flat" / tag
     if not (d / "row.json").exists():
-        c = build("DOPC", law, rp, 0.0, kv=kv)
+        c = build("DOPC", law, rp, 0.0, kv=kv, na=na)
         c["geometry_init"]["rim_radial_extent"] = 2.0
+        c["numerics"]["volume_constraint"] = vc
+        if "vtol" in j:
+            c["tolerances"]["volume_residual"] = j["vtol"]
         if kb:
             c["numerics"]["tail_bend"] = kb
         res = execute(d, c)
@@ -58,7 +63,7 @@ def flat_job(j):
             res = execute(ROOT / "flat" / (tag + "_fb"), c)
     else:
         states, row = load_states(d); res = accept(states, min_quality_of(d))
-    return record("flat", tag, j, res)
+    return record(j.get("stage", "flat"), tag, j, res)
 
 
 def flat_jobs():
@@ -74,16 +79,20 @@ def incl_job(j):
     from inclusion import build
     dh, r = j["dh"], j.get("r", 2.0)
     kv, kw = j.get("kv", 100.0), {**MESH, **j.get("mesh", {})}
-    tag = f"incl_r{r}_dh{dh}_" + j["name"]
+    vc = j.get("vc", "node")
+    tag = f"incl_r{r}_dh{dh}_" + j["name"] + ("" if vc == "node" else "_" + vc) + (f"_vt{j['vtol']:g}" if "vtol" in j else "")
     d = ROOT / "incl" / tag
     if not (d / "row.json").exists():
         c = build("DOPC", "prism", r, dh, d, **kw, **({"decay": j["decay"]} if "decay" in j else {}))
         c["numerics"]["face_volume_stiffness"] = kv
+        c["numerics"]["volume_constraint"] = vc
+        if "vtol" in j:
+            c["tolerances"]["volume_residual"] = j["vtol"]
         res = execute(d, c, 3000)
         subprocess.run(["rm", "-rf", str(d / "run")])
     else:
         states, row = load_states(d); res = accept(states, min_quality_of(d))
-    return record("incl", tag, j, res)
+    return record(j.get("stage", "incl"), tag, j, res)
 
 
 def incl_jobs():
@@ -137,7 +146,10 @@ def tube_job(j):
     import tube_base, tube_pore
     from membrane.formats import write_json
     law, kv, R, rp, ext = j["law"], j.get("kv"), j["R"], j.get("rp"), j.get("ext", 1.5)
-    basetag = f"base_{law}_R{R:g}" + (f"_kv{kv:g}" if kv else "")
+    vc = j.get("vc", "node")
+    sfx = "" if vc == "node" else "_" + vc
+    rz = j.get("relax")
+    basetag = f"base_{law}_R{R:g}" + (f"_kv{kv:g}" if kv else "") + sfx
     bdir = ROOT / "tube" / basetag
     if not (bdir / "row.json").exists():
         # one base tube per (law, kv, R): a lock directory avoids concurrent construction
@@ -149,20 +161,23 @@ def tube_job(j):
                 time.sleep(20)
         else:
             c = tube_base.build("DOPC", R, law, kv=kv)
+            c["numerics"]["volume_constraint"] = vc
             res = execute(bdir, c, 3000)
             if rp is None:
-                return record("tube9" if j["R"] == 9.0 else "tube", basetag, j, res)
+                return record(j.get("stage") or ("tube9" if j["R"] == 9.0 else "tube"), basetag, j, res)
     if rp is None:
-        states, row = load_states(bdir); return record("tube9" if j["R"] == 9.0 else "tube", basetag, j, accept(states, min_quality_of(bdir)))
-    tag = f"pore_{law}_R{R:g}_rp{rp:g}_ext{ext:g}" + (f"_kv{kv:g}" if kv else "")
+        states, row = load_states(bdir); return record(j.get("stage") or ("tube9" if j["R"] == 9.0 else "tube"), basetag, j, accept(states, min_quality_of(bdir)))
+    tag = (f"pore_{law}_R{R:g}_rp{rp:g}_ext{ext:g}" + (f"_kv{kv:g}" if kv else "") + sfx
+           + (f"_rz-{rz[0]}{rz[1]:g}" if rz else ""))
     d = ROOT / "tube" / tag
     if not (d / "row.json").exists():
         c = tube_pore.build("DOPC", rp, bdir / "run", d, law=law, rim_extent=ext,
-                            thickness_numerics={"face_volume_stiffness": kv} if kv else None)
+                            thickness_numerics={"volume_constraint": vc, **({"face_volume_stiffness": kv} if kv else {}),
+                                                **({"relax_mode": rz[0], "relax_zone": rz[1]} if rz else {})})
         res = execute(d, c, 3000)
     else:
         states, row = load_states(d); res = accept(states, min_quality_of(d))
-    return record("tube9" if j["R"] == 9.0 else "tube", tag, j, res)
+    return record(j.get("stage") or ("tube9" if j["R"] == 9.0 else "tube"), tag, j, res)
 
 
 def tube_jobs():
@@ -185,7 +200,53 @@ def tube9_jobs():
     return tube_job, J
 
 
-STAGES = {"flat": flat_jobs, "incl": incl_jobs, "scan": scan_jobs, "tube": tube_jobs, "tube9": tube9_jobs}
+def face_jobs():
+    """Per-face volume constraint (volume_constraint = "face", k_v = 0): inclusion r = 2, mesh refinement (locking test),
+    flat pore, and the tube with a pore.  Results go to face.jsonl (stage key)."""
+    J = []
+    St = dict(stage="face", vc="face", kv=0.0)
+    for dh in (-0.6, 0.0, 0.4, 0.6):
+        J.append(("incl", dict(St, dh=dh, name="base")))
+    for dh in (0.4, 0.6):
+        for na in (64, 128, 160):
+            J.append(("incl", dict(St, dh=dh, name=f"na{na}", mesh=dict(na=na))))
+    for rp in (2.0, 3.0):
+        J.append(("flat", dict(St, law="prism", rp=rp)))
+    for na in (64, 128):
+        J.append(("flat", dict(St, law="prism", rp=2.0, na=na)))
+    for R, rps in ((9.0, (1.5, 2.0)), (5.0, (3.0, 2.0))):
+        J.append(("tube", dict(St, law="prism", kv=None, R=R)))
+        for rp in rps:
+            for ext in (1.5, 3.0):
+                J.append(("tube", dict(St, law="prism", kv=None, R=R, rp=rp, ext=ext)))
+    return face_dispatch, J
+
+
+def diag_jobs():
+    """D1/D2 of tube_pore_closure_problem.md on the failing tube pore (R = 9, r_p = 1.5, kante 1.5), per-face volume mode:
+    no closure (contact Y in M) / no volume constraint within `zone` nm of the throat."""
+    St = dict(stage="diag", vc="face", kv=None, law="prism", R=9.0, rp=1.5, ext=1.5)
+    J = [("tube", dict(St, relax=(mode, z))) for mode in ("closure", "volume") for z in (1.0, 2.0, 3.0)]
+    return face_dispatch, J
+
+
+def face2_jobs():
+    """Per-face constraint with the volume tolerance tightened from 1 % to 0.1 %."""
+    St = dict(stage="face2", vc="face", kv=0.0, vtol=0.001)
+    J = [("incl", dict(St, dh=dh, name="base")) for dh in (-0.6, 0.0, 0.4, 0.6)]
+    J += [("flat", dict(St, law="prism", rp=rp)) for rp in (2.0, 3.0)]
+    return face_dispatch, J
+
+
+def face_dispatch(item):
+    kind, j = item
+    j = dict(j)
+    if kind == "tube" and j.get("kv") == 0.0:
+        j["kv"] = None
+    return {"incl": incl_job, "flat": flat_job, "tube": tube_job}[kind](j)
+
+
+STAGES = {"diag": diag_jobs, "face2": face2_jobs, "face": face_jobs, "flat": flat_jobs, "incl": incl_jobs, "scan": scan_jobs, "tube": tube_jobs, "tube9": tube9_jobs}
 
 if __name__ == "__main__":
     stage = sys.argv[1]

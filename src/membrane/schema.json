@@ -254,6 +254,21 @@
             "prism"
           ]
         },
+        "relax_zone": {
+          "$ref": "#/$defs/nonnegative"
+        },
+        "relax_mode": {
+          "enum": [
+            "closure",
+            "volume"
+          ]
+        },
+        "volume_constraint": {
+          "enum": [
+            "node",
+            "face"
+          ]
+        },
         "focus_min": {
           "$ref": "#/$defs/nonnegative"
         },
@@ -940,6 +955,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/nonnegative"
+          }
+        },
+        "volume_lambda_faces": {
+          "type": "array",
+          "items": {
+            "type": "number"
           }
         }
       }

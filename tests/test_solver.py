@@ -27,7 +27,7 @@ def _small_problem(example="reference_pore.json", **numerics):
     variables = problem.pack(arrays["X"], arrays["n"], rng.normal(0, 0.05, problem.nw), 1.01)
     if problem.curved:
         variables[-3 * len(problem.X0):] += rng.normal(0, 0.01, 3 * len(problem.X0))
-        problem.volume_mu = rng.normal(0, 0.1, len(problem.X0))
+        problem.volume_mu = rng.normal(0, 0.1, len(problem.volume_mu))
     return problem, variables
 
 
@@ -58,6 +58,37 @@ class SolverTests(unittest.TestCase):
         np.testing.assert_allclose(n[fixed], problem.fixed_n_values[fixed], atol=1e-12)
         rng = np.random.default_rng(15)
         for _ in range(3):
+            direction = rng.normal(size=variables.shape)
+            direction /= np.linalg.norm(direction)
+            eps = 1e-6
+            plus = problem.evaluate(variables + eps * direction, stage)[0]["total"]
+            minus = problem.evaluate(variables - eps * direction, stage)[0]["total"]
+            self.assertAlmostEqual((plus - minus) / (2 * eps), np.dot(gradient, direction), places=5)
+
+    def test_prism_face_volume_constraint_gradient(self):
+        problem, variables = _small_problem(thickness_law="prism", volume_constraint="face")
+        self.assertEqual(len(problem.volume_mu), len(problem.faces))
+        stage = ("contact", 0.7, 30.0)
+        _, gradient, _, _, _ = problem.evaluate(variables, stage)
+        rng = np.random.default_rng(16)
+        for _ in range(3):
+            direction = rng.normal(size=variables.shape)
+            direction /= np.linalg.norm(direction)
+            eps = 1e-6
+            plus = problem.evaluate(variables + eps * direction, stage)[0]["total"]
+            minus = problem.evaluate(variables - eps * direction, stage)[0]["total"]
+            self.assertAlmostEqual((plus - minus) / (2 * eps), np.dot(gradient, direction), places=5)
+        c, _ = problem.volume_terms(variables)
+        self.assertEqual(c.shape, (len(problem.faces),))
+
+    def test_relaxed_zone_diagnostics_keep_exact_gradient(self):
+        for mode in ("closure", "volume"):
+            problem, variables = _small_problem(thickness_law="prism", volume_constraint="face",
+                                                relax_zone=1.6, relax_mode=mode)
+            self.assertTrue(np.any(problem.contact_mask == 0) or np.any(problem.volume_mask == 0))
+            stage = ("contact", 0.7, 30.0)
+            _, gradient, _, _, _ = problem.evaluate(variables, stage)
+            rng = np.random.default_rng(17)
             direction = rng.normal(size=variables.shape)
             direction /= np.linalg.norm(direction)
             eps = 1e-6

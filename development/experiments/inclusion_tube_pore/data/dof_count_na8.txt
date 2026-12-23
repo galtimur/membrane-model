@@ -1,0 +1,3 @@
+linear  node  na=8: nodes V=480 faces F=928 vars=3869 constraints=480 rank=480 nullity=3389  (nullity/V = 7.06)
+prism   node  na=8: nodes V=480 faces F=928 vars=3917 constraints=960 rank=960 nullity=2957  (nullity/V = 6.16)
+prism   face  na=8: nodes V=480 faces F=928 vars=3917 constraints=1408 rank=1408 nullity=2509  (nullity/V = 5.23)
