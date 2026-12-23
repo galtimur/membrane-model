@@ -345,6 +345,8 @@ class ReducedProblem:
             diagnostics["volume_residual_max"] = float(np.max(np.abs(fields["volume_residual"])))
             diagnostics["tail_gradient_max"] = float(np.max(np.abs(np.linalg.norm(fields["grad_Y"], axis=1))))
             diagnostics["focus_min"] = float(np.min(fields["focus"]))
+            # chequerboard check: the nodal volume constraint leaves per-face volumes free
+            diagnostics["face_volume_dev_max"] = float(np.max(np.abs(fields["face_ratio"] - 1)))
         return energy, reduced, diagnostics, X, n
 
     def tail_ends(self, variables):

@@ -1,0 +1,200 @@
+"""campaign_prism.py STAGE [workers] -- prism-law campaign (2026-12-22): flat | incl | scan | tube.
+
+Every finished job appends one JSON line to /tmp/itp/pc/<stage>.jsonl (accept() result incl. chequerboard diagnostics
+fv_dev = max|V_T/V_nom - 1| and E_fv, the face-volume penalty).  Force/torque tolerance 0.003, cold starts.
+  flat : flat pore (generate_pore), r_p = 2, 3; linear, curved (k_b = 13, 1300), prism (k_v = 0, 100) and a k_v scan.
+  incl : reliability of the inclusion r_inc = 2, DOPC, prism k_v = 100: mesh (na, radial grading), R_out, k_v, initial profile.
+  scan : r_inc x dH scan (70 points) for prism k_v = 100, independent cold starts, one retry with fallback numerics.
+  tube : pore-free tube R = 5 and a pore in its wall (free R_t), linear / prism (k_v = 0, 100).
+"""
+import json, os, subprocess, sys, shutil
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE))
+from common.accept import accept, load_states, min_quality_of
+from common.lipids import sigma_tube
+
+ROOT = Path("/tmp/itp/pc")
+ENV = {**os.environ, "OMP_NUM_THREADS": "1", "NUMBA_NUM_THREADS": "1"}
+TOL = 0.003
+MESH = dict(na=96, first=0.1, last=1.0)
+
+
+def execute(d, cfg, iters=3000):
+    d.mkdir(parents=True, exist_ok=True)
+    cfg["tolerances"].update(force=TOL, director_torque=TOL)
+    json.dump(cfg, open(d / "cfg.json", "w"), indent=1)
+    subprocess.run([sys.executable, str(HERE / "common/run_config.py"), str(d), str(iters)], capture_output=True, env=ENV)
+    states, row = load_states(d)
+    a = accept(states, min_quality_of(d)) if states else {"accepted": False, "F_phys": None, "reason": row.get("reason", "")[:100]}
+    e = states[-1]["energy"] if states else {}
+    return dict(a, status=row.get("status"), time_s=row.get("time_s"),
+                **{"E_" + k: e.get(k) for k in ("membrane_excess", "stretch", "tension", "tail_bend", "mesh", "midplane", "face_volume")})
+
+
+def record(stage, tag, meta, res):
+    res = {k: v for k, v in res.items() if k != "checks"}
+    with open(ROOT / f"{stage}.jsonl", "a") as fh:
+        fh.write(json.dumps({"tag": tag, **meta, **res}) + "\n")
+    return tag, res.get("accepted"), res.get("F_phys")
+
+
+# ---------------------------------------------------------------- flat pore
+def flat_job(j):
+    from flat_pore import build
+    law, rp, kb, kv = j["law"], j["rp"], j.get("kb"), j.get("kv")
+    tag = f"flat_{law}_rp{rp}" + (f"_kb{kb:g}" if kb else "") + (f"_kv{kv:g}" if kv is not None else "")
+    d = ROOT / "flat" / tag
+    if not (d / "row.json").exists():
+        c = build("DOPC", law, rp, 0.0, kv=kv)
+        c["geometry_init"]["rim_radial_extent"] = 2.0
+        if kb:
+            c["numerics"]["tail_bend"] = kb
+        res = execute(d, c)
+        if not res["accepted"] and law != "linear":       # one retry with the fallback numerics of the scans
+            c["numerics"].update({"contact_rho": 1000.0, "focus_min": 0.01})
+            res = execute(ROOT / "flat" / (tag + "_fb"), c)
+    else:
+        states, row = load_states(d); res = accept(states, min_quality_of(d))
+    return record("flat", tag, j, res)
+
+
+def flat_jobs():
+    J = [dict(law="linear", rp=rp) for rp in (2.0, 3.0)] + [dict(law="curved", rp=rp) for rp in (2.0, 3.0)]
+    J += [dict(law="curved", rp=2.0, kb=1300.0), dict(law="curved", rp=3.0, kb=1300.0)]
+    J += [dict(law="prism", rp=rp, kv=kv) for rp in (2.0, 3.0) for kv in (0.0, 100.0)]
+    J += [dict(law="prism", rp=2.0, kv=kv) for kv in (10.0, 30.0, 300.0, 1000.0)]
+    return flat_job, J
+
+
+# ---------------------------------------------------------------- inclusion reliability
+def incl_job(j):
+    from inclusion import build
+    dh, r = j["dh"], j.get("r", 2.0)
+    kv, kw = j.get("kv", 100.0), {**MESH, **j.get("mesh", {})}
+    tag = f"incl_r{r}_dh{dh}_" + j["name"]
+    d = ROOT / "incl" / tag
+    if not (d / "row.json").exists():
+        c = build("DOPC", "prism", r, dh, d, **kw, **({"decay": j["decay"]} if "decay" in j else {}))
+        c["numerics"]["face_volume_stiffness"] = kv
+        res = execute(d, c, 3000)
+        subprocess.run(["rm", "-rf", str(d / "run")])
+    else:
+        states, row = load_states(d); res = accept(states, min_quality_of(d))
+    return record("incl", tag, j, res)
+
+
+def incl_jobs():
+    J = []
+    for dh in (0.4, 0.6):
+        J += [dict(dh=dh, name="base")]
+        J += [dict(dh=dh, name="na64", mesh=dict(na=64)), dict(dh=dh, name="na128", mesh=dict(na=128)),
+              dict(dh=dh, name="na160", mesh=dict(na=160)), dict(dh=dh, name="radial", mesh=dict(first=0.05, last=0.5)),
+              dict(dh=dh, name="rout18", mesh=dict(R_out=18.0)), dict(dh=dh, name="rout40", mesh=dict(R_out=40.0))]
+        J += [dict(dh=dh, name=f"kv{kv:g}", kv=kv) for kv in (30.0, 300.0)]
+        J += [dict(dh=dh, name=f"lam{lam}", decay=lam) for lam in (0.7, 3.0)]
+    for dh in (-0.6, 0.0):
+        J += [dict(dh=dh, name="na128", mesh=dict(na=128)), dict(dh=dh, name="rout40", mesh=dict(R_out=40.0))]
+    return incl_job, J
+
+
+# ---------------------------------------------------------------- scan
+R_INC = [5.0, 4.0, 3.0, 2.5, 2.0, 1.5, 1.25, 1.0, 0.75, 0.5]
+DH = [-0.6, -0.4, -0.2, 0.0, 0.2, 0.4, 0.6]
+
+
+def scan_job(j):
+    from inclusion import build
+    r, dh = j["r"], j["dh"]
+    res = None
+    for fb in (False, True):
+        tag = f"scan_r{r}_dh{dh}" + ("_fb" if fb else "")
+        d = ROOT / "scan" / tag
+        if not (d / "row.json").exists():
+            c = build("DOPC", "prism", r, dh, d, **MESH)
+            c["numerics"]["face_volume_stiffness"] = 100.0
+            if fb:
+                c["numerics"].update(contact_rho=1000.0, focus_min=0.01)
+            res = execute(d, c, 3000)
+        else:
+            states, row = load_states(d); res = accept(states, min_quality_of(d))
+        subprocess.run(["rm", "-rf", str(d / "run")])
+        if res["accepted"]:
+            break
+    return record("scan", tag, dict(j, fallback=fb), res)
+
+
+def scan_jobs():
+    # slow points first (large positive dH, small r) so that the pool does not end on a long tail
+    J = [dict(r=r, dh=dh) for dh in sorted(DH, reverse=True) for r in R_INC]
+    return scan_job, J
+
+
+# ---------------------------------------------------------------- tube with a pore
+def tube_job(j):
+    import tube_base, tube_pore
+    from membrane.formats import write_json
+    law, kv, R, rp, ext = j["law"], j.get("kv"), j["R"], j.get("rp"), j.get("ext", 1.5)
+    basetag = f"base_{law}_R{R:g}" + (f"_kv{kv:g}" if kv else "")
+    bdir = ROOT / "tube" / basetag
+    if not (bdir / "row.json").exists():
+        # one base tube per (law, kv, R): a lock directory avoids concurrent construction
+        try:
+            bdir.mkdir(parents=True)
+        except FileExistsError:
+            import time
+            while not (bdir / "row.json").exists():
+                time.sleep(20)
+        else:
+            c = tube_base.build("DOPC", R, law, kv=kv)
+            res = execute(bdir, c, 3000)
+            if rp is None:
+                return record("tube9" if j["R"] == 9.0 else "tube", basetag, j, res)
+    if rp is None:
+        states, row = load_states(bdir); return record("tube9" if j["R"] == 9.0 else "tube", basetag, j, accept(states, min_quality_of(bdir)))
+    tag = f"pore_{law}_R{R:g}_rp{rp:g}_ext{ext:g}" + (f"_kv{kv:g}" if kv else "")
+    d = ROOT / "tube" / tag
+    if not (d / "row.json").exists():
+        c = tube_pore.build("DOPC", rp, bdir / "run", d, law=law, rim_extent=ext,
+                            thickness_numerics={"face_volume_stiffness": kv} if kv else None)
+        res = execute(d, c, 3000)
+    else:
+        states, row = load_states(d); res = accept(states, min_quality_of(d))
+    return record("tube9" if j["R"] == 9.0 else "tube", tag, j, res)
+
+
+def tube_jobs():
+    J = []
+    for law, kv in (("linear", None), ("prism", 0.0), ("prism", 100.0)):
+        J.append(dict(law=law, kv=kv or None, R=5.0))
+        for rp in (3.0, 2.0):
+            for ext in (1.5, 3.0):
+                J.append(dict(law=law, kv=kv or None, R=5.0, rp=rp, ext=ext))
+    return tube_job, J
+
+
+def tube9_jobs():
+    """R = 9 nm: `linear` converged here in the earlier pilots (tube_pore_closure_problem.md)."""
+    J = []
+    for law, kv in (("linear", None), ("prism", 100.0), ("prism", 30.0)):
+        J.append(dict(law=law, kv=kv, R=9.0))
+        for rp in (1.5, 2.0):
+            J.append(dict(law=law, kv=kv, R=9.0, rp=rp, ext=1.5))
+    return tube_job, J
+
+
+STAGES = {"flat": flat_jobs, "incl": incl_jobs, "scan": scan_jobs, "tube": tube_jobs, "tube9": tube9_jobs}
+
+if __name__ == "__main__":
+    stage = sys.argv[1]
+    workers = int(sys.argv[2]) if len(sys.argv) > 2 else 40
+    (ROOT / stage).mkdir(parents=True, exist_ok=True)
+    fn, jobs = STAGES[stage]()
+    if stage == "tube9":      # same directory and result file as `tube`
+        pass
+    print(stage, len(jobs), "jobs", flush=True)
+    with ProcessPoolExecutor(min(workers, len(jobs))) as ex:
+        for out in ex.map(fn, jobs):
+            print(out, flush=True)

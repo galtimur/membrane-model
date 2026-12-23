@@ -8,7 +8,7 @@ from membrane.formats import read_json, write_json
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def build(lipid, R, law="curved", length=30.0, nz=30, na=48, sigma=None):
+def build(lipid, R, law="curved", length=30.0, nz=30, na=48, sigma=None, kv=None):
     c = read_json(ROOT / "examples" / "reference_tube.json")
     c["material"] = material(lipid, sigma_tube(lipid, R) if sigma is None else sigma)
     c["geometry"] = {"tube_radius": R, "tube_length": length}
@@ -17,6 +17,10 @@ def build(lipid, R, law="curved", length=30.0, nz=30, na=48, sigma=None):
                          mesh_regularization_scale=1.0)
     if law == "curved":
         c["numerics"].update(tail_bend=KB, focus_min=0.1, tail_smoothing=0.0)
+    if law == "prism":
+        c["numerics"].update(focus_min=0.1, tail_smoothing=0.0)
+        if kv:
+            c["numerics"]["face_volume_stiffness"] = kv
     c["tolerances"]["force"] = 0.03
     c["tolerances"]["director_torque"] = 0.03
     return c

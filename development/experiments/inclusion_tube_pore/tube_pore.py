@@ -33,6 +33,9 @@ def build(lipid, rp, base_run, cfg_dir, law="curved", length=30.0, na=48, rim_ex
                          contact_rho=100.0, mesh_regularization_scale=1.0)
     if law == "curved":
         c["numerics"].update(tail_bend=KB, focus_min=0.1, tail_smoothing=0.0)
+    elif law == "prism":
+        c["numerics"].pop("tail_bend", None)
+        c["numerics"].update(focus_min=0.1, tail_smoothing=0.0)
     else:
         for k in ("tail_bend", "focus_min", "tail_smoothing"):
             c["numerics"].pop(k, None)

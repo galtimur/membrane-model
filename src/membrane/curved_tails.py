@@ -132,4 +132,5 @@ def _curved_tails(tails, faces, X, n, A0, h0, gx, gn, gY, components):
     _scatter(gY, faces, qr[:, None, None] * dry)
     # focus weight A0 = s A0_ref and V_nom both scale with s.
     dlogs = -qf * A0 * h0 + (viol * viol - nu * nu) / (2 * rho) * A0 + dlog_fv
-    return dict(volume_residual=c, focus=r, tail_length=ell), dlogs
+    face_ratio = V / (A0 * h0)
+    return dict(volume_residual=c, focus=r, tail_length=ell, face_ratio=face_ratio), dlogs

@@ -1158,6 +1158,13 @@
             "null"
           ]
         },
+        "face_volume_dev_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
         "throat_tube_radius": {
           "type": "number"
         },
