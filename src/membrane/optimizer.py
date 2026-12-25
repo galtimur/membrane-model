@@ -149,11 +149,48 @@ class ReducedProblem:
         # (P1 prism volume with multipliers mu, nu for the tail focus, and
         # tail-bend energy against the director, see curved_tails._curved_tails).
         # "linear" (default): h = h0 - h0 alpha + h0^2/2 J_n, no extra unknowns.
-        self.curved = config["numerics"].get("thickness_law", "linear") == "curved"
+        law = config["numerics"].get("thickness_law", "linear")
+        self.curved = law in ("curved", "prism")
+        # "prism": curved tails with the director eliminated, n = (Y - X)/|Y - X|
+        # (the chord of the tail); no tail-bend energy, no free-director unknowns.
+        # A fixed-director vertex keeps Y on its ray, Y = X + ((Y - X).n) n.
+        self.prism = law == "prism"
+        if self.prism:
+            self.free_n = np.zeros_like(self.free_n)
+            self.na = self.nxc
         self.nh = 3 * len(self.X0) if self.curved else 0
-        self.volume_mu = np.zeros(len(self.X0))
+        self.volume_face = config["numerics"].get("volume_constraint", "node") == "face"
+        self.volume_mu = np.zeros(len(self.faces) if self.volume_face else len(self.X0))
         self.focus_nu = np.zeros(len(self.faces))
         self.j_min = config["numerics"].get("focus_min", 0.1)
+        # Diagnostic zone around the throat (numerics.relax_zone [nm], relax_mode "closure": no contact Y in M there,
+        # "volume": no per-face volume constraint there; face volume mode only): see tube_pore_closure_problem.md, D1/D2.
+        self.contact_mask = np.ones(len(self.X0))
+        self.soft_mask = np.zeros(len(self.X0))
+        self.pool_idx = None
+        self.volume_mask = np.ones(len(self.faces))
+        zone = config["numerics"].get("relax_zone", 0.0)
+        if zone > 0:
+            throat = np.unique(np.concatenate([[self.ids[n] for n in self.groups[r["group"]].get("vertex_ids", [])]
+                                               for r in config["boundary_conditions"]
+                                               if r["type"] in ("fix_cylinder_intersection", "fix_cylindrical")]
+                                              + [[]]).astype(int))
+            if len(throat) == 0:
+                raise ValidationError("relax_zone needs a throat group (fix_cylinder_intersection or fix_cylindrical)")
+            d = np.min(np.linalg.norm(self.X0[:, None, :] - self.X0[throat][None, :, :], axis=2), axis=1)
+            inside = d < zone
+            modes = set(str(config["numerics"].get("relax_mode", "")).split("+"))
+            zf = np.any(inside[self.faces], axis=1)
+            if modes & {"closure", "soft"}:
+                self.contact_mask = (~inside).astype(float)
+            if "soft" in modes:
+                # soft closure (variant B): in the zone Y-M is only a spring kc/2 W g^2, no multiplier
+                self.soft_mask = inside.astype(float)
+            if modes & {"volume", "pool"}:
+                self.volume_mask = (~zf).astype(float)
+            if "pool" in modes and self.volume_face:
+                # pooled volume (zone Z): one constraint on the total volume of the zone faces
+                self.pool_idx = np.flatnonzero(zf)
         self.closure = Closure(self.faces, self.X0, config["numerics"]["ell_excl"])
         # Self-intersection is checked on the neutral surface X, not on the
         # tail ends: in a closed pore the tail ends of the two monolayers
@@ -239,28 +276,60 @@ class ReducedProblem:
             return None
         return dict(Y=self.unpack_h(variables), mu=self.volume_mu, nu=self.focus_nu,
                     rho=rho, j_min=self.j_min, weight=self.contact_weight,
-                    k_b=self.config["numerics"].get("tail_bend", self.config["material"]["k_t"]),
+                    k_b=0.0 if self.prism else
+                    self.config["numerics"].get("tail_bend", self.config["material"]["k_t"]),
                     smooth=self.config["numerics"].get("tail_smoothing", 0.0),
-                    cot=self.mesh_reference[0])
+                    tail_variance=self.config["numerics"].get("tail_variance", 0.0),
+                    face_volume=self.config["numerics"].get("face_volume_stiffness", 0.0),
+                    volume_mode="face" if self.volume_face else "node", volume_mask=self.volume_mask,
+                    pool=self.pool_idx, cot=self.mesh_reference[0])
 
     @staticmethod
     def lipid_scale_value(s):
         """`lipid_scale` as stored: a number for one component, else a list."""
         return float(s[0]) if len(s) == 1 else [float(v) for v in s]
 
+    def prism_tails(self, X, variables):
+        """Prism law: tail ends Y' (fixed-director vertices projected on their ray),
+        chord lengths and the director n = e. Returns Y', n, ell, and the projector data."""
+        Y = self.unpack_h(variables).copy()
+        P = self.fixed_n_values
+        D = Y - X
+        Dp = np.where(self.fixed_n[:, None], np.sum(D * P, axis=1)[:, None] * P, D)
+        Y = X + Dp
+        ell = np.linalg.norm(Dp, axis=1)
+        if np.any(ell < 1e-10):
+            raise ValidationError("Trial tail has near-zero length")
+        return Y, Dp / ell[:, None], ell
+
     def evaluate(self, variables, stage):
         X, n, tangent, norms = self.unpack(variables)
         w, lipid_scale = self.unpack_extra(variables)
+        if self.prism:
+            Yp, n, ell = self.prism_tails(X, variables)
         _, mesh_weight, rho = stage
         cfg = self.config
         contact = dict(midplane=self.midplane, w=w, lam=self.contact_lambda, rho=rho,
-                       weight=self.contact_weight, m_stiffness=cfg["numerics"]["midplane_bending"],
+                       weight=self.contact_weight * (self.contact_mask + self.soft_mask * (
+                           cfg["numerics"].get("soft_contact_stiffness", 0.0) / rho)), m_stiffness=cfg["numerics"]["midplane_bending"],
                        m_mask=self.midplane_free)
         energy, gx, gn, fields = energy_and_gradient(
             cfg, self.mesh, X, n, self.A0, self.X0, self.reference["A_flat"],
             mesh_weight * cfg["numerics"].get("mesh_regularization_scale", 1.0),
             self.mesh_reference, lipid_scale[self.component], contact,
-            self.tail_terms(variables, rho))
+            self.tail_terms(variables, rho) if not self.prism else
+            dict(self.tail_terms(variables, rho), Y=Yp))
+        if self.prism:
+            # n = (Y' - X)/ell: chain rule of the director gradient onto X and Y'.
+            gD = (gn - np.sum(gn * n, axis=1)[:, None] * n) / ell[:, None]
+            gx = gx - gD
+            gY = fields["grad_Y"] + gD
+            # fixed-director vertices: Y' = X + P (Y - X), P = n n^T
+            pf = self.fixed_n[:, None]
+            Pg = np.sum(gY * n, axis=1)[:, None] * n
+            gx = gx + np.where(pf, gY - Pg, 0.0)
+            fields["grad_Y"] = np.where(pf, Pg, gY)
+            gn = np.zeros_like(gn)
         hmin = cfg["numerics"]["h_min"]
         if np.any(fields["h"] <= hmin):
             raise ValidationError("Trial thickness violates h_min")
@@ -298,9 +367,13 @@ class ReducedProblem:
             "self_intersections": None,
             "intersection_depth_max": None,
             "contact_rho": rho,
-            "contact_gap_max": float(np.max(np.abs(fields["gap"]))),
+            "contact_gap_max": float(np.max(np.abs(fields["gap"]) * self.contact_mask)),
             "lipid_scale": self.lipid_scale_value(lipid_scale),
         }
+        if np.any(self.soft_mask):
+            kc = self.config["numerics"].get("soft_contact_stiffness", 0.0)
+            diagnostics["soft_contact_energy"] = float(kc / 2 * np.sum(self.soft_mask * self.contact_weight * fields["gap"]**2))
+            diagnostics["soft_gap_max"] = float(np.max(np.abs(fields["gap"]) * self.soft_mask))
         if self.free_rt:
             diagnostics["throat_tube_radius"] = float(variables[self.nx + self.nc + self.nsd])
             diagnostics["throat_tube_radius_grad"] = float(reduced[self.nx + self.nc + self.nsd])
@@ -308,9 +381,14 @@ class ReducedProblem:
             diagnostics["volume_residual_max"] = float(np.max(np.abs(fields["volume_residual"])))
             diagnostics["tail_gradient_max"] = float(np.max(np.abs(np.linalg.norm(fields["grad_Y"], axis=1))))
             diagnostics["focus_min"] = float(np.min(fields["focus"]))
+            # chequerboard check: the nodal volume constraint leaves per-face volumes free
+            diagnostics["face_volume_dev_max"] = float(np.max(np.abs(fields["face_ratio"] - 1)))
         return energy, reduced, diagnostics, X, n
 
     def tail_ends(self, variables):
+        if self.prism:
+            X, _, _, _ = self.unpack(variables)
+            return self.prism_tails(X, variables)[0]
         if self.curved:
             return self.unpack_h(variables)
         X, n, _, _ = self.unpack(variables)
@@ -321,10 +399,16 @@ class ReducedProblem:
     def volume_terms(self, variables):
         """Column-volume residuals c_i and focus factors j_i at `variables` (curved tails)."""
         X, _, _, _ = self.unpack(variables)
-        Y = self.unpack_h(variables)
+        Y = self.tail_ends(variables)
         _, lipid_scale = self.unpack_extra(variables)
         A0 = lipid_scale[self.component] * self.A0
         V = prism_volume(X[self.faces], Y[self.faces])[0]
+        if self.volume_face:
+            c = self.volume_mask * (V / (A0 * self.h0) - 1)
+            if self.pool_idx is not None:
+                N = (A0 * self.h0)[self.pool_idx]
+                c[self.pool_idx[0]] = np.sum(V[self.pool_idx] - N) / np.sum(N)
+            return c, tail_jacobian(X[self.faces], Y[self.faces])[0]
         Vn = np.zeros(len(X))
         for k in range(3):
             np.add.at(Vn, self.faces[:, k], (V - A0 * self.h0) / 3)
@@ -333,7 +417,7 @@ class ReducedProblem:
     def gaps(self, variables):
         """Signed tail-end gaps g_i to the mid surface at `variables`."""
         w, _ = self.unpack_extra(variables)
-        return self.midplane.gap_and_gradient(self.tail_ends(variables), w)[0]
+        return self.midplane.gap_and_gradient(self.tail_ends(variables), w)[0] * self.contact_mask
 
     def update_midplane_free(self, variables):
         """Regularize the M nodes carrying < 1 monolayer of tail ends."""
@@ -465,16 +549,17 @@ def _trace_metrics(problem, variables, gradient, energy, diagnostic):
 def _checkpoint(directory, trajectory, problem, variables, stage):
     energy, _, diagnostic, X, n = problem.evaluate(variables, stage)
     w, lipid_scale = problem.unpack_extra(variables)
-    h = problem.unpack_h(variables)
+    h = problem.tail_ends(variables) if problem.curved else None
     state_id = f"step{len(trajectory['states']):06d}"
     bare = {"format": "membrane.state", "version": 3, "mesh_id": problem.mesh["mesh_id"],
             "state_id": state_id, "lipid_scale": problem.lipid_scale_value(lipid_scale),
             "midplane_w": w.tolist(),
             **({"focus_lambda_faces": problem.focus_nu.tolist()} if problem.curved else {}),
+            **({"volume_lambda_faces": problem.volume_mu.tolist()} if problem.curved and problem.volume_face else {}),
             "vertices": [{"id": name, "X": X[i].tolist(), "n": n[i].tolist(),
                           "contact_lambda": float(problem.contact_lambda[i]),
                           **({} if h is None else
-                             {"tail_end": h[i].tolist(), "volume_lambda": float(problem.volume_mu[i])})}
+                             {"tail_end": h[i].tolist(), "volume_lambda": 0.0 if problem.volume_face else float(problem.volume_mu[i])})}
                          for i, name in enumerate(problem.mesh["vertices"])]}
     state, arrays = validate_state(problem.config, problem.mesh, bare,
                                    problem.reference,
@@ -484,7 +569,7 @@ def _checkpoint(directory, trajectory, problem, variables, stage):
     diagnostic["intersection_depth_max"] = depth
     diagnostic["tail_fold_count"], diagnostic["tail_fold_area"] = mid_tail_folds(
         problem.midplane, w, problem.mesh, arrays)
-    diagnostic["F_phys"] = physical_energy(energy)
+    diagnostic["F_phys"] = physical_energy(energy) + diagnostic.get("soft_contact_energy", 0.0)
     diagnostic.update(field_ranges(arrays["h"], [t["J_n"] for t in state["triangles"]]))
     entry = {"state_id": state_id, "state_file": f"states/{state_id}.json",
              "stage": stage[0], "iteration": len(trajectory["states"]),
@@ -692,7 +777,11 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
     h = None
     if problem.curved and all("tail_end" in v for v in latest["vertices"]):
         h = [v["tail_end"] for v in latest["vertices"]]
-        problem.volume_mu = np.asarray([v.get("volume_lambda", 0.0) for v in latest["vertices"]], float)
+        if problem.volume_face:
+            if "volume_lambda_faces" in latest:
+                problem.volume_mu = np.asarray(latest["volume_lambda_faces"], float)
+        else:
+            problem.volume_mu = np.asarray([v.get("volume_lambda", 0.0) for v in latest["vertices"]], float)
         if "focus_lambda_faces" in latest:
             problem.focus_nu = np.asarray(latest["focus_lambda_faces"], float)
     variables = problem.pack(X, n, w, latest.get("lipid_scale", 1.0), h)
@@ -717,7 +806,8 @@ def _solve(directory: Path, max_iterations_per_stage: int = 100, resume: bool = 
         # Re-seed with unit directors, exactly as a resume from the stage
         # checkpoint does, so both paths are identical.
         X, n, _, _ = problem.unpack(variables)
-        variables = problem.pack(X, n, *problem.unpack_extra(variables), problem.unpack_h(variables))
+        variables = problem.pack(X, n, *problem.unpack_extra(variables),
+                                 problem.tail_ends(variables) if problem.curved else None)
         try:
             energy, gradient, diagnostic, _, _ = problem.evaluate(variables, stage)
         except ValidationError as exc:

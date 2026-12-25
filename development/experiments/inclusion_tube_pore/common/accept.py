@@ -10,6 +10,8 @@ The run status (strict convergence) is NOT used.  A state counts if
   3. thickness margin >= 0, triangle quality >= tolerances.min_triangle_quality, tail fold count not growing;
   4. kappa_M part (`midplane`) < 0.1 kT, E_mesh < 1 kT (else the point is flagged `reliable=False`
      but still accepted), tail_smooth < 0.1 kT.
+  The tail_variance regularization is NOT checked by its own energy: its influence is judged by
+  |F_phys(k) - F_phys(k=0)| < 0.1 kT between runs (AGENTS.md: influence on the physical energy).
 """
 import json
 import sys
@@ -54,7 +56,8 @@ def accept(states, min_quality=0.05, dE_tol=DE_TOL):
             result.update(accepted=True, state=s["stage"], F_phys=f_phys(s["energy"]), dE_last=dE, checks=checks,
                           reliable=abs(s["energy"].get("mesh", 0.0)) < MESH_TOL,
                           E_mesh=s["energy"].get("mesh"), E_kappa_M=s["energy"].get("midplane"),
-                          R_throat=s["diagnostics"].get("throat_tube_radius"), force_max=s["diagnostics"].get("force_max"))
+                          R_throat=s["diagnostics"].get("throat_tube_radius"), force_max=s["diagnostics"].get("force_max"),
+                          fv_dev=s["diagnostics"].get("face_volume_dev_max"), E_fv=s["energy"].get("face_volume"))
             return result
         if idx == len(stored) - 1:
             result.update(state=s["stage"], F_phys=f_phys(s["energy"]), dE_last=dE, checks=checks)

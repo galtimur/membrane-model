@@ -1,12 +1,12 @@
 """convergence_inclusion.py [workers] -- mesh and R_out convergence of the inclusion scan (DOPC, dA0 measure).
 
-Points (strong deformation): (r_inc, dH) in {(2, +0.4), (1, -0.4), (3, +0.6)}, both laws.
+Points: strong deformation (2, +0.4), (1, -0.4), (3, +0.6); weak chains (5, -0.2), (5, 0); smallest radius (0.5, +0.6), (0.5, -0.6), (0.5, 0); both laws.
 Variants against the scan baseline (na=96, first=0.1, last=1.0, R_out=25):
   azim192 : na = 192
   radial  : first = 0.05, last = 0.5
   rout40  : R_out = 40
 Force/torque tolerance 0.003 as in the scan.  Baselines are taken from data/inclusion_DOPC_tight.csv.
-Output: data/inclusion_DOPC_convergence.csv
+Output: data/inclusion_DOPC_convergence.csv (CONV_COLLECT_ONLY=1: only collect finished runs, do not start new ones)
 """
 import csv, json, os, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -18,7 +18,7 @@ from common.accept import accept, load_states, min_quality_of
 from inclusion import build
 
 WORK = Path("/tmp/itp/conv")
-POINTS = [(2.0, 0.4), (1.0, -0.4), (3.0, 0.6)]
+POINTS = [(2.0, 0.4), (1.0, -0.4), (3.0, 0.6), (5.0, -0.2), (5.0, 0.0), (0.5, 0.6), (0.5, -0.6), (0.5, 0.0)]
 BASE = dict(na=96, first=0.1, last=1.0, R_out=25.0)
 VARIANTS = {"azim192": dict(na=192), "radial": dict(first=0.05, last=0.5), "rout40": dict(R_out=40.0)}
 
@@ -28,6 +28,8 @@ def run(job):
     kw = {**BASE, **VARIANTS[name]}
     d = WORK / f"{law}_r{r}_dh{dh}_{name}"
     if not (d / "row.json").exists():
+        if os.environ.get("CONV_COLLECT_ONLY"):
+            return dict(law=law, r_inc=r, dh=dh, variant=name, accepted=False, F_phys=None, status="not finished", time_s=None)
         c = build("DOPC", law, r, dh, d, **kw)
         c["tolerances"].update(force=0.003, director_torque=0.003)
         json.dump(c, open(d / "cfg.json", "w"), indent=1)

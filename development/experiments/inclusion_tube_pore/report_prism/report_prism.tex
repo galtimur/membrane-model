@@ -1,0 +1,192 @@
+% English translation of report_prism_ru.tex (Russian original is the master; translated 2026-12-25).
+% !TEX program = xelatex
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{Droid Serif}
+\usepackage{amsmath,amssymb,booktabs,geometry,graphicx,float,caption}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+\geometry{margin=2.0cm}
+\emergencystretch=4em
+\tolerance=1500
+\title{The \texttt{prism} thickness law: director $=$ tail chord, no $k_b$\\
+Cylindrical inclusion, DOPC, $r_{\rm inc}=2$~nm}
+\author{Task 1: replacing the \texttt{curved} law by a model without an independent director}
+\date{\textbf{2026-12-23 02:13}}
+\definecolor{c1}{RGB}{0,92,171}\definecolor{c3}{RGB}{0,160,120}\definecolor{c4}{RGB}{90,90,90}
+\definecolor{c5}{RGB}{230,160,0}\definecolor{c7}{RGB}{190,30,45}
+\begin{document}
+\maketitle
+
+\section{Summary}
+\begin{itemize}
+\item The thickness law \texttt{thickness\_law: "prism"} is implemented. The unknowns are the head positions $\mathbf X_i$ and the tail ends $\mathbf Y_i$; the director is not an
+independent field but the tail chord $\mathbf n_i=(\mathbf Y_i-\mathbf X_i)/|\mathbf Y_i-\mathbf X_i|$. There is no tail-bending penalty and no parameter $k_b$.
+Tilt and splay are computed by the same code from this $\mathbf n$. The lipid volume is set by the exact volume of the P1 prisms $\mathbf X\to\mathbf Y$, with a ``per node'' constraint.
+\item In meaning this is \texttt{linear} (tail along the director) with the exact, not linearized, volume law. This is confirmed by computation: for all $\Delta H$
+\texttt{prism} coincides with the $k_b\to\infty$ limit of the \texttt{curved} law (approximately, $k_b=1300$) within $0.0$--$0.25$~kT, except $\Delta H=+0.6$ nm ($0.6$~kT).
+\item The per-node constraint leaves a parasitic azimuthal ``checkerboard'' mode at the protein wall (the volumes of neighbouring faces differ by $\pm10$--$27\,\%$). It
+lowers the energy for $\Delta H>0$ ($-0.45$ instead of $0.00$ at $+0.4$; $1.7$ instead of $3.1$ at $+0.6$). A weak numerical regularization was added
+(\texttt{face\_volume\_stiffness}, $k_v=100$~kT/nm$^3$): it removes the mode and, outside the zone of its influence, changes the energy by at most $0.03$~kT.
+\item The negative energy of \texttt{curved} ($k_b=13$) at $\Delta H>0$ (down to $-2.8$~kT) is not reproduced in \texttt{prism}: at $\Delta H=+0.4$ one obtains $0.00$~kT,
+at $+0.6$~---~$3.1$~kT. This part of \texttt{curved} was a consequence of the freedom of the tails, which is not paid for by the modulus $B$.
+\item \emph{Addendum (2026-12-23).} Reliability on the inclusion (mesh, $R_{\rm out}$, $k_v$, initial profile): at $\Delta H=+0.4$ the spread is $0.09$~kT, at $+0.6$~--- $0.5$~kT (the value is $2.9\pm0.3$, not $3.12$);
+at $\Delta H=0,\,-0.6$ the spread is $\le0.03$~kT (Section~\ref{sec:rel}). The checkerboard indicator in these $26$ runs is $\le2\,\%$.
+\item Scan $r_{\rm inc}\times\Delta H$ ($69$ of $70$ points, Section~\ref{sec:scan}): the chains are smooth, single-branch; \texttt{prism} differs from \texttt{linear} by $+4.4$~kT ($\Delta H=-0.6$) and $-6.0$~kT ($+0.6$) at $r_{\rm inc}=5$ (at $|\Delta H|\le0.2$~--- by at most $0.5$~kT), the effective line tension is positive at $|\Delta H|\ge0.4$, and the negative line tension of \texttt{curved} at $\Delta H>0$ is absent.
+\item Flat pore (Section~\ref{sec:flat}): the volume deficit of \texttt{linear} ($-28.5$~nm$^3$, $1536$ inverted prisms) disappears in \texttt{prism}; $F(r_p=2)=105.8$--$106.4$~kT versus $71.5$ for \texttt{linear}. Without regularization \texttt{prism} does not converge on the pore; the influence of $k_v$ on $F_{\rm phys}$ on the pore is $0.2$--$0.7$~kT, i.e.\ above the target of $0.1$~kT.
+\item Tube with a pore (Section~\ref{sec:tube}): \texttt{prism} does \emph{not} solve it: none of the $8$ completed runs ($R=5$ and $9$~nm, $k_v=0,30,100$) is accepted, as for \texttt{curved}; \texttt{linear} is accepted at $R=9$~nm ($\Delta F=25.5$ and $36.2$~kT). Four more runs are not finished.
+\item \emph{Per-face constraint} (Section~\ref{sec:face}): the rigid constraint without $k_v$ converges on the inclusion ($\Delta H=-0.6,0,0.4,0.6$: $9.86,-1.57,0.15,2.80$~kT) and on the flat pore ($r_p=2$: $106.5$--$106.9$), and there is no locking under mesh refinement. The tube with a pore is still not accepted (Section~\ref{sec:throat}: soft closure + a volume pool in a zone give accepted states, but $\Delta F$ depends on the zone and stiffness by tens of kT); diagnostics D1/D2 show that removing the closure or the volume at the throat separately does not give an admissible state.
+\end{itemize}
+
+\section{Why a new formulation is needed}
+The \texttt{linear} law, $h=h_0-h_0\alpha+\tfrac{h_0^2}{2}J_{\mathbf n}$, drops the term $h^3K/3$ of the exact volume ($K$~--- Gaussian curvature). At the pore throat this
+gave a volume deficit of $\approx30\,\%$. The \texttt{curved} law made the tail ends independent and computed the exact prism volume, but coupled the tail to the director
+only through the local penalty $\tfrac{k_b}{2}|\mathbf e-\mathbf n|^2$, while the modulus $B$ was charged on the director. The analysis of the inclusion (report \texttt{report\_inclusion\_DOPC})
+showed that in this case the thickness at the wall changes owing to the divergence of the tails $J_{\mathbf e}$, which $B$ does not pay for; the result was determined by the unmeasured $k_b$
+(at $\Delta H=+0.6$: $-3.2$, $-2.1$, $-1.1$, $+1.1$, $+2.5$~kT for $k_b=6.5\ldots1300$). A gradient term for $\mathbf e-\mathbf n$ or charging $B$ on $J_{\mathbf e}$
+would duplicate the ordinary modulus. Therefore only what is needed is kept: the exact volume law with the director equal to the tail direction.
+
+\section{The \texttt{prism} model}
+\paragraph{Unknowns and derived quantities.} Per node $i$: $\mathbf X_i$ (with the earlier boundary constraints) and $\mathbf Y_i$ (three components); in addition the contact and
+volume multipliers, the heights of the surface $M$ and the lipid-number scales $s$ per component. The director $\mathbf n_i$ is not a variable:
+\[
+\mathbf n_i=\frac{\mathbf Y_i-\mathbf X_i}{|\mathbf Y_i-\mathbf X_i|},\qquad h_i=|\mathbf Y_i-\mathbf X_i| .
+\]
+The functional is the same (splay $\tfrac B2[(J_{\mathbf n}-J_0)^2-J_0^2]$, tilt $\tfrac{k_t}{2}|\mathbf n-\mathbf N|^2$, stretching $\tfrac{K_a}{2}\alpha^2$, all over $dA_0$); the derivatives with respect to $\mathbf n$
+are transferred to $\mathbf X,\mathbf Y$ by the chain rule $\partial\mathbf n=(I-\mathbf n\mathbf n^{T})(\partial\mathbf Y-\partial\mathbf X)/h$.
+
+\paragraph{Volume.} For each face $T$ the exact volume of the P1 prism $V_T(\mathbf X,\mathbf Y)$ is used (two-point Gauss quadrature in height, exact). The constraint (augmented Lagrangian)
+is imposed per node: $\sum_{T\ni i}V_T/3=\sum_{T\ni i}sA_{0,T}h_0/3$. In addition there is the earlier constraint on the prism Jacobian $r_T\ge j_{\min}$ (focal lines of the tails) and the contact
+of the tail ends with the surface $M$.
+
+\paragraph{Boundary condition on the director.} A fixed director (outer boundary: $\mp\hat{\mathbf z}$) means that $\mathbf Y_i$ lies on the ray from $\mathbf X_i$:
+$\mathbf Y_i=\mathbf X_i+((\mathbf Y_i-\mathbf X_i)\!\cdot\!\mathbf n_i^{\rm fix})\mathbf n_i^{\rm fix}$. At the protein wall the director is free (decision of 2026-12-20).
+
+\paragraph{Reference thickness.} For a flat membrane at $\sigma_m=0$, $\alpha_\infty=0$ and $h_{\rm eq}=h_0/(1+\alpha_\infty)=h_0$ (for the \texttt{prism} law, as for \texttt{curved}); $\Delta H$ is measured from $2h_{\rm eq}$, the wall is specified as before.
+
+\section{Why a per-node and not a per-face constraint}\label{sec:node}
+A constraint on each face ($V_T=sA_{0,T}h_0$) is physically attractive, but it locks the tail ends. In the linear approximation with fixed heads, shifts of the tail
+ends along $M$ are admissible if $\operatorname{div}_T\mathbf u=0$ on every triangle. A mesh has $F\approx2V$ faces, while the unknowns number $2V_{\rm in}<2V$,
+so for a typical mesh the only solution is $\mathbf u=0$. Numerically (square meshes of $8$--$16$ nodes per side): the per-face constraint leaves $0$
+free shifts out of $72$--$392$, the per-node constraint~--- of order $V$. Derivation and table: \texttt{development/prism\_locking/prism\_locking.pdf}. The per-node constraint is a discretization
+of the same continuous law, but it also leaves spurious modes (Section~\ref{sec:mode}).
+
+\section{Implementation and checks}
+Code: \texttt{src/membrane/optimizer.py} (\texttt{ReducedProblem.prism\_tails}, the \texttt{prism} branch in \texttt{evaluate}), \texttt{curved\_tails.py} (face-volume penalty),
+\texttt{schema.json}; git branch \texttt{prism-thickness}, commit \texttt{d10eb86}.
+\begin{itemize}
+\item \emph{Gradient.} Comparison with finite differences on a mesh of $24$ intervals, a random perturbation of $\mathbf X,\mathbf Y$ and nonzero multipliers: relative error
+$4.5\cdot10^{-8}$ (40 random components), $5\cdot10^{-8}$ for $\mathbf Y$ of nodes with a fixed director, the derivatives with respect to $s$ agree to $7$ digits.
+New test \texttt{test\_prism\_law\_has\_no\_director\_unknowns\_and\_exact\_gradient}; the whole suite: $49$ tests pass, \texttt{linear} and \texttt{curved} are unaffected.
+\item \emph{Flat membrane.} At $J_0=0$, $\Delta H=0$: $F=3.4\cdot10^{-26}$~kT (\texttt{prism}), $3.0\cdot10^{-26}$ (\texttt{linear}).
+\item \emph{Agreement with \texttt{curved}.} Table~\ref{tab:F}.
+\end{itemize}
+
+\section{Results: $r_{\rm inc}=2$~nm}
+Computation conditions as in the previous report: DOPC, $\sigma_m=0$, $R_{\rm out}=25$~nm, $96$ azimuthal intervals, cold start, force tolerance $0.003$.
+Accepted states (soft criterion of the plan: $|\Delta F|<0.2$~kT between the last stages, contact gap, mesh quality, $\kappa_M$ part $<0.1$~kT).
+\begin{table}[H]\centering\small
+\input{tables/tab_F.tex}
+\caption{$F$, kT, both monolayers. \texttt{curved} $k_b{=}1300$~--- an approximation of the limit $k_b\to\infty$. \texttt{prism} without regularization~--- a diagnostic
+(Section~\ref{sec:mode}); \texttt{prism} $k_v{=}100$~--- the working variant.}\label{tab:F}
+\end{table}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.78\textwidth,height=0.46\textwidth,xlabel={$\Delta H$, nm},ylabel={$F$, kT},grid=both,grid style={gray!25},
+  legend style={font=\scriptsize,at={(1.02,1)},anchor=north west}]
+\addplot[color=c1,thick,mark=*,mark size=1.4pt] table[x=dh,y=F]{data/F_linear.dat};
+\addplot[color=c7,thick,dashed,mark=square*,mark size=1.4pt] table[x=dh,y=F]{data/F_curved13.dat};
+\addplot[color=c5,thick,dash dot,mark=triangle*,mark size=1.5pt] table[x=dh,y=F]{data/F_curvedinf.dat};
+\addplot[color=c4,thick,dotted,mark=o,mark size=1.5pt] table[x=dh,y=F]{data/F_prism0.dat};
+\addplot[color=c3,very thick,mark=diamond*,mark size=1.6pt] table[x=dh,y=F]{data/F_prism100.dat};
+\legend{\texttt{linear},\texttt{curved} $k_b{=}13$,\texttt{curved} $k_b{=}1300$,\texttt{prism} unreg.,\texttt{prism} $k_v{=}100$}
+\end{axis}
+\end{tikzpicture}
+\caption{$F(\Delta H)$ at $r_{\rm inc}=2$~nm.}
+\end{figure}
+\paragraph{Observations.}
+\begin{enumerate}
+\item \texttt{prism} with regularization coincides with \texttt{curved} at $k_b=1300$ for $\Delta H\le+0.2$ (difference $\le0.11$~kT, at $-0.6$~--- $0.24$), at $+0.4$~--- $0.25$, at $+0.6$~--- $0.6$~kT.
+This is expected: both are straight tails with the exact prism volume; the difference lies in $k_b$ (finite) and in the fact that \texttt{curved} $1300$ at $\Delta H=+0.4,\,+0.6$ also
+has a weak spread of face volumes ($0.976$--$1.028$ at $+0.6$).
+\item The difference from \texttt{linear} is only the volume law. It is small near $\Delta H=0$ and grows with $|\Delta H|$: $+1.8$~kT at $-0.6$, $-2.6$~kT at $+0.6$ ($3.1$ versus $5.7$~kT).
+The sign agrees with the estimate for the flat case: upon thickening, the exact law $h=h_0/(1+\alpha)$ requires less compression than $h_0(1-\alpha)$.
+\item The negative energy of \texttt{curved} $k_b=13$ ($-2.7$, $-2.8$, $-2.1$ at $\Delta H=+0.2,+0.4,+0.6$) has disappeared: it was determined by the freedom of the tails, not by the volume.
+The minimum over $\Delta H$ of \texttt{prism} is flat in the region $\Delta H\approx0\ldots+0.2$ (about $-1.6$~kT); that of \texttt{linear} lies at the same place ($0$), while that of \texttt{curved} $13$ is shifted to $+0.4$ and deeper ($-2.8$~kT).
+\item At $\Delta H=0$ the energy is nonzero ($-1.6$~kT) in all laws: this is the gain from the linear bending term $-BJ_0\!\int\!J_{\mathbf n}dA_0$ with a free director at the wall
+(Section ``Origin of the energy at $\Delta H=0$'' of the previous report), unrelated to the thickness law.
+\end{enumerate}
+\begin{table}[H]\centering\small
+\input{tables/tab_wall.tex}
+\caption{State at the wall (upper monolayer, first ring): $\alpha$, $J_{\mathbf n}$ ($\mathrm{nm}^{-1}$), radial component of the director $n_\rho$, distance of the tail end from the axis $Y_\rho$ (nm), and
+the minimum/maximum $V_T/V_{\rm nom}$ over all faces ($V_{\rm nom}=sA_{0,T}h_0$).}\label{tab:wall}
+\end{table}
+
+\section{The checkerboard mode and regularization}\label{sec:mode}
+The per-node constraint fixes only the sum of the volume fractions around a node. At the protein wall (first rings, $\rho=2$--$2.6$~nm) in \texttt{prism} without regularization at $\Delta H=+0.4,+0.6$ there arises
+an azimuthally alternating deformation: the prism volumes of neighbouring faces deviate from the nominal by $\pm10$--$27\,\%$ (Table~\ref{tab:wall}), the minimal prism Jacobian drops to $0.10$--$0.19$, and the run at
+$+0.6$ without regularization takes $26$~min versus $3$--$6$~min at the other $\Delta H$. Outside the rings $\rho<3$~nm the volumes coincide with the nominal within $1\,\%$. The symmetry of the solution is broken and the energy is lowered.
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.7\textwidth,height=0.42\textwidth,xlabel={$\rho$, nm},ylabel={$\max|V_T/V_{\rm nom}-1|$},ymode=log,xmin=2,xmax=10,grid=both,grid style={gray!25},
+  legend style={font=\scriptsize,at={(1.02,1)},anchor=north west}]
+\addplot[color=c7,thick,mark=square*,mark size=1.3pt] table[x=rho,y=dev]{data/ratio_prism0_dh0.4.dat};
+\addplot[color=c3,thick,mark=*,mark size=1.3pt] table[x=rho,y=dev]{data/ratio_prism100_dh0.4.dat};
+\addplot[color=c7,thick,dashed,mark=triangle*,mark size=1.3pt] table[x=rho,y=dev]{data/ratio_prism0_dh0.6.dat};
+\addplot[color=c3,thick,dashed,mark=diamond*,mark size=1.3pt] table[x=rho,y=dev]{data/ratio_prism100_dh0.6.dat};
+\legend{unreg. $+0.4$,$k_v{=}100$ $+0.4$,unreg. $+0.6$,$k_v{=}100$ $+0.6$}
+\end{axis}
+\end{tikzpicture}
+\caption{Maximal deviation of the face volume from the nominal, by rings $\rho$.}
+\end{figure}
+\paragraph{Regularization.} The term $\tfrac{k_v}{2}\sum_T N_T c_T^2$ is added to the energy, $N_T=sA_{0,T}h_0$, $c_T=V_T/N_T-1$ (parameter \texttt{numerics.face\_volume\_stiffness}, default $0$).
+It does not enter $F_{\rm phys}$ (like \texttt{tail\_smoothing}, a mirror image in spirit: $k_v\to\infty$~--- a locked per-face constraint, $k_v\to0$~--- the per-node constraint). The gradient is checked (including with respect to $s$).
+\begin{table}[H]\centering\small
+\begin{tabular}{rrrrrr}
+\toprule
+$\Delta H$, nm & $k_v$, kT/nm$^3$ & $F$, kT & $E_{k_v}$, kT & $V_T/V_{\rm nom}$ min/max & accepted \\
+\midrule
+$+0.4$ & $0$ & $-0.45$ & --- & $0.764/1.207$ & yes \\
+$+0.4$ & $10$ & $0.18$ & $0.003$ & $0.995/1.004$ & yes \\
+$+0.4$ & $100$ & $0.00$ & $0.048$ & $0.998/1.007$ & yes \\
+$+0.4$ & $1000$ & $0.14$ & $0.106$ & $0.999/1.001$ & yes \\
+\midrule
+$+0.6$ & $0$ & $1.69$ & --- & $0.730/1.274$ & yes \\
+$+0.6$ & $10$ & $2.19$ & --- & --- & no ($\kappa_M\ge0.1$~kT) \\
+$+0.6$ & $100$ & $3.12$ & $0.085$ & $0.996/1.010$ & yes \\
+$+0.6$ & $1000$ & $2.85$ & $0.148$ & $0.999/1.002$ & yes \\
+\midrule
+$0.0$ & $0$ / $100$ & $-1.57$ / $-1.58$ & $0.018$ & $0.999/1.002$ & yes \\
+$-0.6$ & $0$ / $100$ & $9.68$ / $9.66$ & $0.076$ & $0.990/1.006$ & yes \\
+\bottomrule
+\end{tabular}
+\caption{Dependence on $k_v$ ($r_{\rm inc}=2$~nm). $E_{k_v}$~--- the energy of the penalty itself. $k_v=100$ is chosen: the mode is suppressed, $E_{k_v}\le0.09$~kT; where there is no mode ($\Delta H=0,-0.6$), $F$ changes by $\le0.02$~kT.}
+\end{table}
+At $\Delta H=+0.4$, $F$ does not depend on $k_v$ within the convergence tolerance ($0.00$--$0.18$~kT). At $+0.6$ the spread is $0.3$~kT ($2.85$--$3.12$); the value $2.19$ at $k_v=10$ is not accepted by the criterion
+(the energy of the virtual stiffness of $M$ is above $0.1$~kT), so it is not included in the estimate. I estimate the uncertainty due to regularization at $+0.6$ as $\pm0.2$~kT.
+
+\input{sec_new_a.tex}
+\input{sec_new_b.tex}
+\input{sec_new_c.tex}
+\input{sec_new_d.tex}
+\input{sec_new_e.tex}
+
+\section{Limitations and what has not been checked}\label{sec:lim}
+\begin{itemize}
+\item Inclusion: reliability (mesh, $R_{\rm out}$, $k_v$, starts) was checked only for $r_{\rm inc}=2$~nm; the scan over $r_{\rm inc}$ was done on one mesh ($na=96$) without a mesh-convergence check at each point. The point $r_{\rm inc}=0.5$, $\Delta H=+0.6$ is not finished.
+\item At $\Delta H=+0.6$ the value depends on the details of the solution at the wall with a spread of $\sim0.5$~kT; the scan at $\Delta H=+0.6$ gives values from this range, not exact ones.
+\item The regularization $k_v$ is a numerical parameter. On the inclusion its influence is $\lesssim0.3$~kT, on the flat pore $0.2$--$0.7$~kT (the target of $0.1$~kT is not reached); without it \texttt{prism} does not converge on the pore. The cause of the residual deviation of the face volumes on the pore ($\approx1\,\%$) has not been investigated separately (possibly the active constraint $j_{\min}$).
+\item Flat pore: $r_p=2$ and $3$~nm; at $r_p=3$ the run was accepted only after a retry with $j_{\min}=0.01$, \texttt{curved} $k_b=1300$ at $r_p=3$ did not converge, so the check against the limit exists only at $r_p=2$. A scan over $r_p$, other lipids and $\sigma_m\ne0$ were not done.
+\item Tube with a pore: see Sections~\ref{sec:tube}, \ref{sec:face}; the problem is not solved. The per-face runs on the flat pore ($na=96$, $r_p=3$) and a number of tube runs were not finished at the time of writing.
+\item There is no comparison with theory (Akimov et al.), it is awaited; \texttt{prism} shows only the effect of linearizing the volume law, not the correctness of the model.
+\item The conclusion about locking of the per-face constraint was checked on flat square meshes; on meshes with alternating diagonals the per-face constraint left some modes ($8$--$72$ out of $72$--$392$). The inclusion mesh was not checked separately.
+\item \texttt{curved} $k_b=1300$~--- only an approximation of the limit $k_b\to\infty$.
+\end{itemize}
+
+\section{Reproduction}
+Branch \texttt{prism-thickness} (from \texttt{main}, which was fast-forwarded to \texttt{inclusion-tube-pore}); commits \texttt{d10eb86}, \texttt{0ece979} (first part), \texttt{8b9cd46} (diagnostics and campaign), the report~--- the next commit.
+Directory \texttt{development/experiments/inclusion\_tube\_pore/}: \texttt{runs\_prism.py} (first part), \texttt{campaign\_prism.py STAGE} (stages \texttt{flat}, \texttt{incl}, \texttt{scan}, \texttt{tube}, \texttt{tube9}), \texttt{analyse\_prism.py},
+\texttt{report\_prism/make\_data.py}, \texttt{make\_campaign.py}, \texttt{deficit.py}; the per-face constraint~--- stages \texttt{face}, \texttt{face2}, \texttt{diag} (\texttt{volume\_constraint: "face"}, \texttt{relax\_zone}, \texttt{relax\_mode}), \texttt{dof\_count.py}, \texttt{data/prism\_face.csv}. Result dumps: \texttt{data/prism\_*.csv} (scan, pore, reliability checks, tube). Run states are in \texttt{/tmp/itp/prism} and \texttt{/tmp/itp/pc} (not in the repository).
+Configuration: \texttt{thickness\_law: "prism"}, \texttt{face\_volume\_stiffness: 100} (inclusion) or $10$ (pore), \texttt{focus\_min: 0.1}, force tolerance $0.003$. The checkerboard indicator is the diagnostic \texttt{face\_volume\_dev\_max} in \texttt{trajectory.json}.
+\end{document}

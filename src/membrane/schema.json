@@ -250,7 +250,24 @@
         "thickness_law": {
           "enum": [
             "linear",
-            "curved"
+            "curved",
+            "prism"
+          ]
+        },
+        "relax_zone": {
+          "$ref": "#/$defs/nonnegative"
+        },
+        "relax_mode": {
+          "type": "string",
+          "pattern": "^(closure|volume|soft|pool)(\\+(closure|volume|soft|pool))*$"
+        },
+        "soft_contact_stiffness": {
+          "$ref": "#/$defs/nonnegative"
+        },
+        "volume_constraint": {
+          "enum": [
+            "node",
+            "face"
           ]
         },
         "focus_min": {
@@ -259,7 +276,13 @@
         "tail_bend": {
           "$ref": "#/$defs/nonnegative"
         },
+        "face_volume_stiffness": {
+          "$ref": "#/$defs/nonnegative"
+        },
         "tail_smoothing": {
+          "$ref": "#/$defs/nonnegative"
+        },
+        "tail_variance": {
           "$ref": "#/$defs/nonnegative"
         }
       }
@@ -937,6 +960,12 @@
           "items": {
             "$ref": "#/$defs/nonnegative"
           }
+        },
+        "volume_lambda_faces": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
         }
       }
     },
@@ -1012,6 +1041,12 @@
           "type": "number"
         },
         "tail_smooth": {
+          "type": "number"
+        },
+        "tail_variance": {
+          "type": "number"
+        },
+        "face_volume": {
           "type": "number"
         }
       }
@@ -1150,6 +1185,26 @@
             "number",
             "null"
           ]
+        },
+        "soft_contact_energy": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "soft_gap_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "face_volume_dev_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
         },
         "throat_tube_radius": {
           "type": "number"

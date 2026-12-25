@@ -1,9 +1,9 @@
 % !TEX program = xelatex
+% English translation of akimov_pore_comparison_ru.tex (Russian original is the master; translated 2026-12-25).
 \documentclass[12pt,a4paper]{article}
 \usepackage[margin=2.2cm]{geometry}
 \usepackage{fontspec}
-\usepackage{babel}
-\babelprovide[import,main]{russian}
+\usepackage[english]{babel}
 \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Droid Serif}}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
@@ -14,169 +14,169 @@
 \setlength{\emergencystretch}{3em}
 \sloppy
 
-\title{Энергия гидрофильной поры $W(r)$: сравнение с Akimov et al., Sci.~Rep.~7, 12152 (2017)\\
-Рис.~3D, 4A, 5A~--- 3D-решатель, одномерная осесимметричная модель и модель статьи}
+\title{Energy of a hydrophilic pore $W(r)$: comparison with Akimov et al., Sci.~Rep.~7, 12152 (2017)\\
+Figs.~3D, 4A, 5A~--- 3D solver, one-dimensional axisymmetric model and the paper's model}
 \author{}
 \date{2026-11-07}
 
 \begin{document}
 \maketitle
 
-\section{Что сравнивается}
+\section{What is compared}
 
-Кривые $W(r)$ статьи (оцифровка Рис.~3D, 4A, 5A) сравниваются с тремя моделями
-при одних и тех же параметрах ($\sigma_m=0$, $K_t=40$~мН/м, остальное в
-табл.~\ref{tab:par}):
+The paper's $W(r)$ curves (digitization of Figs.~3D, 4A, 5A) are compared with three models
+at identical parameters ($\sigma_m=0$, $K_t=40$~mN/m, the rest in
+Tab.~\ref{tab:par}):
 
 \begin{enumerate}
-\item \textbf{\texttt{curved}} (изогнутые хвосты): объём липидов сохраняется
-точно (объём P1-призмы $X\to Y$, независимые концы хвостов $Y$ на общей средней
-поверхности), плюс энергия изгиба хвоста $\frac{k_b}{2}|\mathbf e-\mathbf n|^2$.
-Это не безпараметрическая <<точная>> модель: объём сохраняется по узловым долям
-призм (3D: с регуляризациями \texttt{tail\_smoothing}$=0.1$ и ограничением фокуса
-$j_{\min}=0.01$), а точный закон толщины получается только при $k_b\to\infty$
-(прямые хвосты: 71.4~kT у эталона при $r=2$). $k_b$ в статье нет, значение $3B/h^2$
-взято из оценки в \texttt{docs/curved\_tails\_thickness\_law.tex}; вклад изгиба
-хвоста у эталона при $r=2$ равен 12.4 из 47.7~kT (26\%).
-\item \textbf{Линейный закон толщины} ($h=h_0-h_0\alpha+\tfrac{h_0^2}{2}J_{\mathbf n}$):
-закон статьи (ур.~3--4), но в точной геометрии поверхности, без разложения
-по малым деформациям, с контактом хвостов на средней поверхности.
-\item \textbf{Модель статьи}: линейная двухобластная теория (ур.~4, 5, 9--12) с
-условием сопряжения директоров $n(R_0)-v(Z_0)=1$ (14). Сопряжение~--- лишь одно из
-её приближений. Ещё есть: разложение вертикальной области до второго порядка около
-опорного цилиндра радиуса $R_v$; отсутствие условия контакта хвостов в
-вертикальной области; независимое поле $\alpha$ (в наших моделях $\alpha$ выводится из
-геометрии материальной сетки, энергия растяжения по $dA_0$); малонаклонная
-геометрия горизонтальной области. Вклад последних двух не оценён.
+\item \textbf{\texttt{curved}} (curved tails): the lipid volume is conserved
+exactly (volume of the P1 prism $X\to Y$, independent tail ends $Y$ on a common mid
+surface), plus the tail bending energy $\frac{k_b}{2}|\mathbf e-\mathbf n|^2$.
+This is not a parameter-free ``exact'' model: the volume is conserved by the nodal shares of
+the prisms (3D: with the regularizations \texttt{tail\_smoothing}$=0.1$ and the focus limit
+$j_{\min}=0.01$), and the exact thickness law is obtained only as $k_b\to\infty$
+(straight tails: 71.4~kT for the reference at $r=2$). The paper has no $k_b$; the value $3B/h^2$
+is taken from the estimate in \texttt{docs/curved\_tails\_thickness\_law.tex}; the tail
+bending contribution for the reference at $r=2$ is 12.4 of 47.7~kT (26\%).
+\item \textbf{Linear thickness law} ($h=h_0-h_0\alpha+\tfrac{h_0^2}{2}J_{\mathbf n}$):
+the paper's law (Eqs.~3--4), but in the exact surface geometry, without expansion
+in small deformations, with tail contact on the mid surface.
+\item \textbf{The paper's model}: the linear two-region theory (Eqs.~4, 5, 9--12) with
+the director matching condition $n(R_0)-v(Z_0)=1$ (14). The matching is only one of
+its approximations. There are also: the expansion of the vertical region to second order around
+a reference cylinder of radius $R_v$; the absence of a tail contact condition in the
+vertical region; an independent $\alpha$ field (in our models $\alpha$ is derived from
+the geometry of the material mesh, with the stretching energy over $dA_0$); the small-slope
+geometry of the horizontal region. The contribution of the last two has not been estimated.
 \end{enumerate}
 
-Моделей (1) и (2) по две реализации: 3D-решатель (треугольная сетка) и
-одномерная осесимметричная модель (меридиан, JAX); они сверены друг с другом
-(разд.~3). Модель (3) реализована одномерно.
+Models (1) and (2) have two implementations each: the 3D solver (triangular mesh) and
+the one-dimensional axisymmetric model (meridian, JAX); they are checked against each other
+(Sec.~3). Model (3) is implemented in one dimension.
 
 \begin{table}[H]\centering\small
 \begin{tabular}{lrrrrr}
 \toprule
-липид & $B$, kT & $K_A$, мН/м & $h$, нм & $J_0$, нм$^{-1}$ & $k_b=3B/h^2$ \\
+lipid & $B$, kT & $K_A$, mN/m & $h$, nm & $J_0$, nm$^{-1}$ & $k_b=3B/h^2$ \\
 \midrule
-эталон (Рис.~3D, 5A) & 8 & 100 & 2.0 & $0;\ \pm0.1$ & 6.0 \\
+reference (Figs.~3D, 5A) & 8 & 100 & 2.0 & $0;\ \pm0.1$ & 6.0 \\
 DOPC & 10.3 & 133 & 1.45 & $-0.091$ & 14.7 \\
 POPC & 11.0 & 117 & 1.46 & $-0.022$ & 15.5 \\
 DMPC & 6.8 & 117 & 1.37 & $+0.075$ & 10.9 \\
 \bottomrule
 \end{tabular}
-\caption{Параметры. $K_t=9.66$~kT/нм$^2$, 1~мН/м $=0.2415$~kT/нм$^2$ ($kT=4.14\cdot10^{-21}$~Дж, как в статье).}\label{tab:par}
+\caption{Parameters. $K_t=9.66$~kT/nm$^2$, 1~mN/m $=0.2415$~kT/nm$^2$ ($kT=4.14\cdot10^{-21}$~J, as in the paper).}\label{tab:par}
 \end{table}
 
-\section{Методы}
+\section{Methods}
 
-\textbf{3D-решатель.} Плоская мембрана с порой, радиус горла закреплён
-(\texttt{fix\_cylindrical}), внешний радиус 24~нм, сетка $20/32/96$.
-$F_{\rm phys}$ при $\sigma_m=0$~--- избыток над целым бислоем, то есть $W$ статьи
-(плотность изгиба $\frac{B}{2}[(J_{\mathbf n}-J_0)^2-J_0^2]$, как в Eq.~2). Для
+\textbf{3D solver.} A flat membrane with a pore, the throat radius is fixed
+(\texttt{fix\_cylindrical}), outer radius 24~nm, mesh $20/32/96$.
+$F_{\rm phys}$ at $\sigma_m=0$ is the excess over the intact bilayer, i.e.\ the paper's $W$
+(bending density $\frac{B}{2}[(J_{\mathbf n}-J_0)^2-J_0^2]$, as in Eq.~2). For
 \texttt{curved}: \texttt{focus\_min}$=0.01$, \texttt{tail\_smoothing}$=0.1$,
-\texttt{contact\_rho}$=1000$; для линейного закона \texttt{contact\_rho}$=100$.
-Радиусы $0.7,0.8,1,1.25,1.5,1.75,2,2.5,3,3.5,4$~нм; 6 наборов (эталон при
-$J_0=0,\pm0.1$, DOPC, POPC, DMPC) $\times$ 2 закона $\times$ 11 радиусов $=132$
-прогона, каждый с нуля.
+\texttt{contact\_rho}$=1000$; for the linear law \texttt{contact\_rho}$=100$.
+Radii $0.7,0.8,1,1.25,1.5,1.75,2,2.5,3,3.5,4$~nm; 6 sets (reference at
+$J_0=0,\pm0.1$, DOPC, POPC, DMPC) $\times$ 2 laws $\times$ 11 radii $=132$
+runs, each from scratch.
 
-\textbf{Одномерная осесимметричная модель} (\texttt{axisym1d.py},
-\texttt{axisym1d\_curved.py}). Тот же функционал на меридиане (узлы
-$\rho_i,z_i$, угол директора $\chi_i$); зеркальная симметрия $z\to-z$ (половина
-меридиана, энергия удваивается). Азимутальная составляющая директора равна нулю,
-старт с нулевым тилтом ($\mathbf n=\mathbf N$) на четвертьокружности радиуса $h_0$,
-остальное релаксирует само; условия $n-v=1$ нет. Закреплены радиус горла
-($z=0$, директор горизонтален) и дальний край ($\rho_{\max}=r+14$~нм, $z=h_0$, директор
-вниз). Нормаль к хвостам $\mathbf N=(\sin\psi,-\cos\psi)$, директор
+\textbf{One-dimensional axisymmetric model} (\texttt{axisym1d.py},
+\texttt{axisym1d\_curved.py}). The same functional on the meridian (nodes
+$\rho_i,z_i$, director angle $\chi_i$); mirror symmetry $z\to-z$ (half of the
+meridian, the energy is doubled). The azimuthal component of the director is zero,
+the start is with zero tilt ($\mathbf n=\mathbf N$) on a quarter circle of radius $h_0$,
+the rest relaxes by itself; there is no condition $n-v=1$. The throat radius
+($z=0$, director horizontal) and the far edge ($\rho_{\max}=r+14$~nm, $z=h_0$, director
+pointing down) are fixed. The normal to the tails is $\mathbf N=(\sin\psi,-\cos\psi)$, the director is
 $\mathbf n=(\cos\chi,\sin\chi)$, $\mathbf n\!\cdot\!\mathbf N=\sin(\psi-\chi)$,
 \[
 \nabla_s\!\cdot\!\mathbf n=\chi'\,\mathbf n\!\cdot\!\mathbf N+\frac{\cos\chi}{\rho},\qquad
 J_{\mathbf n}=-\nabla_s\!\cdot\!\mathbf n,\qquad |\mathbf n-\mathbf N|^2=2-2\,\mathbf n\!\cdot\!\mathbf N .
 \]
-Растяжение~--- по эталонной площади материальных элементов, масштаб липидов $s$
-оптимизируется. Контакт: концы хвостов на плоскости $z=0$ (расширенный
-лагранжиан). Линейный закон: $Y=X+h\mathbf n$ с $h$ из закона. \texttt{curved}:
-$Y_i=(\rho^Y_i,0)$ независимы; объём элемента~--- тело вращения линейчатого
-четырёхугольника $X_iX_{i+1}Y_{i+1}Y_i$ (билинейное отображение, 2$\times$2
-Гаусс); узловое условие объёма, энергия изгиба хвоста и ограничение фокуса
-$r_e\ge0.01$ аналогичны \texttt{functional.\_curved\_tails}, но не тождественны:
-в цепочке узловые доли дают условие объёма по каждому элементу, сглаживания длины
-хвоста ($\varepsilon=0$ против 0.1 в 3D) нет, плоскость $z=0$ жёсткая (в 3D $M$
-свободна, контакт \texttt{contact\_rho}$=1000$). Точные градиент и
-гессиан (JAX), метод Ньютона с расширенным лагранжианом.
+Stretching is taken over the reference area of the material elements, the lipid scale $s$
+is optimized. Contact: tail ends on the plane $z=0$ (augmented
+Lagrangian). Linear law: $Y=X+h\mathbf n$ with $h$ from the law. \texttt{curved}:
+$Y_i=(\rho^Y_i,0)$ are independent; the element volume is the solid of revolution of the ruled
+quadrilateral $X_iX_{i+1}Y_{i+1}Y_i$ (bilinear map, 2$\times$2
+Gauss); the nodal volume condition, the tail bending energy and the focus limit
+$r_e\ge0.01$ are analogous to \texttt{functional.\_curved\_tails}, but not identical:
+in the chain the nodal shares give a volume condition on every element, there is no smoothing
+of the tail length ($\varepsilon=0$ versus 0.1 in 3D), the plane $z=0$ is rigid (in 3D $M$
+is free, contact \texttt{contact\_rho}$=1000$). Exact gradient and
+Hessian (JAX), Newton method with an augmented Lagrangian.
 
-\textbf{Модель статьи} (\texttt{paper\_model.py}). Горизонтальная область
+\textbf{The paper's model} (\texttt{paper\_model.py}). Horizontal region
 ($\rho\ge R_0$): $W_b=\int2\pi\rho K_t\{l^2[(n'+\tfrac n\rho+J_0)^2-J_0^2]+t^2+A\alpha^2\}d\rho$,
-$t=n+\tfrac{h^2}{2}(n''+\tfrac{n'}{\rho}-\tfrac{n}{\rho^2})+h\alpha'$. Вертикальная
-($|z|\le Z_0$): плотность Eq.~9 с $R=R_v+u(z)$, $\beta=0$, раскладывается до
-второго порядка по $(u,u',v,v')$ около цилиндра $R_v$ (автодифференцирование).
-Условия: $H(R_0)=Z_0$, $R(Z_0)=R_0$, $n(R_0)-v(Z_0)=1$, $v(0)=0$, $R(0)=r$,
-$n=\alpha=0$ на бесконечности. При фиксированных $(R_0,Z_0)$ задача квадратична
-(одна линейная система на неравномерной сетке), $(R_0,Z_0)$ минимизируются.
-\textbf{Статья не называет $R_v$.} Перебор показал, что $R_v=r+h$
-воспроизводит кривые статьи (разд.~3); это реконструкция одного параметра.
+$t=n+\tfrac{h^2}{2}(n''+\tfrac{n'}{\rho}-\tfrac{n}{\rho^2})+h\alpha'$. Vertical region
+($|z|\le Z_0$): the density of Eq.~9 with $R=R_v+u(z)$, $\beta=0$, expanded to
+second order in $(u,u',v,v')$ around the cylinder $R_v$ (automatic differentiation).
+Conditions: $H(R_0)=Z_0$, $R(Z_0)=R_0$, $n(R_0)-v(Z_0)=1$, $v(0)=0$, $R(0)=r$,
+$n=\alpha=0$ at infinity. For fixed $(R_0,Z_0)$ the problem is quadratic
+(one linear system on a non-uniform mesh), and $(R_0,Z_0)$ are minimized.
+\textbf{The paper does not name $R_v$.} A scan showed that $R_v=r+h$
+reproduces the paper's curves (Sec.~3); this is a reconstruction of one parameter.
 
-\section{Проверки реализаций}
+\section{Checks of the implementations}
 
-\textbf{Модель статьи воспроизводит статью.} При $R_v=r+h$ она совпадает со
-всеми оцифрованными кривыми (Рис.~3D, 4A, 5A) для $r\ge1$~нм
-(7--9 радиусов на набор), максимум 1.04~kT:
+\textbf{The paper's model reproduces the paper.} At $R_v=r+h$ it agrees with
+all digitized curves (Figs.~3D, 4A, 5A) for $r\ge1$~nm
+(7--9 radii per set), with a maximum of 1.04~kT:
 \begin{table}[H]\centering\small
 \input{akimov_figs/tab_paper_fit.tex}
-\caption{Отклонение модели статьи ($R_v=r+h$) от оцифровки, kT.}\label{tab:fit}
+\caption{Deviation of the paper's model ($R_v=r+h$) from the digitization, kT.}\label{tab:fit}
 \end{table}
-Подгонка резкая: для эталона при $r=1.5/2/3$ нм ошибка при $R_v=r+0.75h$ равна
-$-4.4/-5.3/-6.0$~kT, при $r+1.25h$ равна $+2.7/+3.9/+4.7$~kT, при $R_v=R_0$
-энергия $17.3/14.7/18.8$~kT (на 14--17~kT ниже статьи); допуск около
-$\pm0.06h\approx0.12$~нм. При $R_v=r+h$ профиль отходит от опорного цилиндра
-на $|u|_{\max}=h=2$~нм (около половины $R_v$), что противоречит предположению
-статьи $u\ll R_v$. Сходимость по сетке $\approx0.04$~kT. Оцифровка надёжна
-($\pm1$~kT) при $r\ge1$~нм; левые ветви (рост до пика) и Рис.~5A при
-$r<0.9$ не использовались, пик Рис.~3D занижен на $\approx1$~kT.
+The fit is sharp: for the reference at $r=1.5/2/3$ nm the error at $R_v=r+0.75h$ is
+$-4.4/-5.3/-6.0$~kT, at $r+1.25h$ it is $+2.7/+3.9/+4.7$~kT, at $R_v=R_0$
+the energy is $17.3/14.7/18.8$~kT (14--17~kT below the paper); the tolerance is about
+$\pm0.06h\approx0.12$~nm. At $R_v=r+h$ the profile departs from the reference cylinder
+by $|u|_{\max}=h=2$~nm (about half of $R_v$), which contradicts the paper's assumption
+$u\ll R_v$. Mesh convergence $\approx0.04$~kT. The digitization is reliable
+($\pm1$~kT) for $r\ge1$~nm; the left branches (the rise to the peak) and Fig.~5A at
+$r<0.9$ were not used, the peak of Fig.~3D is underestimated by $\approx1$~kT.
 
-\textbf{Одномерные модели совпадают с 3D-решателем.}
+\textbf{The one-dimensional models agree with the 3D solver.}
 \begin{table}[H]\centering\small
 \input{akimov_figs/tab_verif.tex}
-\caption{$W_{\rm 1D}-W_{\rm 3D}$, kT, по сошедшимся точкам 3D (разность со знаком: среднее, rms, максимум модуля).}\label{tab:verif}
+\caption{$W_{\rm 1D}-W_{\rm 3D}$, kT, over the converged 3D points (signed difference: mean, rms, maximum modulus).}\label{tab:verif}
 \end{table}
-Одномерная энергия систематически ниже на $0.3$--$0.4$~kT (причина не
-исследована; кандидаты~--- регуляризации 3D), максимум 1.0~kT. Это проверка
-реализации и дискретизации на одном функционале (с оговорками предыдущего
-раздела), но не проверка самой физики. Одномерная модель сходится по сетке и внешнему радиусу $\le0.15$~kT
-(базовая сетка $d_0=0.04$, рост 1.04, шаг $\le0.4$~нм; тонкая $0.02/1.02/0.2$,
-грубая $0.08/1.06/0.6$, $\rho_{\max}=r+24$; три набора точек). Одномерный
-\texttt{curved} получается и при $r\le1$~нм, где 3D не сошёлся.
+The one-dimensional energy is systematically lower by $0.3$--$0.4$~kT (the cause has not been
+investigated; candidates are the 3D regularizations), maximum 1.0~kT. This is a check of
+the implementation and discretization on one functional (with the caveats of the previous
+section), but not a check of the physics itself. The one-dimensional model converges in mesh and outer radius to $\le0.15$~kT
+(base mesh $d_0=0.04$, growth 1.04, step $\le0.4$~nm; fine $0.02/1.02/0.2$,
+coarse $0.08/1.06/0.6$, $\rho_{\max}=r+24$; three sets of points). The one-dimensional
+\texttt{curved} is obtained also at $r\le1$~nm, where the 3D solver did not converge.
 
-\textbf{Прочие проверки 3D} (две точки на закон; эталон $r=1.25,2$, DMPC $r=2$,
-DOPC $r=1.5$): сетка $\times2$ и $\times0.5$, внешний радиус 12~нм, начальная
-форма ободка ($2$ и $4.5$ нм):
+\textbf{Other 3D checks} (two points per law; reference $r=1.25,2$, DMPC $r=2$,
+DOPC $r=1.5$): mesh $\times2$ and $\times0.5$, outer radius 12~nm, initial
+rim shape ($2$ and $4.5$ nm):
 \begin{table}[H]\centering\small
 \input{akimov_figs/tab_checks.tex}
 \caption{3D, $F_{\rm phys}$, kT.}
 \end{table}
-Для линейного закона разброс $\le0.55$~kT, для \texttt{curved} до $+1.0$~kT
-(сетка) и $+1.6$~kT (внешний радиус). Скан <<вверх и вниз по радиусу>> не делался:
-радиус закреплён, каждая точка строится заново.
+For the linear law the spread is $\le0.55$~kT, for \texttt{curved} up to $+1.0$~kT
+(mesh) and $+1.6$~kT (outer radius). A ``scan up and down in the radius'' was not done:
+the radius is fixed and each point is built anew.
 
-\textbf{Сходимость 3D-скана.} Из 132 прогонов сошлись 111; 21 нет, все при
-$r\le1$~нм: 13 по \texttt{line\_search\_failed} (на \texttt{mesh\_relax}), 2 по лимиту
-итераций и 6 ошибок старта (эталоны при $r=0.7$: при $h=2$~нм начальная толщина
-отрицательна). Грубая сетка
-($14/22/64$) сошлась в 10 из 19 повторов и отличается от базовых значений на
-1.3--13.2~kT. Для $r\ge1.25$~нм сошлись все точки. Среднее время прогона 5.0~мин.
+\textbf{Convergence of the 3D scan.} Of 132 runs, 111 converged; 21 did not, all at
+$r\le1$~nm: 13 by \texttt{line\_search\_failed} (in \texttt{mesh\_relax}), 2 by the iteration
+limit and 6 start errors (reference at $r=0.7$: at $h=2$~nm the initial thickness
+is negative). The coarse mesh
+($14/22/64$) converged in 10 of 19 repeats and differs from the base values by
+1.3--13.2~kT. For $r\ge1.25$~nm all points converged. Mean run time 5.0~min.
 
-\section{Результаты}
+\section{Results}
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.72\textwidth]{akimov_figs/ref.png}
-\caption{Эталон, $J_0=0$: статья (чёрная), модель статьи (зелёная, совпадает
-с ней), линейный закон (синяя: 1D, крестики: 3D), \texttt{curved} (оранжевая: 1D,
-плюсы: 3D). Оцифровка статьи при $r>3$~нм~--- Рис.~5A.}
+\caption{Reference, $J_0=0$: paper (black), paper's model (green, coincides
+with it), linear law (blue: 1D, crosses: 3D), \texttt{curved} (orange: 1D,
+pluses: 3D). The paper's digitization at $r>3$~nm is Fig.~5A.}
 \end{figure}
 
 \begin{figure}[H]\centering
 \includegraphics[width=\textwidth]{akimov_figs/all.png}
-\caption{Все шесть наборов; обозначения как на предыдущем рисунке.}
+\caption{All six sets; notation as in the previous figure.}
 \end{figure}
 
 
@@ -185,216 +185,216 @@ $r\le1$~нм: 13 по \texttt{line\_search\_failed} (на \texttt{mesh\_relax}),
 
 \begin{table}[H]\centering\footnotesize
 \input{akimov_figs/tab_main.tex}
-\caption{$W$, kT. <<--->>: нет данных (оцифровки или сошедшего 3D).}
+\caption{$W$, kT. ``--'': no data (digitization or converged 3D).}
 \end{table}
 
-Отношение модель/статья (одномерные модели, значения в приложении):
+Ratio model/paper (one-dimensional models, values in the appendix):
 \begin{itemize}
-\item \textbf{Линейный закон} при $r=3$~нм: 1.6 (эталон), 1.9 (DOPC), 1.8 (POPC),
-1.7 (DMPC), 1.9 ($J_0=-0.1$), 0.86 ($J_0=+0.1$). При $r=2$: 1.01, 1.6, 1.3,
-1.03, 1.6, 0.34. При $r=1.25$: 0.55, 0.98, 0.68, 0.42, 1.0, 0.21. Совпадение
-при $r\approx2$ для эталона и DMPC~--- пересечение кривых разной формы. Эталон при
-$r=4$: 85.6 против 44.9~kT.
-\item \textbf{\texttt{curved}} при $r=3$~нм: 2.2, 2.3, 2.2, 2.5, 2.4, 1.9; при
-$r=2$: 1.55, 2.0, 1.8, 1.8, 2.1, 0.97; при $r=1.25$: 0.95, 1.4, 1.1, 0.94, 1.45,
-0.58. Эталон при $r=4$: 112.7 против 44.9~kT. При $r=1.25$~нм \texttt{curved} ближе
-к статье, чем линейный закон, у эталона ($J_0=0$ и $+0.1$), POPC, DMPC; у DOPC и
-эталона с $J_0=-0.1$ ближе линейный. При больших $r$ \texttt{curved} дальше.
-\item \textbf{Модель статьи} при $R_v=r+h$ совпадает со статьёй (табл.~\ref{tab:fit}).
+\item \textbf{Linear law} at $r=3$~nm: 1.6 (reference), 1.9 (DOPC), 1.8 (POPC),
+1.7 (DMPC), 1.9 ($J_0=-0.1$), 0.86 ($J_0=+0.1$). At $r=2$: 1.01, 1.6, 1.3,
+1.03, 1.6, 0.34. At $r=1.25$: 0.55, 0.98, 0.68, 0.42, 1.0, 0.21. The agreement
+at $r\approx2$ for the reference and DMPC is a crossing of curves of different shape. Reference at
+$r=4$: 85.6 versus 44.9~kT.
+\item \textbf{\texttt{curved}} at $r=3$~nm: 2.2, 2.3, 2.2, 2.5, 2.4, 1.9; at
+$r=2$: 1.55, 2.0, 1.8, 1.8, 2.1, 0.97; at $r=1.25$: 0.95, 1.4, 1.1, 0.94, 1.45,
+0.58. Reference at $r=4$: 112.7 versus 44.9~kT. At $r=1.25$~nm \texttt{curved} is closer
+to the paper than the linear law for the reference ($J_0=0$ and $+0.1$), POPC, DMPC; for DOPC and
+the reference with $J_0=-0.1$ the linear law is closer. At larger $r$ \texttt{curved} is farther.
+\item \textbf{The paper's model} at $R_v=r+h$ coincides with the paper (Tab.~\ref{tab:fit}).
 \end{itemize}
-Порядок липидов DMPC $<$ POPC $<$ DOPC выполнен обеими нашими моделями при всех
-$r$ на сошедшихся точках. У статьи при $r\le1.5$~нм POPC выше DOPC на 4.3 / 2.1 / 0.4~kT
-($r=1/1.25/1.5$), у нас DOPC выше POPC на 6.2--12.0~kT (оба закона). Знак
-влияния $J_0$ (порядок $W(-0.1)>W(0)>W(+0.1)$) согласован со статьёй при $r\gtrsim1.8$~нм: у статьи при меньших $r$
-вклад $J_0$ обратный.
+The lipid order DMPC $<$ POPC $<$ DOPC holds in both of our models at all
+$r$ on the converged points. In the paper at $r\le1.5$~nm POPC is above DOPC by 4.3 / 2.1 / 0.4~kT
+($r=1/1.25/1.5$), in ours DOPC is above POPC by 6.2--12.0~kT (both laws). The sign of the
+influence of $J_0$ (order $W(-0.1)>W(0)>W(+0.1)$) agrees with the paper at $r\gtrsim1.8$~nm: in the paper at smaller $r$
+the contribution of $J_0$ is reversed.
 
-\textbf{Минимумы.} Метастабильного минимума статьи ($r_0\approx1.9$~нм для
-эталона) нет ни в одной из наших моделей. У одномерных моделей есть лишь едва
-заметные минимумы глубиной 0.1--0.8~kT, сравнимой с расхождением 1D и 3D:
-эталон при $r=1.0$ (линейный 16.8 против 17.1 слева; \texttt{curved} 28.9 против 29.0),
-$J_0=+0.1$ (линейный 7.2 при $r=1.5$ против 7.5; \texttt{curved} 20.6 при $1.25$ против
-21.4), DMPC при $0.8$ нм (линейный 7.4 против 7.7; \texttt{curved} 17.2 против 17.3);
-при $r<1$~нм у статьи другая ветвь (гидрофобный дефект).
+\textbf{Minima.} The paper's metastable minimum ($r_0\approx1.9$~nm for the
+reference) is absent in all of our models. The one-dimensional models have only barely
+noticeable minima of depth 0.1--0.8~kT, comparable to the 1D--3D discrepancy:
+reference at $r=1.0$ (linear 16.8 versus 17.1 on the left; \texttt{curved} 28.9 versus 29.0),
+$J_0=+0.1$ (linear 7.2 at $r=1.5$ versus 7.5; \texttt{curved} 20.6 at $1.25$ versus
+21.4), DMPC at $0.8$ nm (linear 7.4 versus 7.7; \texttt{curved} 17.2 versus 17.3);
+at $r<1$~nm the paper has a different branch (hydrophobic defect).
 
-\section{Чувствительность \texttt{curved} к $k_b$}
+\section{Sensitivity of \texttt{curved} to $k_b$}
 
 \begin{figure}[H]\centering
 \includegraphics[width=\textwidth]{akimov_figs/kb.png}
-\caption{Одномерный \texttt{curved}: $W$ от $k_b$ (линия оранжевая), значение статьи (чёрная),
-линейный закон (синий пунктир). 3D даёт те же числа в пределах 0.4~kT (эталон, $r=2$: 39.4 / 45.8 /
-54.0 / 62.6 / 66.7 / 69.1 при $k_b=3/5/10/25/50/100$; у DOPC при $r=1.5$ до 0.52~kT, 3D выше).}
+\caption{One-dimensional \texttt{curved}: $W$ versus $k_b$ (orange line), the paper's value (black),
+linear law (blue dashed). 3D gives the same numbers within 0.4~kT (reference, $r=2$: 39.4 / 45.8 /
+54.0 / 62.6 / 66.7 / 69.1 at $k_b=3/5/10/25/50/100$; for DOPC at $r=1.5$ up to 0.52~kT, 3D higher).}
 \end{figure}
 
 
 
-Энергия растёт с $k_b$ от 20.5~kT ($k_b=0.3$) до 71.4~kT ($k_b=1000$, прямые
-хвосты) у эталона при $r=2$. Значение статьи 30.7~kT достигается при
-$k_b\approx1.5$ (вместо $3B/h^2=6$), но это ниже оценки $k_b=5$--$50$ и ниже $k_t=9.66$,
-где по \texttt{docs/curved\_tails\_thickness\_law.tex} хорда хвоста частично обходит
-тилтовый модуль и возникает нелокальный перенос объёма, то есть режим нефизичен. Но у DOPC при $r=1.5$ (статья 37.5) и у
-эталона при $r=4$ (статья 44.9) ни одно $k_b$ из проверенных ($0.3$--$1000$) не даёт
-значения статьи (минимум 40.4 и 66.2~kT при $k_b=0.3$; меньшие $k_b$ не считались). Значит, одним $k_b$ расхождение не снимается.
+The energy grows with $k_b$ from 20.5~kT ($k_b=0.3$) to 71.4~kT ($k_b=1000$, straight
+tails) for the reference at $r=2$. The paper's value 30.7~kT is reached at
+$k_b\approx1.5$ (instead of $3B/h^2=6$), but this is below the estimate $k_b=5$--$50$ and below $k_t=9.66$,
+where according to \texttt{docs/curved\_tails\_thickness\_law.tex} the tail chord partly bypasses the
+tilt modulus and a nonlocal volume transfer arises, i.e.\ the regime is unphysical. But for DOPC at $r=1.5$ (paper 37.5) and for the
+reference at $r=4$ (paper 44.9) no $k_b$ of those tested ($0.3$--$1000$) gives
+the paper's value (minimum 40.4 and 66.2~kT at $k_b=0.3$; smaller $k_b$ were not computed). Hence a single $k_b$ does not remove the discrepancy.
 
-\section{Откуда расхождение}
+\section{Where the discrepancy comes from}
 
 \begin{itemize}
-\item \textbf{Не ошибка 3D и не сетка}: 3D и 1D совпадают в обоих законах
-(разд.~3), сетка и внешний радиус не влияют (до 1.6~kT у \texttt{curved}).
-\item \textbf{Модель статьи сильно зависит от неназванной точки разложения
-$R_v$:} для эталона при $r=1.9$ энергия минимума равна $1.5/10.7/19.0/30.4$~kT при
-$R_v=r/r{+}0.25h/r{+}0.5h/r{+}h$, при $r=3$ нм~--- $7.0/15.4/23.0/35.4$~kT.
-Статье соответствует $R_v=r+h$ (подгонка, отклонение до 1.04~kT).
-\item \textbf{Оценка усечения.} На найденном профиле точная
-плотность Eq.~9 вместо квадратичной даёт для эталона ($r=1.9$) вертикальную часть
-2.6 вместо 23.2~kT (полная энергия 9.7 вместо 30.4), для $r=3$ 1.0 вместо 23.0
-(13.4 вместо 35.4), для DMPC ($r=2$) $-0.1$ вместо 16.0 (5.1 вместо 21.2). Профиль
-под точную плотность не пересчитывался, так что это оценка величины усечения
-(порядка 20~kT), не точная энергия.
-\item \textbf{Условие сопряжения} $n-v=1$: замена константы на $\pi/2$ при
-$R_v=r+h$ поднимает энергию эталона при $r=2$ с 30.5 до 80.4~kT (в 2.6 раза). Это
-показывает чувствительность модели к константе, но не является точным сопряжением
-(непрерывность проекций единичного директора не проверялась), проверено на
-одном наборе и одном $R_v$. Результат уходит выше нелинейных моделей (31 и 48~kT),
-поэтому изменением константы расхождение не снимается.
-\item \textbf{Замыкание.} Одномерный линейный закон без контакта хвостов (хвосты
-свободны) даёт на 9--64~kT меньше, чем с контактом (эталон: 13.4 против 31.0 при
-$r=2$; 47.6 против 85.6 при $r=4$), у $J_0=+0.1$ отрицательные значения; статью
-он не воспроизводит. Промежуточное замыкание (контакт только за стыком $R_0$,
-режим как в статье) не считалось в общем скане; пробный скан стыка для эталона
-при $r=3$ (\texttt{junction\_scan.py}, вывод в \texttt{data/junction\_scan\_ref\_3.0.txt}) даёт
-падение с 56.4 до 41.3~kT, ни один стык не даёт 35.7.
+\item \textbf{Not a 3D error and not the mesh}: 3D and 1D agree in both laws
+(Sec.~3), the mesh and the outer radius do not matter (up to 1.6~kT for \texttt{curved}).
+\item \textbf{The paper's model depends strongly on the unnamed expansion point
+$R_v$:} for the reference at $r=1.9$ the minimum energy is $1.5/10.7/19.0/30.4$~kT at
+$R_v=r/r{+}0.25h/r{+}0.5h/r{+}h$, at $r=3$ nm it is $7.0/15.4/23.0/35.4$~kT.
+The paper corresponds to $R_v=r+h$ (fit, deviation up to 1.04~kT).
+\item \textbf{Estimate of the truncation.} On the profile found, the exact
+density of Eq.~9 instead of the quadratic one gives for the reference ($r=1.9$) a vertical part
+of 2.6 instead of 23.2~kT (total energy 9.7 instead of 30.4), for $r=3$ 1.0 instead of 23.0
+(13.4 instead of 35.4), for DMPC ($r=2$) $-0.1$ instead of 16.0 (5.1 instead of 21.2). The profile
+was not recomputed for the exact density, so this is an estimate of the size of the truncation
+(of order 20~kT), not an exact energy.
+\item \textbf{Matching condition} $n-v=1$: replacing the constant by $\pi/2$ at
+$R_v=r+h$ raises the reference energy at $r=2$ from 30.5 to 80.4~kT (by a factor 2.6). This
+shows the sensitivity of the model to the constant, but is not an exact matching
+(continuity of the projections of the unit director was not checked); it was tested on
+one set and one $R_v$. The result goes above the nonlinear models (31 and 48~kT),
+so the discrepancy is not removed by changing the constant.
+\item \textbf{Closure.} The one-dimensional linear law without tail contact (tails
+free) gives 9--64~kT less than with contact (reference: 13.4 versus 31.0 at
+$r=2$; 47.6 versus 85.6 at $r=4$), for $J_0=+0.1$ the values are negative; it does not
+reproduce the paper. An intermediate closure (contact only beyond the junction $R_0$,
+a regime as in the paper) was not computed in the general scan; a trial junction scan for the reference
+at $r=3$ (\texttt{junction\_scan.py}, output in \texttt{data/junction\_scan\_ref\_3.0.txt}) gives
+a drop from 56.4 to 41.3~kT, no junction gives 35.7.
 \end{itemize}
 
-\section{Пора бесконечного радиуса: прямая кромка}
+\section{Pore of infinite radius: straight edge}
 
-Отдельная топология: плоская мембрана, один край которой~--- прямая кромка
-(трансляционно-инвариантная полоса, $r\to\infty$). Линейное натяжение
-$\gamma=E/L_y$ (пН; $1$~кT/нм$=4.14$~пН). Модель \texttt{strip1d.py} повторяет
-меридиональный функционал без осевой симметрии (элемент площади $dA=\ell$, без
-$\cos\chi/\rho$), замыкание \texttt{strict}, законы \texttt{linear} и \texttt{curved},
-дальний край при $L=14$~нм. Для каждого сетапа берутся три старта (прямой, продолжение по $J_0$ за 3 и 6 шагов),
-из них отбрасываются состояния, не удовлетворяющие связям или с нефизичной геометрией
-($h<0.9$~нм, энергии порядка $-10^{100}$), и выбирается наименьшая энергия. Для
-выбранных состояний проверено второе условие: редуцированный гессиан лагранжиана на
-касательном пространстве связей положительно определён (локальный минимум), кроме
-отмеченного случая.
-Модель статьи в полосе~--- её наклон $\gamma_\infty=(E(12)-E(9))/(2\pi\cdot3)$
-при $R_v=r+h$.
+A separate topology: a flat membrane, one edge of which is a straight rim
+(a translation-invariant strip, $r\to\infty$). Line tension
+$\gamma=E/L_y$ (pN; $1$~kT/nm$=4.14$~pN). The model \texttt{strip1d.py} repeats
+the meridional functional without axial symmetry (area element $dA=\ell$, without
+$\cos\chi/\rho$), the \texttt{strict} closure, laws \texttt{linear} and \texttt{curved},
+far edge at $L=14$~nm. For each setup three starts are taken (straight, continuation in $J_0$ in 3 and 6 steps),
+of which states that violate the constraints or have unphysical geometry are discarded
+($h<0.9$~nm, energies of order $-10^{100}$), and the lowest energy is chosen. For
+the chosen states the second condition was checked: the reduced Hessian of the Lagrangian on the
+tangent space of the constraints is positive definite (local minimum), except for the
+case noted.
+The paper's model in the strip is its slope $\gamma_\infty=(E(12)-E(9))/(2\pi\cdot3)$
+at $R_v=r+h$.
 
 \begin{table}[H]\centering\small
 \input{akimov_figs/tab_strip_energy.tex}
-\caption{Линейное натяжение $\gamma$, пН. <<Статья (фиг.)>>~--- асимптоты статьи
-(Рис.~4B для DOPC, POPC, DMPC; Рис.~5B для эталона, читались на глаз, $\pm1$~пН).
-<<Модель статьи, наклон>>~--- наша реализация её модели. <<Осес.>>~--- наклон
-осесимметричной поры (тот же функционал, другая геометрия). $^*$~разброс по допустимым
-стартам. Эталон $J_0=+0.1$ с \texttt{linear}: 12.7~пН~--- локальный минимум
-(редуцированный гессиан положительно определён); 25.9~пН~--- седло (два отрицательных
-собственных значения), значение не минимум. У эталона $J_0=0$ с \texttt{linear} оба
-старта дают локальные минимумы (22.2 и 23.0). Для \texttt{curved} устойчивость
-выбранных состояний не проверена.}\label{tab:strip}
+\caption{Line tension $\gamma$, pN. ``Paper (fig.)'' are the paper's asymptotes
+(Fig.~4B for DOPC, POPC, DMPC; Fig.~5B for the reference, read by eye, $\pm1$~pN).
+``Paper model, slope'' is our implementation of its model. ``Axisym.'' is the slope of the
+axisymmetric pore (same functional, different geometry). $^*$~spread over the admissible
+starts. Reference $J_0=+0.1$ with \texttt{linear}: 12.7~pN is a local minimum
+(the reduced Hessian is positive definite); 25.9~pN is a saddle (two negative
+eigenvalues), the value is not a minimum. For the reference $J_0=0$ with \texttt{linear} both
+starts give local minima (22.2 and 23.0). For \texttt{curved} the stability of the
+chosen states was not checked.}\label{tab:strip}
 \end{table}
 
-Что видно:
+What is seen:
 \begin{itemize}
-\item Модель статьи в полосе воспроизводит все шесть асимптот статьи в пределах
-$\approx0.8$~пН (16.4 / 9.8 / 3.2 / 23.0 / 17.9 / 7.1 против 16.5 / 10 / 3.6 / 22.2 /
-17.9 / 7.2). Эталон для сравнения корректен.
-\item Полоса и осесимметричная пора согласуются в пределах 1.2~пН для всех
-шести наборов и обоих законов: геометрия модели согласована.
-\item Наш линейный закон даёт $\gamma$ в 2--3.5 раза выше статьи (DOPC 45 против
-22; эталон $J_0=0$: 22 против 10; $J_0=+0.1$: 13 против 3.6). \texttt{curved} ещё
-выше на 1.8--3.3~пН. Расхождение~--- то же, что и при конечных $r$, и не зависит
-от геометрии.
+\item The paper's model in the strip reproduces all six asymptotes of the paper within
+$\approx0.8$~pN (16.4 / 9.8 / 3.2 / 23.0 / 17.9 / 7.1 versus 16.5 / 10 / 3.6 / 22.2 /
+17.9 / 7.2). The reference for comparison is correct.
+\item The strip and the axisymmetric pore agree within 1.2~pN for all
+six sets and both laws: the model geometry is consistent.
+\item Our linear law gives $\gamma$ 2--3.5 times higher than the paper (DOPC 45 versus
+22; reference $J_0=0$: 22 versus 10; $J_0=+0.1$: 13 versus 3.6). \texttt{curved} is still
+higher by 1.8--3.3~pN. The discrepancy is the same as for finite $r$ and does not depend
+on geometry.
 \end{itemize}
 
-\subsection*{Профили вдоль нейтральной поверхности}
+\subsection*{Profiles along the neutral surface}
 
-Координата $s$ отсчитывается по нейтральной поверхности от кромки ($s=0$) в обе
-стороны: $s<0$~--- верхний монослой, $s>0$~--- симметричный нижний. Показаны узловые
-значения: кривизна $J_{\mathbf n}$, относительная деформация площади $\alpha$,
-толщина $h$, угол директора $\chi$ (от горизонтали у кромки) и плотность энергии
-$w$ на единицу узловой площади с учётом обоих монослоёв (для \texttt{curved}~--- с
-энергией изгиба хвоста). Шкала $w$ логарифмическая.
+The coordinate $s$ is measured along the neutral surface from the rim ($s=0$) in both
+directions: $s<0$ is the upper monolayer, $s>0$ is the symmetric lower one. Nodal
+values are shown: curvature $J_{\mathbf n}$, relative area strain $\alpha$,
+thickness $h$, director angle $\chi$ (from the horizontal at the rim) and the energy density
+$w$ per unit nodal area including both monolayers (for \texttt{curved}, with the
+tail bending energy). The scale of $w$ is logarithmic.
 
-Модель статьи на том же рисунке~--- её решение при $r=12$~нм (наклон, совпадающий с
-асимптотой), ободок и плоская часть вдоль одной дуги: от экватора по вертикальной
-области до стыка $(R_0,Z_0)$, затем по горизонтальной. Кривизна и угол директора
-вычисляются по её уравнениям (вертикаль: $J_{\mathbf n}=-(v'+1/R)$; горизонталь:
-$J_{\mathbf n}=-(n'+n/\rho)$), толщина~--- по её линейному закону, плотность~--- по
-её функционалу (точная плотность вертикальной части, без квадратичного разложения).
-Нормировка проверена: квадратичная плотность модели статьи (из которой считается $W$) даёт $156.02$~кТ, что совпадает с $W$ с точностью $0.002$~кТ. Точная локальная плотность того же профиля, которая показана на рисунке, даёт $141.5$~кТ; разница~--- квадратичное разложение вертикальной области. Выбросы $J$, $\alpha$, $h$, $w$ на стыке ($s\approx\pm2.3$~нм) отражают излом директора: угол директора скачет на $\approx0.5$~рад (эталон: $n(R_0)=0.338$, $v(Z_0)=-0.662$). Это прямое следствие условия сопряжения $n(R_0)-v(Z_0)=1$ статьи, а не ошибка счёта: в модели статьи директор на стыке не непрерывен.
+The paper's model on the same figure is its solution at $r=12$~nm (slope coinciding with the
+asymptote), the rim and the flat part along one arc: from the equator along the vertical
+region to the junction $(R_0,Z_0)$, then along the horizontal one. The curvature and the director angle
+are computed from its equations (vertical: $J_{\mathbf n}=-(v'+1/R)$; horizontal:
+$J_{\mathbf n}=-(n'+n/\rho)$), the thickness from its linear law, the density from
+its functional (the exact density of the vertical part, without the quadratic expansion).
+The normalization was checked: the quadratic density of the paper's model (from which $W$ is computed) gives $156.02$~kT, which agrees with $W$ to $0.002$~kT. The exact local density of the same profile, which is shown in the figure, gives $141.5$~kT; the difference is the quadratic expansion of the vertical region. The spikes of $J$, $\alpha$, $h$, $w$ at the junction ($s\approx\pm2.3$~nm) reflect a kink of the director: the director angle jumps by $\approx0.5$~rad (reference: $n(R_0)=0.338$, $v(Z_0)=-0.662$). This is a direct consequence of the paper's matching condition $n(R_0)-v(Z_0)=1$, not a computational error: in the paper's model the director is not continuous at the junction.
 
 \begin{figure}[H]\centering
 \includegraphics[width=\textwidth]{akimov_figs/profile_strip.png}
-\caption{Прямая кромка, эталон ($J_0=0$): наши модели (сплошные: \texttt{linear} синим,
-\texttt{curved} оранжевым) и модель статьи (пунктир, $r=12$~нм). Профиль симметричен; выступ
-нейтральной поверхности у кромки затем выравнивается к $h_0$ на расстоянии $\approx10$~нм.}\label{fig:pstrip}
+\caption{Straight edge, reference ($J_0=0$): our models (solid: \texttt{linear} blue,
+\texttt{curved} orange) and the paper's model (dashed, $r=12$~nm). The profile is symmetric; the bulge
+of the neutral surface at the rim then levels off to $h_0$ at a distance of $\approx10$~nm.}\label{fig:pstrip}
 \end{figure}
 
 \begin{figure}[H]\centering
 \includegraphics[width=\textwidth]{akimov_figs/profile_axi_r2.png}
-\caption{Осесимметричная пора, $r=2$~нм, эталон ($J_0=0$): наши модели (сплошные: \texttt{linear}
-синим, \texttt{curved} оранжевым) и модель статьи (пунктир, $R_v=r+h$). Для модели статьи
-показана точная локальная плотность профиля: её интеграл даёт $9.4$~кТ против $W=30.5$~кТ,
-разница~--- квадратичное разложение вертикальной области при $r=2$~нм. Узловое осреднение даёт
-пик $\alpha\approx0.08$ у кромки (артефакт узлового осреднения, на энергию не влияет).}\label{fig:paxi}
+\caption{Axisymmetric pore, $r=2$~nm, reference ($J_0=0$): our models (solid: \texttt{linear}
+blue, \texttt{curved} orange) and the paper's model (dashed, $R_v=r+h$). For the paper's model
+the exact local density of the profile is shown: its integral gives $9.4$~kT versus $W=30.5$~kT,
+the difference is the quadratic expansion of the vertical region at $r=2$~nm. Nodal averaging gives
+a peak $\alpha\approx0.08$ at the rim (an artifact of nodal averaging, it does not affect the energy).}\label{fig:paxi}
 \end{figure}
 
 
 
-\subsection*{Энергии осесимметричной поры тех же сетапов}
+\subsection*{Energies of the axisymmetric pore for the same setups}
 
-Для сравнения с полосой приведены энергии осесимметричной поры тех же наборов:
+For comparison with the strip, the energies of the axisymmetric pore for the same sets are given:
 
 \begin{table}[H]\centering\small
 \input{akimov_figs/tab_axi_energy.tex}
-\caption{$W$, kT, осесимметричная пора. Модель статьи~--- наша реализация при $R_v=r+h$.}\label{tab:axi}
+\caption{$W$, kT, axisymmetric pore. The paper's model is our implementation at $R_v=r+h$.}\label{tab:axi}
 \end{table}
 
 
-\section{Выводы}
+\section{Conclusions}
 
 \begin{itemize}
-\item На ваш вопрос: да, цифры статьи сравниваются с тремя моделями, но с
-уточнениями. \texttt{curved}~--- сохранение объёма по узловым долям плюс $k_b$,
-которого нет в статье (результат сильно от него зависит; точный закон только при
-$k_b\to\infty$). <<Модель статьи>>~--- не только сопряжение директоров, а пять
-приближений: сопряжение, разложение около неназванного $R_v$, отсутствие контакта
-хвостов, независимое поле $\alpha$, малонаклонная геометрия; вклад последних двух не
-оценён.
-\item Модель статьи воспроизведена (до 1.04~kT, только при $R_v=r+h$, подгонка), и её цифры
-нельзя считать точной энергией её же функционала: по оценке усечения (порядка
-20~kT, профиль не пересчитан) и зависимости от $R_v$ они определяются усечённым
-разложением. Нелинейные модели с тем же функционалом (линейный закон:
-31, 56, 86~kT при $r=2,3,4$ у эталона; \texttt{curved}: 48, 78, 113) лежат выше
-статьи (31, 36, 45) при $r\ge2.5$.
-\item Совпадение линейного закона со статьёй при $r\approx2$ для $J_0=0$~---
-пересечение кривых. \texttt{curved} при $r\le1.5$~нм ближе к статье, чем линейный закон,
-только у эталона ($J_0=0$ и $+0.1$) и DMPC, у DOPC, POPC и $J_0=-0.1$ ближе линейный;
-при $r\ge2$ \texttt{curved} сильно завышает, а значение $k_b$, подгоняющее $r=2$,
-не подходит для $r=4$.
-\item Оговорки: сравнение при $r<1$~нм не делалось (гидрофобный дефект,
-несошедшиеся 3D-точки); восстановление $R_v=r+h$ проверено на шести наборах, но
-остаётся подгонкой; закон \texttt{exact} не рассматривался; 1D-энергии ниже
-3D на 0.3--0.4~kT систематически (причина не изучена).
-\item Для прямой кромки (бесконечный радиус) наш линейный закон даёт $\gamma$ в 2--3.5 раза
-выше статьи, а её модель при $R_v=r+h$ воспроизводит все асимптоты статьи (табл.~\ref{tab:strip}).
+\item In answer to your question: yes, the paper's numbers are compared with three models, but with
+qualifications. \texttt{curved} is volume conservation by nodal shares plus $k_b$,
+which is absent in the paper (the result depends strongly on it; the exact law only as
+$k_b\to\infty$). The ``paper's model'' is not only the director matching but five
+approximations: the matching, the expansion around the unnamed $R_v$, the absence of tail
+contact, the independent $\alpha$ field, the small-slope geometry; the contribution of the last two has not been
+estimated.
+\item The paper's model is reproduced (to 1.04~kT, only at $R_v=r+h$, a fit), and its numbers
+cannot be considered the exact energy of its own functional: according to the truncation estimate (of order
+20~kT, profile not recomputed) and the dependence on $R_v$ they are determined by the truncated
+expansion. The nonlinear models with the same functional (linear law:
+31, 56, 86~kT at $r=2,3,4$ for the reference; \texttt{curved}: 48, 78, 113) lie above the
+paper (31, 36, 45) at $r\ge2.5$.
+\item The agreement of the linear law with the paper at $r\approx2$ for $J_0=0$ is a
+crossing of curves. \texttt{curved} at $r\le1.5$~nm is closer to the paper than the linear law
+only for the reference ($J_0=0$ and $+0.1$) and DMPC, for DOPC, POPC and $J_0=-0.1$ the linear law is closer;
+at $r\ge2$ \texttt{curved} strongly overestimates, and the value of $k_b$ that fits $r=2$
+does not fit $r=4$.
+\item Caveats: the comparison at $r<1$~nm was not done (hydrophobic defect,
+non-converged 3D points); the reconstruction $R_v=r+h$ was checked on six sets, but
+remains a fit; the \texttt{exact} law was not considered; 1D energies are lower than
+3D by 0.3--0.4~kT systematically (cause not studied).
+\item For the straight edge (infinite radius) our linear law gives $\gamma$ 2--3.5 times
+higher than the paper, while its model at $R_v=r+h$ reproduces all the paper's asymptotes (Tab.~\ref{tab:strip}).
 \end{itemize}
 
 \appendix
-\section{Полная таблица одномерных моделей}
+\section{Full table of the one-dimensional models}
 \begin{table}[H]\centering\scriptsize
 \setlength{\tabcolsep}{3pt}
 \input{akimov_figs/tab_full.tex}
-\caption{$W$, kT, радиусы в нм. Оцифровка статьи при $r<0.9$ для $J_0=\pm0.1$ не используется.}
+\caption{$W$, kT, radii in nm. The paper's digitization at $r<0.9$ for $J_0=\pm0.1$ is not used.}
 \end{table}
 
-\section{Воспроизведение}
-Все пути от корня репозитория; $F=$\texttt{development/experiments/akimov\_fig34}.
-Результаты лежат в \texttt{\$F/data/} (1D, профили, сводки) и \texttt{replication\_plan/digitized.json};
-3D-точки (\texttt{run\_point.py}, часы на точку, $\approx7.8$~ГБ) в репозиторий не входят, пересборка
-идёт из \texttt{data/results.json}. Окружение: numpy, matplotlib, Pillow; для 1D-решателей и
-\texttt{trunc\_check.py} дополнительно \texttt{jax} и \texttt{scipy} (отдельное окружение, не проектный \texttt{.venv}).
+\section{Reproduction}
+All paths are from the repository root; $F=$\texttt{development/experiments/akimov\_fig34}.
+The results are in \texttt{\$F/data/} (1D, profiles, summaries) and \texttt{replication\_plan/digitized.json};
+the 3D points (\texttt{run\_point.py}, hours per point, $\approx7.8$~GB) are not part of the repository, the rebuild
+goes from \texttt{data/results.json}. Environment: numpy, matplotlib, Pillow; for the 1D solvers and
+\texttt{trunc\_check.py} additionally \texttt{jax} and \texttt{scipy} (a separate environment, not the project \texttt{.venv}).
 \begin{verbatim}
 python $F/digitize.py                                  # replication_plan/digitized.json
 python $F/collect.py /scratch/akimov34                 # 3D: per-point JSON -> data/results.json
@@ -412,8 +412,8 @@ python $F/plots_final.py                               # docs/akimov_figs/{ref,a
 python $F/plot_profiles.py; python $F/plot_axi.py      # profile_strip.png, profile_axi_r2.png
 cd docs && latexmk -pdf akimov_pore_comparison.tex
 \end{verbatim}
-Не выведено из скриптов (записано вручную): \texttt{strip\_summary.json} собран из выводов
-\texttt{strip\_scan.py} (по стартам) и наклонов осесимметричной поры (\texttt{slopes.py axi LIPID LAW}),
-значения не пересчитывались при очистке; ``статья (фиг.)'' в \texttt{tab\_strip\_energy} читается с
-рисунков (\texttt{strip\_summary.json}, поле \texttt{paper\_fig\_pN}).
+Not derived from scripts (entered by hand): \texttt{strip\_summary.json} was assembled from the outputs of
+\texttt{strip\_scan.py} (per start) and the slopes of the axisymmetric pore (\texttt{slopes.py axi LIPID LAW}),
+the values were not recomputed during cleanup; ``paper (fig.)'' in \texttt{tab\_strip\_energy} is read from
+the figures (\texttt{strip\_summary.json}, field \texttt{paper\_fig\_pN}).
 \end{document}

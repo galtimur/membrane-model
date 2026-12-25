@@ -1,9 +1,9 @@
+% English translation of curved_tails_thickness_law_ru.tex (Russian original is the master; translated 2026-12-25).
 % !TEX program = xelatex
 \documentclass[12pt,a4paper]{article}
 \usepackage[margin=2.2cm]{geometry}
 \usepackage{fontspec}
-\usepackage{babel}
-\babelprovide[import,main]{russian}
+\usepackage[english]{babel}
 \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Droid Serif}}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
@@ -20,452 +20,451 @@
 \newcommand{\GradS}{\nabla_{\!s}}
 \newcommand{\Jn}{J_{\mathbf n}}
 
-\title{Изогнутые хвосты и точная несжимаемость\\ монослоя у поры}
+\title{Curved Tails and Exact Incompressibility\\ of the Monolayer at a Pore}
 \author{}
 \date{2026-10-31}
 
 \begin{document}
 \maketitle
 
-Документ описывает опыт, проведённый в ветке \path{exact-thickness} (слитой в \path{main}; раздел~12 журнала
-\path{development/optimization_log.md}). Исходная проблема изложена в
-\path{docs/volume_deficit_and_folds.tex}: линейный закон толщины
-$h=h_0-h_0\alpha+\tfrac{h_0^2}{2}\Jn$ не содержит седлового члена, поэтому у
-горла поры липидам не хватает около 30\,\% объёма (31.7~нм$^3$ на поре
-$r_p=2$~нм), а концы хвостов соседних липидов перекрещиваются. Сравнение с линейным законом для плоской мембраны и трубы при
-фиксированном $k_b$~--- в разделе~\ref{sec:compare}. Конвенции те
-же: $\Jn=-\DivS\mathbf n$, директор $\mathbf n$ направлен от головы к хвосту,
-концы хвостов лежат на средней поверхности $M$.
+This document describes the experiment carried out in the branch \path{exact-thickness} (merged into \path{main}; section~12 of the log
+\path{development/optimization_log.md}). The original problem is stated in
+\path{docs/volume_deficit_and_folds.tex}: the linear thickness law
+$h=h_0-h_0\alpha+\tfrac{h_0^2}{2}\Jn$ contains no saddle term, so at the
+pore throat the lipids lack about 30\,\% of the volume (31.7~nm$^3$ for the pore
+$r_p=2$~nm), and the tail ends of neighbouring lipids cross. The comparison with the linear law for a flat membrane and a tube at
+fixed $k_b$ is in Section~\ref{sec:compare}. The conventions are
+the same: $\Jn=-\DivS\mathbf n$, the director $\mathbf n$ points from the head to the tail,
+and the tail ends lie on the mid surface $M$.
 
-\section{Новый закон толщины}
+\section{New thickness law}
 
-\subsection{Почему не годится простая замена формулы}
+\subsection{Why a simple substitution of the formula does not work}
 
-Точный объём прямого столбика хвостов на единицу площади нейтральной
-поверхности равен $h-\tfrac{h^2}{2}\Jn+\tfrac{h^3}{3}K$, где $K=\det\GradS\mathbf
-n$. Условие несжимаемости
+The exact volume of a straight column of tails per unit area of the neutral
+surface is $h-\tfrac{h^2}{2}\Jn+\tfrac{h^3}{3}K$, where $K=\det\GradS\mathbf
+n$. The incompressibility condition
 \begin{equation}
   h-\frac{h^2}{2}\Jn+\frac{h^3}{3}K=\frac{h_0}{1+\alpha}
   \label{eq:cubic}
 \end{equation}
-нельзя просто подставить вместо линейной формулы, то есть находить $h$ как
-корень~\eqref{eq:cubic} в каждом узле. На седле горла корня нет: максимум
-левой части, достигаемый в фокусе хвостов $1-h\Jn+h^2K=0$, меньше нужного
-объёма. Функция $h(\alpha,\Jn,K)$ определена не на всём пространстве
-состояний, а на краю своей области имеет корневую особенность
-($\partial h/\partial K\to\infty$). Решение лежит именно на этом краю:
-контакту нужны длинные хвосты, а длиннее, чем до фокуса, прямой хвост быть не
-может. Поэтому закон надо ставить как ограничение на независимые
-неизвестные.
+cannot simply be substituted for the linear formula, that is, one cannot find $h$ as
+the root of~\eqref{eq:cubic} at each node. On the saddle of the throat there is no root: the maximum
+of the left-hand side, reached at the tail focus $1-h\Jn+h^2K=0$, is smaller than the required
+volume. The function $h(\alpha,\Jn,K)$ is not defined on the whole state
+space, and at the edge of its domain it has a square-root singularity
+($\partial h/\partial K\to\infty$). The solution lies precisely on this edge:
+the contact needs long tails, and a straight tail cannot be longer than
+the distance to the focus. Therefore the law must be imposed as a constraint on independent
+unknowns.
 
-\subsection{Изогнутые хвосты: неизвестные и ограничения}
+\subsection{Curved tails: unknowns and constraints}
 
-В варианте \path{numerics.thickness_law = "curved"} концы хвостов $\mathbf
-Y_i$ становятся независимыми неизвестными (три на узел), как и $\mathbf
-X_i$, $\mathbf n_i$. Хвост липида~$i$ описывается хордой
+In the variant \path{numerics.thickness_law = "curved"} the tail ends $\mathbf
+Y_i$ become independent unknowns (three per node), just like $\mathbf
+X_i$, $\mathbf n_i$. The tail of lipid~$i$ is described by the chord
 \begin{equation}
   \mathbf e_i=\frac{\mathbf Y_i-\mathbf X_i}{|\mathbf Y_i-\mathbf X_i|},\qquad
   h_i=|\mathbf Y_i-\mathbf X_i| ,
 \end{equation}
-которая не обязана совпадать с директором $\mathbf n_i$. Если они не
-совпадают, хвост изогнут: он выходит из нейтральной поверхности вдоль
-$\mathbf n_i$, а приходит в $\mathbf Y_i$.
+which need not coincide with the director $\mathbf n_i$. If they do not
+coincide, the tail is curved: it leaves the neutral surface along
+$\mathbf n_i$ and arrives at $\mathbf Y_i$.
 
-\textbf{Объём.} Для каждой грани $T$ берётся P1-призма $\mathbf P(u,v,t)=\mathbf
-X(u,v)+t\,(\mathbf Y-\mathbf X)(u,v)$, $t\in[0,1]$. Её объём
+\textbf{Volume.} For each face $T$ a P1 prism $\mathbf P(u,v,t)=\mathbf
+X(u,v)+t\,(\mathbf Y-\mathbf X)(u,v)$, $t\in[0,1]$, is taken. Its volume is
 \begin{equation}
   V_T=\int_0^1\dd t\;
   \bigl[(1-t)\mathbf e_{X1}+t\,\mathbf e_{Y1}\bigr]\times
   \bigl[(1-t)\mathbf e_{X2}+t\,\mathbf e_{Y2}\bigr]\cdot\frac{\mathbf d_c}{2},
   \qquad \mathbf d_c=\overline{\mathbf Y-\mathbf X},
 \end{equation}
-точно считается двухточечной квадратурой Гаусса (подынтегральное выражение
-квадратично по $t$). Соседние призмы делят общие линейчатые боковые грани,
-поэтому призмы монослоя заполняют слой между $\mathbf X$ и $\mathbf Y$ без
-щелей; перекрытий нет, пока ни одна призма не вывернута. Несжимаемость ставится на каждый узел (липид):
+and is computed exactly by a two-point Gauss quadrature (the integrand is
+quadratic in $t$). Neighbouring prisms share common ruled side faces,
+so the prisms of the monolayer fill the layer between $\mathbf X$ and $\mathbf Y$ without
+gaps; there are no overlaps as long as no prism is inverted. Incompressibility is imposed at each node (lipid):
 \begin{equation}
   c_i=\frac{1}{W_i}\sum_{T\ni i}\frac{V_T-s\,A_{0,T}\,h_0}{3}=0,
   \qquad W_i=\sum_{T\ni i}\frac{A_{0,T}}{3},
   \label{eq:volume}
 \end{equation}
-через расширенный лагранжиан $\sum_iW_i(\mu_ic_i+\tfrac{\rho}{2}c_i^2)$.
-Здесь $s$~--- масштаб числа липидов компоненты, так что номинальный объём
-меняется вместе с числом липидов.
+through the augmented Lagrangian $\sum_iW_i(\mu_ic_i+\tfrac{\rho}{2}c_i^2)$.
+Here $s$ is the lipid-number scale of the component, so the nominal volume
+changes together with the number of lipids.
 
-\textbf{Запрет фокуса.} Для каждой грани
+\textbf{Focus prohibition.} For each face
 \begin{equation}
   r_T=\frac{(\mathbf e_{Y1}\times\mathbf e_{Y2})\cdot\mathbf d_c}
            {(\mathbf e_{X1}\times\mathbf e_{X2})\cdot\mathbf d_c}\ \ge\ j_{\min}
   \label{eq:focus}
 \end{equation}
-(отношение якобианов призмы на концах хвостов и на нейтральной поверхности,
-ограничение-неравенство в форме PHR). При $r_T\to0$ хвосты грани сходятся в
-фокус, при $r_T<0$ призма вывернута, то есть это и есть складка. Условие
-\eqref{eq:focus} исключает выворачивание призмы на её центральной хорде
-(проверяются концы $t=0$ и $t=1$); в расчётах вывернутых призм не
-обнаружено.
+(the ratio of the prism Jacobians at the tail ends and at the neutral surface,
+an inequality constraint in PHR form). As $r_T\to0$ the tails of the face converge to a
+focus, and for $r_T<0$ the prism is inverted, that is, this is exactly a fold. Condition
+\eqref{eq:focus} excludes inversion of the prism on its central chord
+(the ends $t=0$ and $t=1$ are checked); no inverted prisms were
+found in the calculations.
 
-\textbf{Контакт} $\mathbf Y_i\in M$ остаётся прежним.
+\textbf{The contact} $\mathbf Y_i\in M$ stays as before.
 
-\textbf{Энергия изгиба хвоста.} Отклонение хорды хвоста $\mathbf e$ от
-директора $\mathbf n$ добавляет энергию
+\textbf{Tail bending energy.} The deviation of the tail chord $\mathbf e$ from the
+director $\mathbf n$ adds the energy
 \begin{equation}
   E_{\rm bend}=\sum_i W_i\,\frac{k_b}{2}\,\bigl|\mathbf e_i-\mathbf n_i\bigr|^2
   \;\approx\;\int dA_0\,\frac{k_b}{2}\,\bar\theta^{\,2},
   \label{eq:bend}
 \end{equation}
-где $\bar\theta$~--- угол между хордой и директором. Она входит в физическую
-энергию.
+where $\bar\theta$ is the angle between the chord and the director. It is included in the physical
+energy.
 
-\textbf{Предел прямых хвостов.} При $k_b\to\infty$ хорда совпадает с директором,
-$\mathbf Y=\mathbf X+h\mathbf n$, и \eqref{eq:volume} становится дискретной
-формой точного закона~\eqref{eq:cubic} для прямых хвостов. Расчёт при $k_b=1000$
-даёт угол хорды не больше $0.1^\circ$ и $E_{\rm bend}=0.3$~kT. При конечном
-$k_b$ хвост может слегка изогнуться и поделиться объёмом с соседями. Это
-ослабляет требование, чтобы каждый прямой столбик сам набирал свой объём.
+\textbf{Straight-tail limit.} As $k_b\to\infty$ the chord coincides with the director,
+$\mathbf Y=\mathbf X+h\mathbf n$, and \eqref{eq:volume} becomes the discrete
+form of the exact law~\eqref{eq:cubic} for straight tails. A calculation at $k_b=1000$
+gives a chord angle of at most $0.1^\circ$ and $E_{\rm bend}=0.3$~kT. At finite
+$k_b$ a tail can bend slightly and share volume with its neighbours. This
+relaxes the requirement that each straight column gather its own volume by itself.
 
-\subsection{Численные детали}
+\subsection{Numerical details}
 
 \begin{itemize}
-  \item \textbf{Параметр $j_{\min}$} регуляризует фокальную линию гемимицеллярного
-  ободка, а не задаёт свойство материала. Условие~\eqref{eq:focus} активно на всей
-  стенке горла: концы хвостов сходятся в кольцо шириной около 0.27~нм на $M$. Энергии поры в
-  выводах (раздел~4) приведены в пределе $j_{\min}\to0$, по расчётам с
-  $j_{\min}=0.01$; уже при $j_{\min}=0.03$ отличие 0.1--0.2~kT. Таблица, $\gamma$,
-  зависимость от $J_0$, сетка и трубки посчитаны при $j_{\min}=0.1$, что завышает
-  $F$ на 1.3--1.6~kT.
-  \item \textbf{Нулевая мода.} Узловые доли~\eqref{eq:volume} имеют сеточную нулевую
-  моду. На плоском участке $V_T=A_T\,\overline{h}$, поэтому любое распределение
-  $h_a+h_b+h_c=\mathrm{const}$ на трёх подрешётках треугольной сетки сохраняет объём
-  каждой призмы. Обычно моду держит контакт. На ободке трубы с порой этого не хватает,
-  и длины соседних хвостов чередуются ($0.1\leftrightarrow2.4$~нм). Против моды
-  добавлена регуляризация $\tfrac{\varepsilon}{2}\int|\nabla h|^2$ по опорной сетке
-  (\path{numerics.tail_smoothing}). Она не входит в физическую энергию. При
-  $\varepsilon=0.1$ смещение энергии плоской поры $-0.05$~kT.
-  \item \textbf{Строгая сходимость} требует жёсткого контакта (\path{contact_rho = 1000}).
-  У гидрофобного края контакт и условие фокуса почти несовместимы. Стационарность
-  проверяется и по $\partial E/\partial\mathbf Y$.
-  \item \textbf{Проверки.} Градиенты проверены конечными разностями. На сфере с
-  радиальным директором получается $K=1/R^2$, объём призм равен объёму сферического
-  слоя, а $r_T=(1-h/R)^2$.
+  \item \textbf{The parameter $j_{\min}$} regularizes the focal line of the hemimicellar
+  rim and does not define a material property. Condition~\eqref{eq:focus} is active on the whole
+  wall of the throat: the tail ends converge into a ring about 0.27~nm wide on $M$. The pore energies in the
+  conclusions (Section~4) are given in the limit $j_{\min}\to0$, from calculations with
+  $j_{\min}=0.01$; already at $j_{\min}=0.03$ the difference is 0.1--0.2~kT. The table, $\gamma$,
+  the dependence on $J_0$, the mesh and the tubes were computed at $j_{\min}=0.1$, which overestimates
+  $F$ by 1.3--1.6~kT.
+  \item \textbf{Null mode.} The nodal shares~\eqref{eq:volume} have a mesh null
+  mode. On a flat region $V_T=A_T\,\overline{h}$, so any distribution
+  $h_a+h_b+h_c=\mathrm{const}$ on the three sublattices of a triangular mesh preserves the volume
+  of each prism. Usually the contact holds the mode. On the rim of a tube with a pore this is not enough,
+  and the lengths of neighbouring tails alternate ($0.1\leftrightarrow2.4$~nm). A regularization
+  $\tfrac{\varepsilon}{2}\int|\nabla h|^2$ over the reference mesh
+  (\path{numerics.tail_smoothing}) is added against the mode. It is not included in the physical energy. At
+  $\varepsilon=0.1$ the energy shift of a flat pore is $-0.05$~kT.
+  \item \textbf{Strict convergence} requires a rigid contact (\path{contact_rho = 1000}).
+  At the hydrophobic edge the contact and the focus condition are almost incompatible. Stationarity
+  is also checked via $\partial E/\partial\mathbf Y$.
+  \item \textbf{Checks.} The gradients were checked by finite differences. On a sphere with a
+  radial director one obtains $K=1/R^2$, the prism volume equals the volume of the spherical
+  shell, and $r_T=(1-h/R)^2$.
 \end{itemize}
 
-\section{Насколько физична энергия изгиба хвоста}
+\section{How physical is the tail bending energy}
 
-Ответ зависит от того, что считать директором.
+The answer depends on what is taken to be the director.
 
-\textbf{Трактовка 1: $\mathbf n$~--- среднее направление цепей.} Так директор
-вводится в теории Хамма--Козлова. Тогда хорда цепи и есть $\mathbf n$, то есть
-$\mathbf e\equiv\mathbf n$ по определению. Единственный последовательный выбор~---
-прямые хвосты, $k_b=\infty$. Энергия~\eqref{eq:bend} в этой трактовке не нужна:
-она лишь численный способ реализовать прямые хвосты.
+\textbf{Interpretation 1: $\mathbf n$ is the mean direction of the chains.} This is how the director
+is introduced in the Hamm--Kozlov theory. Then the chain chord is $\mathbf n$, that is,
+$\mathbf e\equiv\mathbf n$ by definition. The only consistent choice is
+straight tails, $k_b=\infty$. Energy~\eqref{eq:bend} is not needed in this interpretation:
+it is merely a numerical way to implement straight tails.
 
-\textbf{Трактовка 2: $\mathbf n$~--- директор на нейтральной поверхности,} а
-по глубине монослоя направление цепей $\mathbf m(z)$ плавно поворачивается,
-$\mathbf m(0)=\mathbf n$. Тогда хорда отличается от $\mathbf n$ на средний
-угол поворота, и~\eqref{eq:bend}~--- упругая энергия этого поворота. В
-нематической терминологии изменение директора вдоль него самого~--- это
-деформация \emph{изгиба} (bend), а не splay. Эта трактовка физически
-осмыслена, но вводит новую степень свободы, которой в функционале монослоя
-раньше не было.
+\textbf{Interpretation 2: $\mathbf n$ is the director at the neutral surface,} and
+along the depth of the monolayer the chain direction $\mathbf m(z)$ rotates smoothly,
+$\mathbf m(0)=\mathbf n$. Then the chord differs from $\mathbf n$ by the mean
+rotation angle, and~\eqref{eq:bend} is the elastic energy of this rotation. In
+nematic terminology, the change of the director along itself is the
+\emph{bend} deformation, not splay. This interpretation is physically
+meaningful, but it introduces a new degree of freedom that was not present in the monolayer functional
+before.
 
-\textbf{Почему малые $k_b$ нефизичны.} Тилт в функционале стоит на директоре,
-$\tfrac{k_t}{2}|\mathbf n-\mathbf N|^2$, а изгиб хвоста включён последовательно
-с ним. Если хорда отклонена от нормали на $\boldsymbol\tau=\mathbf e-\mathbf N$, то
-минимум по $\mathbf n$ суммы $\tfrac{k_t}{2}|\mathbf n-\mathbf
-N|^2+\tfrac{k_b}{2}|\mathbf e-\mathbf n|^2$ равен
+\textbf{Why small $k_b$ are unphysical.} The tilt in the functional acts on the director,
+$\tfrac{k_t}{2}|\mathbf n-\mathbf N|^2$, while the tail bending is connected in series
+with it. If the chord deviates from the normal by $\boldsymbol\tau=\mathbf e-\mathbf N$, then
+the minimum over $\mathbf n$ of the sum $\tfrac{k_t}{2}|\mathbf n-\mathbf
+N|^2+\tfrac{k_b}{2}|\mathbf e-\mathbf n|^2$ equals
 \begin{equation}
   \frac12\,\frac{k_tk_b}{k_t+k_b}\,|\boldsymbol\tau|^2 .
 \end{equation}
-При $k_b\lesssim k_t$ хорда цепи частично обходит тилтовый модуль. Расчёты это
-подтверждают: при $k_b=0.1$ концы хвостов смещаются вдоль $M$ на $\sim0.1$~нм
-вплоть до $r\approx16$~нм. Это нелокальный перенос объёма. Энергия поры при
-этом (64~kT, до ужесточения критерия сходимости) ниже, чем у линейного закона
-(73.1~kT). При $k_b\gtrsim k_t$ изгиб
-локализован у ободка: при $k_b=10$ на область $r<6$~нм приходится 8.9 из
+At $k_b\lesssim k_t$ the chain chord partly bypasses the tilt modulus. The calculations confirm this: at $k_b=0.1$ the tail ends are displaced along $M$ by $\sim0.1$~nm
+up to $r\approx16$~nm. This is a nonlocal transfer of volume. The pore energy in
+this case (64~kT, before the convergence criterion was tightened) is lower than for the linear law
+(73.1~kT). At $k_b\gtrsim k_t$ the bending
+is localized at the rim: at $k_b=10$ the region $r<6$~nm accounts for 8.9 of the
 9.6~kT.
 
-\section{Физическая оценка модуля $k_b$}
+\section{Physical estimate of the modulus $k_b$}
 
-Примем трактовку~2 и одноконстантное приближение Франка внутри
-углеводородного слоя. Пусть $z\in[0,h]$~--- глубина от нейтральной
-поверхности, $\theta(z)$~--- малый угол поворота направления цепей
-относительно $\mathbf n$, $\theta(0)=0$. Энергия поворота на единицу площади
+Let us adopt interpretation~2 and the one-constant Frank approximation inside the
+hydrocarbon layer. Let $z\in[0,h]$ be the depth from the neutral
+surface, and $\theta(z)$ the small rotation angle of the chain direction
+relative to $\mathbf n$, $\theta(0)=0$. The rotation energy per unit area is
 \begin{equation}
   E=\int_0^h\frac{K_F}{2}\,\theta'(z)^2\dd z,
 \end{equation}
-а угол хорды равен среднему углу, $\bar\theta=\tfrac1h\int_0^h\theta\dd z$.
-Минимум $E$ при заданном $\bar\theta$ со свободным концом ($\theta'(h)=0$)
-даёт параболический профиль $\theta=\tfrac32\bar\theta\,(2s-s^2)$, $s=z/h$, и
+and the chord angle equals the mean angle, $\bar\theta=\tfrac1h\int_0^h\theta\dd z$.
+The minimum of $E$ at a given $\bar\theta$ with a free end ($\theta'(h)=0$)
+gives the parabolic profile $\theta=\tfrac32\bar\theta\,(2s-s^2)$, $s=z/h$, and
 \begin{equation}
   E=\frac{3K_F}{2h}\,\bar\theta^{\,2}
   \quad\Rightarrow\quad
   k_b=\frac{3K_F}{h}.
   \label{eq:kb}
 \end{equation}
-Для линейного профиля $\theta\propto z$ получилось бы $k_b=4K_F/h$.
+For a linear profile $\theta\propto z$ one would get $k_b=4K_F/h$.
 
-Модуль Франка оценим через модуль splay монослоя $B$ (это $\kappa$ в
-функционале; в конфигурациях \path{material.B}, 10~kT):
-$B\approx\int K_F\dd z=K_Fh_0$, то есть $K_F\approx B/h_0=10/1.5\approx6.7$~kT/нм
-($\approx27$~пН). Отсюда
+We estimate the Frank modulus through the splay modulus of the monolayer $B$ (this is $\kappa$ in the
+functional; in the configurations \path{material.B}, 10~kT):
+$B\approx\int K_F\dd z=K_Fh_0$, that is, $K_F\approx B/h_0=10/1.5\approx6.7$~kT/nm
+($\approx27$~pN). Hence
 \begin{equation}
-  k_b\approx\frac{3B}{h_0^2}\approx13~\text{kT/нм}^2
+  k_b\approx\frac{3B}{h_0^2}\approx13~\text{kT/nm}^2
 \end{equation}
-(10 при $h\approx2$~нм у горла, 18 для линейного профиля). Это величина того
-же порядка, что и тилтовый модуль $k_t=10$~kT/нм$^2$.
+(10 at $h\approx2$~nm at the throat, 18 for a linear profile). This is of the same
+order as the tilt modulus $k_t=10$~kT/nm$^2$.
 
-Оговорки:
+Caveats:
 \begin{itemize}
-  \item одноконстантное приближение отождествляет модуль изгиба $K_3$ с
-  модулем splay $K_1$; для цепей липидов они могут отличаться в
-  несколько раз;
-  \item связь $B=K_Fh_0$ грубая: модуль splay монослоя включает не только
-  упругость ориентации, но и упаковку голов;
-  \item растяжение цепей не учтено: при $h\approx2$~нм против $h_0=1.5$~нм
-  цепи вытянуты на 33\,\%, что близко к пределу квадратичной модели.
+  \item the one-constant approximation identifies the bend modulus $K_3$ with the
+  splay modulus $K_1$; for lipid chains they may differ by a
+  factor of several;
+  \item the relation $B=K_Fh_0$ is rough: the splay modulus of a monolayer includes not only
+  the orientational elasticity but also the packing of the heads;
+  \item chain stretching is not accounted for: at $h\approx2$~nm against $h_0=1.5$~nm
+  the chains are extended by 33\,\%, which is close to the limit of the quadratic model.
 \end{itemize}
-Разумный диапазон с учётом неопределённости в 3--4 раза: $k_b\approx5$--$50$~kT/нм$^2$.
+A reasonable range, allowing for an uncertainty of a factor of 3--4: $k_b\approx5$--$50$~kT/nm$^2$.
 
-\section{Результаты}
+\section{Results}
 
-Плоская пора $r_p=2$~нм, сетка 20/32/96, $J_0=-0.1$~нм$^{-1}$, все расчёты
-сошлись строго:
+Flat pore $r_p=2$~nm, mesh 20/32/96, $J_0=-0.1$~nm$^{-1}$, all calculations
+converged strictly:
 
 \begin{center}
 \begin{tabular}{lccccccc}
 \toprule
-$k_b$, kT/нм$^2$ & 1 & 3 & 10 & 30 & 100 & 1000 & линейный \\
+$k_b$, kT/nm$^2$ & 1 & 3 & 10 & 30 & 100 & 1000 & linear \\
 \midrule
 $F$, kT ($j_{\min}=0.1$) & 71.6 & 80.1 & 91.9 & 100.7 & 105.8 & 108.1 & 73.1 \\
 $E_{\rm bend}$, kT & 5.9 & 9.3 & 9.6 & 6.2 & 2.6 & 0.3 & --- \\
 splay+tilt, kT & 63.9 & 67.5 & 75.5 & 84.1 & 90.6 & 94.0 & 70.5 \\
-растяжение, kT & 1.3 & 2.7 & 6.0 & 9.5 & 11.7 & 13.0 & 2.2 \\
-$\alpha$ у горла & 0.03 & 0.04 & 0.07 & 0.09 & 0.10 & 0.11 & 0.03 \\
-$h$ у горла, нм & 2.10 & 2.07 & 2.03 & 2.01 & 1.99 & 1.98 & 1.63 \\
-угол хорды, max & $16^\circ$ & $12^\circ$ & $7.2^\circ$ & $3.5^\circ$ & $1.2^\circ$ & $0.1^\circ$ & --- \\
+stretching, kT & 1.3 & 2.7 & 6.0 & 9.5 & 11.7 & 13.0 & 2.2 \\
+$\alpha$ at the throat & 0.03 & 0.04 & 0.07 & 0.09 & 0.10 & 0.11 & 0.03 \\
+$h$ at the throat, nm & 2.10 & 2.07 & 2.03 & 2.01 & 1.99 & 1.98 & 1.63 \\
+chord angle, max & $16^\circ$ & $12^\circ$ & $7.2^\circ$ & $3.5^\circ$ & $1.2^\circ$ & $0.1^\circ$ & --- \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \begin{itemize}
-  \item \textbf{Дефицит объёма и складки.} Во всех вариантах $|\Delta V|\le0.03$~нм$^3$
-  (у линейного закона 31~нм$^3$), вывернутых призм нет (у линейного закона их 1724).
-  \item \textbf{Предел $j_{\min}\to0$:} 90.5~kT при $k_b=10$, 104.1~kT при $k_b=100$,
-  106.5~kT при $k_b=1000$. При физической оценке $k_b\approx10$--$20$ энергия поры
-  $\approx90$--$97$~kT, в диапазоне $k_b=5$--$50$~--- $83$--$103$~kT. Прямые хвосты
-  дают верхнюю границу, около 106.5~kT. Линейный закон (73~kT) занижает энергию этой поры на 19--25\,\%
-  при $k_b\approx10$--$20$ и на 31\,\% относительно прямых хвостов.
-  \item \textbf{Зависимость от $J_0$.} Наклон тот же, что у линейного закона. Добавка от
-  несжимаемости от $J_0$ почти не зависит: $+18.6\pm0.2$~kT при $k_b=10$,
-  $+33\pm1$~kT при $k_b=100$.
-  \item \textbf{Натяжение края:} $\gamma\approx10.6$~kT/нм против 9.7 у линейного закона
-  ($k_b=10$, наклон $E(r_p)$ при $r_p=3$--$4$~нм).
-  \item \textbf{Сходимость по сетке:} сетки 20/32/96 и 30/48/144 различаются не больше
-  чем на 0.4~kT (при $j_{\min}=0.1$; расчёты 30/48/144 остановились с зазором контакта
-  0.010--0.015~нм, чуть выше допуска 0.01, до ужесточения критерия).
-  \item \textbf{Трубки.} У трубы без поры дефицит 87~нм$^3$ тоже исчезает, а энергия
-  меняется на $-0.5$~kT. Для тел без поры линейный закон годится. У трубы с порой
-  $r_p=1.5$ вклад поры $\Delta F$ растёт на 14--15~kT при $J_0=0$ и $+0.1$ (38.4 и
-  18.9~kT против 24.4 и 4.2 у линейного закона), близко к добавке у плоской поры того
-  же радиуса ($+15.6$~kT при $J_0=-0.1$). При $J_0=-0.1$ значение $\Delta F$ трубы
-  ненадёжно (см. раздел~6).
+  \item \textbf{Volume deficit and folds.} In all variants $|\Delta V|\le0.03$~nm$^3$
+  (31~nm$^3$ for the linear law), and there are no inverted prisms (1724 for the linear law).
+  \item \textbf{The limit $j_{\min}\to0$:} 90.5~kT at $k_b=10$, 104.1~kT at $k_b=100$,
+  106.5~kT at $k_b=1000$. With the physical estimate $k_b\approx10$--$20$ the pore energy is
+  $\approx90$--$97$~kT, in the range $k_b=5$--$50$ it is $83$--$103$~kT. Straight tails
+  give an upper bound, about 106.5~kT. The linear law (73~kT) underestimates the energy of this pore by 19--25\,\%
+  at $k_b\approx10$--$20$ and by 31\,\% relative to straight tails.
+  \item \textbf{Dependence on $J_0$.} The slope is the same as for the linear law. The increment due to
+  incompressibility is almost independent of $J_0$: $+18.6\pm0.2$~kT at $k_b=10$,
+  $+33\pm1$~kT at $k_b=100$.
+  \item \textbf{Edge tension:} $\gamma\approx10.6$~kT/nm against 9.7 for the linear law
+  ($k_b=10$, slope of $E(r_p)$ at $r_p=3$--$4$~nm).
+  \item \textbf{Mesh convergence:} the meshes 20/32/96 and 30/48/144 differ by no more
+  than 0.4~kT (at $j_{\min}=0.1$; the 30/48/144 calculations stopped with a contact gap
+  of 0.010--0.015~nm, slightly above the tolerance 0.01, before the criterion was tightened).
+  \item \textbf{Tubes.} For a tube without a pore the deficit of 87~nm$^3$ also disappears, and the energy
+  changes by $-0.5$~kT. For bodies without a pore the linear law is adequate. For a tube with a pore
+  $r_p=1.5$ the pore contribution $\Delta F$ grows by 14--15~kT at $J_0=0$ and $+0.1$ (38.4 and
+  18.9~kT against 24.4 and 4.2 for the linear law), close to the increment for a flat pore of the same
+  radius ($+15.6$~kT at $J_0=-0.1$). At $J_0=-0.1$ the value of $\Delta F$ for the tube is
+  unreliable (see Section~6).
 \end{itemize}
 
-Откуда добавка энергии. Дефицит объёма задан геометрией, а не формой
-хвостов: если концы хвостов лежат на $M$ и складок нет, сумма объёмов призм
-равна (с точностью до дискретизации) объёму между нейтральной поверхностью и
-вписанной в $M$ сеткой концов хвостов, в пределах её бокового края. Поэтому несжимаемость
-выполняется только за счёт перестройки ободка (рис.~\ref{fig:profile}).
-Монослой у ободка утолщается до $h\approx2$~нм, нейтральная поверхность
-поднимается до $z\approx1.9$ против 1.65~нм, гидрофобный край отходит с
-$r\approx3.5$ до $3.8$--$4.1$~нм. Платят за это splay+tilt (+5~kT при
-$k_b=10$, +23~kT у прямых хвостов) и растяжение у горла (+4/+11~kT). Деформация
-растяжения $\alpha\approx0.07$--$0.11$ выше типичной деформации лизиса
-(3--5\,\%), поэтому эта часть чувствительна к $K_a$ и к квадратичному закону
-растяжения.
+Origin of the energy increment. The volume deficit is set by the geometry, not by the shape of the
+tails: if the tail ends lie on $M$ and there are no folds, the sum of the prism volumes
+equals (up to discretization) the volume between the neutral surface and the
+mesh of tail ends inscribed in $M$, within its lateral edge. Therefore incompressibility
+is satisfied only through a rearrangement of the rim (Fig.~\ref{fig:profile}).
+The monolayer at the rim thickens to $h\approx2$~nm, the neutral surface
+rises to $z\approx1.9$ against 1.65~nm, and the hydrophobic edge moves from
+$r\approx3.5$ to $3.8$--$4.1$~nm. This is paid for by splay+tilt (+5~kT at
+$k_b=10$, +23~kT for straight tails) and by stretching at the throat (+4/+11~kT). The stretching
+strain $\alpha\approx0.07$--$0.11$ exceeds the typical lysis strain
+(3--5\,\%), so this part is sensitive to $K_a$ and to the quadratic law of
+stretching.
 
 \begin{figure}[h]
   \centering
   \includegraphics[width=0.75\textwidth]{curved_tails_profile.png}
-  \caption{Меридиональный профиль поры $r_p=2$~нм. Точки~--- нейтральная
-  поверхность $\mathbf X$, крестики~--- концы хвостов $\mathbf Y$ на $M$
-  ($z=0$), линии~--- хорды хвостов (через одну).}
+  \caption{Meridional profile of the pore $r_p=2$~nm. Dots are the neutral
+  surface $\mathbf X$, crosses are the tail ends $\mathbf Y$ on $M$
+  ($z=0$), lines are the tail chords (every other one).}
   \label{fig:profile}
 \end{figure}
 
-\section{Сравнение с линейным законом ($k_b=13$)}
+\section{Comparison with the linear law ($k_b=13$)}
 \label{sec:compare}
 
-\textbf{Параметры.} Модуль изгиба хвоста зафиксирован по оценке
-раздела~3 для оптимального профиля поворота:
+\textbf{Parameters.} The tail bending modulus is fixed by the estimate of
+Section~3 for the optimal rotation profile:
 \[
-  k_b=\frac{3B}{h_0^2}=13~\text{kT/нм}^2 .
+  k_b=\frac{3B}{h_0^2}=13~\text{kT/nm}^2 .
 \]
-Остальные численные параметры изогнутых хвостов: $j_{\min}=0.03$ (предел
+The remaining numerical parameters of the curved tails: $j_{\min}=0.03$ (limit
 $j_{\min}\to0$), \path{tail_smoothing} $=0.1$, \path{contact_rho} $=1000$,
-\path{contact_max_outer} $=12$. Для трубы с порой $r_p=1$~нм первая стадия
-контакта при штатном \path{contact_rho0} $=100$ застревает, поэтому там взято
-\path{contact_rho0} $=10$. Независимость результата проверена другим набором
-(\path{contact_rho0} $=30$, $\varepsilon=0.3$): 577.30 против 577.27~kT.
+\path{contact_max_outer} $=12$. For a tube with a pore $r_p=1$~nm the first contact
+stage with the standard \path{contact_rho0} $=100$ gets stuck, so
+\path{contact_rho0} $=10$ was used there. The independence of the result was checked with another set
+(\path{contact_rho0} $=30$, $\varepsilon=0.3$): 577.30 against 577.27~kT.
 
-Линейный закон считался кодом ветки \path{main} (коммит \path{ec849cf},
-отдельная рабочая копия) со штатными конфигурациями из \path{examples/}. Три
-расчёта трубы с порой, не сошедшиеся при штатных настройках, повторены с
-\path{contact_rho0} $=10$ и 800 итерациями на стадию.
+The linear law was computed with the code of the branch \path{main} (commit \path{ec849cf},
+a separate working copy) with the standard configurations from \path{examples/}. Three
+tube-with-pore calculations that did not converge with the standard settings were repeated with
+\path{contact_rho0} $=10$ and 800 iterations per stage.
 
-Для обеих моделей использованы одни и те же сетки. У трубы для всех $r_p$
-взято \path{pore_patch_intervals} $=16$ (при 14 пора $r_p=3$ не помещается),
-и все трубы стартуют из одной и той же базовой трубы без поры. Материал везде
-общий: $B=10$~kT, $k_t=10$~kT/нм$^2$, $K_a=30$~kT/нм$^2$, $h_0=1.5$~нм,
-$\sigma_m=0.1$~kT/нм$^2$. Плоская мембрана: внешний радиус 24~нм, сетка
-20/32/96. Труба: $R\approx10$~нм, длина 30~нм.
+The same meshes were used for both models. For the tube, \path{pore_patch_intervals} $=16$
+was taken for all $r_p$ (with 14 the pore $r_p=3$ does not fit),
+and all tubes start from the same base tube without a pore. The material is
+common throughout: $B=10$~kT, $k_t=10$~kT/nm$^2$, $K_a=30$~kT/nm$^2$, $h_0=1.5$~nm,
+$\sigma_m=0.1$~kT/nm$^2$. Flat membrane: outer radius 24~nm, mesh
+20/32/96. Tube: $R\approx10$~nm, length 30~nm.
 
-В таблицах «изогн.»~--- изогнутые хвосты, «лин.»~--- линейный закон,
-$\Delta$~--- их разность. Пометки: $^{\dag}$~--- расчёт остановился выше
-допусков: сила или момент на директоре $\le0.18$ (допуск 0.03), зазор
-$\le0.02$~нм (допуск 0.01) или $|\partial E/\partial\mathbf Y|\le0.8$~kT/нм
-(допуск 0.03); за последние сотни итераций энергия менялась меньше чем на
+In the tables ``curved'' denotes curved tails, ``lin.'' the linear law,
+and $\Delta$ their difference. Marks: $^{\dag}$ means the calculation stopped above the
+tolerances: force or moment on the director $\le0.18$ (tolerance 0.03), gap
+$\le0.02$~nm (tolerance 0.01), or $|\partial E/\partial\mathbf Y|\le0.8$~kT/nm
+(tolerance 0.03); over the last hundreds of iterations the energy changed by less than
 1~kT;
-$^{*}$~--- регуляризация сетки забирает больше 5~kT (мягкая мода трубы с порой,
-форма ободка ей сдерживается), такое значение ненадёжно.
+$^{*}$ means the mesh regularization takes more than 5~kT (the soft mode of the tube with a pore,
+the rim shape is held back by it), and such a value is unreliable.
 
 \input{curved_vs_linear_tables}
 
 \begin{figure}[h]
   \centering
   \includegraphics[width=\textwidth]{curved_vs_linear_energy.png}
-  \caption{Энергия поры: сплошные линии~--- изогнутые хвосты ($k_b=13$),
-  штриховые~--- линейный закон; цвет~--- $J_0$. Крестики~--- значения с
-  пометкой $^{\dag}$ или $^{*}$. Для трубы $\Delta F$ отсчитан от трубы без поры
-  в той же модели.}
+  \caption{Pore energy: solid lines are curved tails ($k_b=13$),
+  dashed lines are the linear law; colour is $J_0$. Crosses are values marked
+  with $^{\dag}$ or $^{*}$. For the tube $\Delta F$ is counted from the tube without a pore
+  in the same model.}
   \label{fig:energy}
 \end{figure}
 
-\textbf{Плоская мембрана.} Все 18 расчётов сошлись строго. Добавка от
-несжимаемости почти не зависит от $J_0$: $+14.3\pm0.2$, $+20.3\pm0.4$ и
-$+26.1\pm0.7$~kT при $r_p=1$, 2, 3~нм. Она растёт с радиусом примерно линейно,
-$\Delta\approx8.4+5.9\,r_p$~kT ($r_p$ в нм), то есть изогнутые хвосты
-увеличивают линейное натяжение края на $\approx5.9/2\pi\approx0.9$~kT/нм (около
-9\,\%) и добавляют $\approx8$~kT, не зависящие от радиуса. Наклон
-$dF/dr_p$ на участке 2--3~нм: 63.4, 44.1, 25.1~kT/нм против 58.0, 38.3,
-19.1~kT/нм у линейного закона ($J_0=-0.1$, 0, $+0.1$). Дефицит объёма
-линейного закона 14.6--15.0, 30.9--31.2 и 47.8--48.2~нм$^3$ при $r_p=1$, 2,
-3~нм (почти не зависит от $J_0$), то есть растёт пропорционально длине края.
-У изогнутых хвостов он $\le0.01$~нм$^3$, вывернутых призм нет (у линейного
-закона 768--1920 граней).
+\textbf{Flat membrane.} All 18 calculations converged strictly. The increment due to
+incompressibility is almost independent of $J_0$: $+14.3\pm0.2$, $+20.3\pm0.4$ and
+$+26.1\pm0.7$~kT at $r_p=1$, 2, 3~nm. It grows with the radius approximately linearly,
+$\Delta\approx8.4+5.9\,r_p$~kT ($r_p$ in nm), that is, curved tails
+increase the line tension of the edge by $\approx5.9/2\pi\approx0.9$~kT/nm (about
+9\,\%) and add $\approx8$~kT independent of the radius. The slope
+$dF/dr_p$ on the interval 2--3~nm: 63.4, 44.1, 25.1~kT/nm against 58.0, 38.3,
+19.1~kT/nm for the linear law ($J_0=-0.1$, 0, $+0.1$). The volume deficit of the
+linear law is 14.6--15.0, 30.9--31.2 and 47.8--48.2~nm$^3$ at $r_p=1$, 2,
+3~nm (almost independent of $J_0$), that is, it grows in proportion to the edge length.
+For curved tails it is $\le0.01$~nm$^3$, and there are no inverted prisms (768--1920 faces
+for the linear law).
 
-\textbf{Труба.} Без поры обе модели почти совпадают: 548.10 и 548.56~kT, хотя
-дефицит линейного закона 87~нм$^3$. Поэтому разница целиком относится к поре.
-При $r_p=1$~нм добавка $+13.6$--$14.2$~kT, как у плоской поры того же радиуса
-($+14.1$--$14.5$). При больших порах она в трубе меньше, чем на плоскости:
-$+16.3$ и $+18.5^{\dag}$~kT при $r_p=2$ ($J_0=0$, $+0.1$; на плоскости $+20.2$,
-$+20.8$), $+19.3^{\dag}$ и $+19.8^{\dag}$ при $r_p=3$ (на плоскости $+26.0$,
-$+26.8$). Пора в стенке трубы сидит на седле, и её ободок частично уже
-искривлён самой трубой. Значения при $J_0=-0.1$, $r_p\ge2$ в обеих моделях
-искажены мягкой модой: ободок вместе с порой уходит к оси трубы
-(рис.~\ref{fig:grid-tube}), регуляризация сетки забирает 8--22~kT. При
-$r_p=3$ расчёты изогнутых хвостов останавливаются выше допусков. Дефицит
-объёма линейного закона, отнесённый к поре (за вычетом 87~нм$^3$ трубы),
-14--15, 28--30 и 41--46~нм$^3$ при $r_p=1$, 2, 3~нм, как на плоскости; у
-изогнутых хвостов он $\le0.01$~нм$^3$.
+\textbf{Tube.} Without a pore the two models almost coincide: 548.10 and 548.56~kT, even though
+the deficit of the linear law is 87~nm$^3$. Therefore the difference is entirely due to the pore.
+At $r_p=1$~nm the increment is $+13.6$--$14.2$~kT, as for a flat pore of the same radius
+($+14.1$--$14.5$). For larger pores it is smaller in the tube than on the plane:
+$+16.3$ and $+18.5^{\dag}$~kT at $r_p=2$ ($J_0=0$, $+0.1$; on the plane $+20.2$,
+$+20.8$), $+19.3^{\dag}$ and $+19.8^{\dag}$ at $r_p=3$ (on the plane $+26.0$,
+$+26.8$). A pore in the tube wall sits on a saddle, and its rim is partly already
+curved by the tube itself. The values at $J_0=-0.1$, $r_p\ge2$ are distorted in both models
+by the soft mode: the rim together with the pore moves toward the tube axis
+(Fig.~\ref{fig:grid-tube}), and the mesh regularization takes 8--22~kT. At
+$r_p=3$ the curved-tail calculations stop above the tolerances. The volume deficit
+of the linear law attributed to the pore (after subtracting the 87~nm$^3$ of the tube) is
+14--15, 28--30 and 41--46~nm$^3$ at $r_p=1$, 2, 3~nm, as on the plane; for
+curved tails it is $\le0.01$~nm$^3$.
 
-\textbf{Проверки.}
+\textbf{Checks.}
 \begin{itemize}
-  \item \textbf{Сетка.} Плоская пора $r_p=2$, $J_0=-0.1$, сетка 30/48/144: изогнутые
-  хвосты 92.78~kT (20/32/96: 93.01), линейный закон 73.28 (73.06). Разность моделей
-  от сетки не зависит в пределах 0.5~kT.
-  \item \textbf{Неопределённость $k_b$} (та же пора): $k_b=5$ --- 83.8~kT, 13 --- 93.0,
-  50 --- 102.0. Неопределённость оценки $k_b$ в 3--4 раза даёт около $\pm10$~kT
-  к энергии поры $r_p=2$, то есть около половины добавки.
+  \item \textbf{Mesh.} Flat pore $r_p=2$, $J_0=-0.1$, mesh 30/48/144: curved
+  tails 92.78~kT (20/32/96: 93.01), linear law 73.28 (73.06). The difference between the models
+  does not depend on the mesh within 0.5~kT.
+  \item \textbf{Uncertainty of $k_b$} (same pore): $k_b=5$ --- 83.8~kT, 13 --- 93.0,
+  50 --- 102.0. An uncertainty of a factor of 3--4 in the estimate of $k_b$ gives about $\pm10$~kT
+  in the energy of the pore $r_p=2$, that is, about half of the increment.
 \end{itemize}
 
 \begin{figure}[p]
   \centering
   \includegraphics[width=\textwidth]{curved_vs_linear_profiles_flat.png}
-  \caption{Плоская мембрана: меридиональные профили, как на
-  рис.~\ref{fig:profile}. Строки~--- $J_0$, столбцы~--- $r_p$. Синие~---
-  линейный закон, оранжевые~--- изогнутые хвосты ($k_b=13$); в подписи
-  энергия поры.}
+  \caption{Flat membrane: meridional profiles, as in
+  Fig.~\ref{fig:profile}. Rows are $J_0$, columns are $r_p$. Blue is the
+  linear law, orange is curved tails ($k_b=13$); the label shows the
+  pore energy.}
   \label{fig:grid-flat}
 \end{figure}
 
 \begin{figure}[p]
   \centering
   \includegraphics[width=\textwidth]{curved_vs_linear_profiles_tube.png}
-  \caption{Труба с порой: сечение плоскостью, проходящей через ось трубы ($z$)
-  и ось поры ($x$), половина $z>0$. По вертикали~--- расстояние от оси трубы.
-  Обозначения как на рис.~\ref{fig:grid-flat}; энергия поры отсчитана от трубы
-  без поры. «Не сошёлся»~--- остановка выше допусков.}
+  \caption{Tube with a pore: cross-section by the plane through the tube axis ($z$)
+  and the pore axis ($x$), half $z>0$. The vertical axis is the distance from the tube axis.
+  Notation as in Fig.~\ref{fig:grid-flat}; the pore energy is counted from the tube
+  without a pore. ``Not converged'' means a stop above the tolerances.}
   \label{fig:grid-tube}
 \end{figure}
 
-\section{Рассмотренные альтернативы}
+\section{Alternatives considered}
 
 \begin{enumerate}
-  \item \textbf{Узловой корень кубического закона} (опыт \path{/tmp/cubic}, гомотопия
-  по весу седловых членов $\theta$). Толщина~--- неявная функция $h(\alpha,\Jn,K)$.
-  При $\theta\approx0.75$ решатель упирается в границу допустимости: корня нет,
-  производные бесконечны. Отвергнут по причинам раздела~1.1.
-  \item \textbf{Явное разложение второго порядка} с членом $K$. На седле
-  ($K<0$) точный закон требует \emph{более длинных} хвостов, а у явной формулы нет
-  барьера фокуса, так что складок стало бы больше. Отвергнуто без расчёта.
-  \item \textbf{Узловой точный закон с $h$ как неизвестным}
-  (\path{"exact"}; код удалён, см. коммит \path{34df454}). Расширенный лагранжиан на~\eqref{eq:cubic}, узловое неравенство
-  $1-h\Jn+h^2K\ge j_{\min}$, $K$ по граням с усреднением по узлам. Градиент верен,
-  но на сетке 20/32/96 горло ломается на первой стадии (сила $\sim10^5$). На
-  сетке 10/16/48 расчёт сходится (99~kT), но дефицит остаётся 14~нм$^3$ и 384 призмы
-  вывернуты. Узловые $\Jn$, $K$ усредняют соседние грани и не видят
-  выворачивания отдельной призмы в веере. Узловая форма несовместима с
-  дискретной призмой; это и привело к варианту с объёмом призм.
-  \item \textbf{Несжимаемость на каждую грань} вместо узловых долей. Граней примерно
-  $2N$, а неизвестная толщина прямых хвостов~--- одна на узел, так что в пределе прямых
-  хвостов система переопределена. К тому же трёхподрешёточная мода сохраняет объём
-  каждой грани, и эта постановка её не убирает. Отвергнуто.
-  \item \textbf{Другие параметризации изогнутого хвоста} (не реализованы):
+  \item \textbf{Nodal root of the cubic law} (experiment \path{/tmp/cubic}, a homotopy
+  in the weight of the saddle terms $\theta$). The thickness is an implicit function $h(\alpha,\Jn,K)$.
+  At $\theta\approx0.75$ the solver runs into the boundary of admissibility: there is no root,
+  and the derivatives are infinite. Rejected for the reasons of Section~1.1.
+  \item \textbf{Explicit second-order expansion} with the $K$ term. On a saddle
+  ($K<0$) the exact law requires \emph{longer} tails, while the explicit formula has no focus
+  barrier, so there would be more folds. Rejected without a calculation.
+  \item \textbf{Nodal exact law with $h$ as an unknown}
+  (\path{"exact"}; the code was removed, see commit \path{34df454}). An augmented Lagrangian on~\eqref{eq:cubic}, the nodal inequality
+  $1-h\Jn+h^2K\ge j_{\min}$, $K$ per face with averaging over nodes. The gradient is correct,
+  but on the mesh 20/32/96 the throat breaks at the first stage (force $\sim10^5$). On the
+  mesh 10/16/48 the calculation converges (99~kT), but the deficit remains 14~nm$^3$ and 384 prisms
+  are inverted. The nodal $\Jn$, $K$ average over neighbouring faces and do not see the
+  inversion of an individual prism in a fan. The nodal form is incompatible with the
+  discrete prism; this led to the variant with the prism volume.
+  \item \textbf{Incompressibility per face} instead of nodal shares. There are about
+  $2N$ faces, while the unknown thickness of straight tails is one per node, so in the limit of straight
+  tails the system is overdetermined. Besides, the three-sublattice mode preserves the volume
+  of each face, and this formulation does not remove it. Rejected.
+  \item \textbf{Other parametrizations of a curved tail} (not implemented):
   \begin{itemize}
-    \item квадратичная траектория $\mathbf X+t\mathbf n+\tfrac{t^2}{2}\mathbf c$ с ценой
-    $|\mathbf c|^2$~--- в ведущем порядке то же, что~\eqref{eq:bend}, но с дополнительными
-    неизвестными;
-    \item концы хвостов как точки на $M$ (контакт выполнен по построению); нужна
-    параметризация по граням $M$, а смена грани даёт разрывы.
+    \item a quadratic trajectory $\mathbf X+t\mathbf n+\tfrac{t^2}{2}\mathbf c$ with cost
+    $|\mathbf c|^2$ --- to leading order the same as~\eqref{eq:bend}, but with additional
+    unknowns;
+    \item tail ends as points on $M$ (the contact is satisfied by construction); this requires
+    a parametrization over the faces of $M$, and a change of face gives discontinuities.
   \end{itemize}
-  \item \textbf{Другие формы энергии изгиба} (не реализованы):
+  \item \textbf{Other forms of the bending energy} (not implemented):
   \begin{itemize}
-    \item тилт на хорде ($\tfrac{k_t}{2}|\mathbf e-\mathbf N|^2$) вместо тилта
-    на директоре; это устраняет обход тилта (раздел~2);
-    \item splay, проинтегрированный по глубине монослоя, а не только на
-    нейтральной поверхности.
+    \item tilt on the chord ($\tfrac{k_t}{2}|\mathbf e-\mathbf N|^2$) instead of tilt
+    on the director; this eliminates the bypass of the tilt (Section~2);
+    \item splay integrated over the depth of the monolayer rather than only at the
+    neutral surface.
   \end{itemize}
-  Обе~--- другие модели с собственными допущениями.
-  \item \textbf{Глобальное объёмное ограничение} (одно скалярное условие на весь
-  гидрофобный объём). Отвергнуто раньше (\path{development/model_history.md}): оно
-  разрешает зазор, скомпенсированный перекрытием в другом месте. Изогнутые хвосты
-  от этой проблемы защищены: узловые объёмы, запрет выворачивания и контакт
-  сохраняются при любом $k_b$. Но при $k_b\to0$ хорда не связана с директором, и
-  хвосты переносят объём вдоль $M$ на большие расстояния (при $k_b=0.1$~--- до
-  $r\approx16$~нм): постановка теряет локальность и приближается к глобальному
-  ограничению объёма между $\mathbf X$ и $M$. Отсюда требование $k_b\gtrsim k_t$.
+  Both are different models with their own assumptions.
+  \item \textbf{Global volume constraint} (a single scalar condition on the whole
+  hydrophobic volume). Rejected earlier (\path{development/model_history.md}): it
+  allows a gap compensated by an overlap elsewhere. Curved tails
+  are protected from this problem: the nodal volumes, the prohibition of inversion and the contact
+  hold at any $k_b$. But as $k_b\to0$ the chord is not tied to the director, and
+  the tails carry volume along $M$ over large distances (at $k_b=0.1$ up to
+  $r\approx16$~nm): the formulation loses locality and approaches a global
+  constraint on the volume between $\mathbf X$ and $M$. Hence the requirement $k_b\gtrsim k_t$.
 \end{enumerate}
 
-\section{Открытые вопросы}
+\section{Open questions}
 
 \begin{itemize}
-  \item Выбор трактовки директора: при трактовке~1 правильный ответ~--- прямые
-  хвосты ($\approx106.5$~kT для $r_p=2$), при трактовке~2 нужен $k_b$
-  ($\approx90$--$97$~kT при $k_b\approx10$--$20$).
-  \item Модуль $k_b$ оценён по аналогии с упругостью Франка. Независимая оценка
-  (из молекулярной динамики или из профилей порядка цепей) уменьшила бы
-  неопределённость.
-  \item Чувствительность к $K_a$ и к квадратичному закону растяжения при
-  $\alpha\approx0.1$ у горла.
-  \item Мягкая мода трубы с порой. При $J_0=-0.1$, $r_p\ge2$~нм ободок вместе с порой
-  уходит к оси трубы в обеих моделях, и регуляризация сетки забирает 8--22~kT.
-  Значения $\Delta F$ там ненадёжны. Расчёты изогнутых хвостов при $r_p=3$ на трубе
-  останавливаются выше допусков.
-  \item Зависимость от натяжения $\sigma_m$, радиуса трубы и модуля $K_a$ не
-  исследовалась (все расчёты при $\sigma_m=0.1$~kT/нм$^2$, $R\approx10$~нм,
-  $K_a=30$~kT/нм$^2$).
+  \item The choice of the interpretation of the director: under interpretation~1 the correct answer is straight
+  tails ($\approx106.5$~kT for $r_p=2$), under interpretation~2 a $k_b$ is needed
+  ($\approx90$--$97$~kT at $k_b\approx10$--$20$).
+  \item The modulus $k_b$ was estimated by analogy with Frank elasticity. An independent estimate
+  (from molecular dynamics or from chain order profiles) would reduce the
+  uncertainty.
+  \item Sensitivity to $K_a$ and to the quadratic law of stretching at
+  $\alpha\approx0.1$ at the throat.
+  \item The soft mode of the tube with a pore. At $J_0=-0.1$, $r_p\ge2$~nm the rim together with the pore
+  moves toward the tube axis in both models, and the mesh regularization takes 8--22~kT.
+  The values of $\Delta F$ there are unreliable. The curved-tail calculations at $r_p=3$ on the tube
+  stop above the tolerances.
+  \item The dependence on the tension $\sigma_m$, the tube radius and the modulus $K_a$ has not been
+  studied (all calculations are at $\sigma_m=0.1$~kT/nm$^2$, $R\approx10$~nm,
+  $K_a=30$~kT/nm$^2$).
 \end{itemize}
 
 \end{document}

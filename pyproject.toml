@@ -16,6 +16,9 @@ dependencies = [
     "numba>=0.61",
 ]
 
+[project.optional-dependencies]
+md = ["MDAnalysis>=2.7", "scipy>=1.10", "matplotlib>=3.7", "plotly>=5.20"]
+
 [project.scripts]
 membrane = "membrane.cli:main"
 

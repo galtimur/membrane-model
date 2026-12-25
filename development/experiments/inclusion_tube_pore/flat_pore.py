@@ -8,7 +8,7 @@ from membrane.formats import read_json, write_json
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def build(lipid, law, rp, sigma=0.0, na=96, outer=24.0, smooth=0.0):
+def build(lipid, law, rp, sigma=0.0, na=96, outer=24.0, smooth=0.0, kv=None):
     c = read_json(ROOT / "examples" / "reference_pore.json")
     c["material"] = material(lipid, sigma)
     h0 = c["material"]["h0"]
@@ -17,6 +17,10 @@ def build(lipid, law, rp, sigma=0.0, na=96, outer=24.0, smooth=0.0):
     c["numerics"].update(midplane_spacing=h0, thickness_law=law, contact_rho=100.0, mesh_regularization_scale=1.0)
     if law == "curved":
         c["numerics"].update(tail_bend=KB, focus_min=0.1, tail_smoothing=smooth, contact_rho=1000.0)
+    if law == "prism":
+        c["numerics"].update(focus_min=0.1, tail_smoothing=smooth, contact_rho=1000.0)
+        if kv:
+            c["numerics"]["face_volume_stiffness"] = kv
     for b in c["boundary_conditions"]:
         if b["type"] == "fix_cylindrical":
             b["radius"] = rp

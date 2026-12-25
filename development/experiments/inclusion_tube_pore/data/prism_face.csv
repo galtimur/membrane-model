@@ -1,0 +1,29 @@
+stage,tag,accepted,F_phys,status,reason,time_s
+face,base_prism_R9_face,True,643.2934464466755,,,
+face,base_prism_R5_face,True,1174.3880731716536,,,
+face,incl_r2.0_dh0.4_na64_face,True,0.1266496988999566,converged,,139.74962091445923
+face,incl_r2.0_dh0.0_base_face,True,-1.5650693640252697,converged,,147.24658823013306
+face,incl_r2.0_dh0.6_na64_face,True,3.405999814048474,converged,,180.95363116264343
+face,incl_r2.0_dh0.4_base_face,True,0.1523072669022063,converged,,208.34793305397034
+face,incl_r2.0_dh-0.6_base_face,True,9.86214151423089,converged,,250.64091539382935
+face,incl_r2.0_dh0.4_na128_face,True,0.13449900969482176,converged,,259.6461400985718
+face,incl_r2.0_dh0.6_base_face,True,2.799722763307348,converged,,297.6016321182251
+face,incl_r2.0_dh0.4_na160_face,True,0.10650109760509552,converged,,339.3856499195099
+face,incl_r2.0_dh0.6_na128_face,True,2.967320819826459,converged,,486.45677375793457
+face,flat_prism_rp2.0_kv0_face_na64,True,106.45715541307536,converged,,505.1021625995636
+face,flat_prism_rp2.0_kv0_face_na128,True,106.9344311370041,converged,,1382.8306980133057
+face,pore_prism_R9_rp2_ext3_face,False,716.8438473677379,failed,failed: contact_gap,2063.8715732097626
+face,pore_prism_R9_rp1.5_ext1.5_face,False,691.425323473066,failed,failed: contact_gap,2340.0525460243225
+face,pore_prism_R9_rp2_ext1.5_face,False,708.9295605722084,failed,"failed: contact_gap, kappa_M",2371.754322052002
+face,pore_prism_R9_rp1.5_ext3_face,False,700.058569248675,failed,"failed: contact_gap, folds_not_growing, energy_stable",2657.9213404655457
+face,pore_prism_R5_rp2_ext1.5_face,False,1228.767201156208,failed,failed: contact_gap,3822.373206615448
+face2,incl_r2.0_dh0.0_base_face_vt0.001,True,-1.5412166216611984,failed,,177.78715419769287
+face2,incl_r2.0_dh-0.6_base_face_vt0.001,True,9.891053817341316,failed,,348.2890570163727
+face2,incl_r2.0_dh0.4_base_face_vt0.001,True,0.04179967469387513,failed,,367.6307632923126
+face2,incl_r2.0_dh0.6_base_face_vt0.001,True,2.8879431158322526,failed,,439.78668785095215
+diag,pore_prism_R9_rp1.5_ext1.5_face_rz-volume3,False,672.5023377407808,failed,failed: contact_gap,364.74323654174805
+diag,pore_prism_R9_rp1.5_ext1.5_face_rz-volume2,False,674.8124708134837,failed,failed: contact_gap,410.78763914108276
+diag,pore_prism_R9_rp1.5_ext1.5_face_rz-closure1,False,681.2755476909131,failed,failed: contact_gap,705.0681898593903
+diag,pore_prism_R9_rp1.5_ext1.5_face_rz-closure2,True,685.2468994945493,failed,,856.607019662857
+diag,pore_prism_R9_rp1.5_ext1.5_face_rz-volume1,False,663.8066447715854,failed,failed: contact_gap,882.0639441013336
+diag,pore_prism_R9_rp1.5_ext1.5_face_rz-closure3,True,683.3099421538318,failed,,1019.6257789134979

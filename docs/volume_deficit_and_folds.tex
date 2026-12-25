@@ -1,9 +1,9 @@
 % !TEX program = xelatex
+% English translation of volume_deficit_and_folds_ru.tex (Russian original is the master; translated 2026-12-25).
 \documentclass[12pt,a4paper]{article}
 \usepackage[margin=2.2cm]{geometry}
 \usepackage{fontspec}
-\usepackage{babel}
-\babelprovide[import,main]{russian}
+\usepackage[english]{babel}
 \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Droid Serif}}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
@@ -18,29 +18,29 @@
 \newcommand{\GradS}{\nabla_{\!s}}
 \newcommand{\Jn}{J_{\mathbf n}}
 
-\title{Дефицит объёма липидов и складки хвостов у горла поры}
+\title{Lipid volume deficit and tail folds at the pore throat}
 \author{}
 \date{2026-10-30}
 
 \begin{document}
 \maketitle
 
-Здесь собраны вывод и измерения из разделов~9 и~11 журнала
-\path{development/optimization_log.md}. Кривизна определяется как
-$\Jn=-\DivS\mathbf n$, где директор $\mathbf n$ направлен от головы к хвосту
-(изгиб мицеллярного типа имеет $\Jn>0$). Концы хвостов:
-$\mathbf Y=\mathbf X+h\,\mathbf n$. Отдельной величины <<лишний объём
-пересечений>> нет: считается \emph{дефицит}, то есть номинальный объём
-липидов минус фактический объём их призм. Складки --- это места, где концы
-хвостов соседних липидов одного монослоя поменялись местами. Оба эффекта
-сосредоточены в веере у горла поры и имеют общую причину: линейный закон
-толщины не содержит седлового члена.
+This document collects the derivation and measurements from Sections~9 and~11 of the log
+\path{development/optimization_log.md}. The curvature is defined as
+$\Jn=-\DivS\mathbf n$, where the director $\mathbf n$ points from the head to the tail
+(a micelle-like bend has $\Jn>0$). Tail ends:
+$\mathbf Y=\mathbf X+h\,\mathbf n$. There is no separate quantity ``excess volume
+of intersections'': what is computed is the \emph{deficit}, i.e.\ the nominal volume of
+the lipids minus the actual volume of their prisms. Folds are places where the tail ends
+of neighboring lipids of one monolayer have swapped places. Both effects
+are concentrated in the fan at the pore throat and have a common cause: the linear thickness
+law contains no saddle term.
 
-\section{Объём слоя липидов}
+\section{Volume of the lipid layer}
 
-Хвосты идут от нейтральной поверхности вдоль директора,
-$\mathbf P(t)=\mathbf X+t\,\mathbf n(\mathbf X)$, $t\in[0,h]$. Элемент
-площади на высоте $t$ равен
+The tails run from the neutral surface along the director,
+$\mathbf P(t)=\mathbf X+t\,\mathbf n(\mathbf X)$, $t\in[0,h]$. The area element
+at height $t$ is
 \begin{equation}
   \dd A(t)=\dd A\,\det\!\bigl(I+t\,\GradS\mathbf n\bigr)
   =\dd A\,\bigl(1-t\Jn+t^2K\bigr),
@@ -50,186 +50,186 @@ $\mathbf P(t)=\mathbf X+t\,\mathbf n(\mathbf X)$, $t\in[0,h]$. Элемент
   K=\det\GradS\mathbf n
   =\tfrac12\Bigl[(\DivS\mathbf n)^2-\operatorname{tr}\bigl((\GradS\mathbf n)^2\bigr)\Bigr].
 \end{equation*}
-$K$ --- седловой инвариант директора; при $\mathbf n=\mathbf N$ это
-гауссова кривизна поверхности. Интегрируя~\eqref{eq:dA} по $t$, получаем
-объём слоя на единицу площади нейтральной поверхности:
+$K$ is the saddle invariant of the director; for $\mathbf n=\mathbf N$ it is the
+Gaussian curvature of the surface. Integrating~\eqref{eq:dA} over $t$, we obtain
+the layer volume per unit area of the neutral surface:
 \begin{equation}
   \frac{\dd V}{\dd A}=h-\frac{h^2}{2}\Jn+\frac{h^3}{3}K .
 \end{equation}
-На липид приходится площадь $a=a_0(1+\alpha)$, его объём равен $a_0h_0$.
-Из несжимаемости следует точный закон толщины
+Each lipid occupies the area $a=a_0(1+\alpha)$, and its volume is $a_0h_0$.
+Incompressibility gives the exact thickness law
 \begin{equation}
   h-\frac{h^2}{2}\Jn+\frac{h^3}{3}K=\frac{h_0}{1+\alpha}.
   \label{eq:exact}
 \end{equation}
-Если оставить только первый порядок по $\alpha$ и $\Jn$ и отбросить $K$,
-получится используемый в модели линейный закон
+If one keeps only the first order in $\alpha$ and $\Jn$ and drops $K$,
+one obtains the linear law used in the model,
 \begin{equation}
   h_{\rm lin}=h_0-h_0\alpha+\frac{h_0^2}{2}\Jn .
   \label{eq:linear}
 \end{equation}
 
-\section{Почему возникает дефицит объёма}
+\section{Why the volume deficit arises}
 
-Подставим~\eqref{eq:linear} в фактический объём:
+Substituting~\eqref{eq:linear} into the actual volume:
 \begin{equation}
   \frac{V}{V_{\rm nom}}
   =\frac{(1+\alpha)}{h_0}\Bigl(h-\frac{h^2}{2}\Jn+\frac{h^3}{3}K\Bigr)
   \approx 1+\frac{h_0^2}{3}K-\alpha^2+\alpha h_0\Jn-\frac{h_0^2}{2}\Jn^2+\dots
   \label{eq:ratio}
 \end{equation}
-У горла $\alpha$ и $\Jn$ малы, и главный остаток --- $h_0^2K/3$. Горло ---
-седло. Собственные значения $\GradS\mathbf n$ там равны примерно
-$-0.6$~нм$^{-1}$ (сходимость по меридиану) и $+0.5$~нм$^{-1}$ (расходимость
-по азимуту). В сумме они почти гасятся, $\Jn\approx+0.1$~нм$^{-1}$, а в
-произведении нет: $K\approx-0.3$~нм$^{-2}$. При $h_0=1.5$~нм
-формула~\eqref{eq:ratio} даёт $V/V_{\rm nom}\approx1-0.225\approx0.78$;
-измерено $0.63$--$0.70$.
+At the throat $\alpha$ and $\Jn$ are small, and the main remainder is $h_0^2K/3$. The throat is
+a saddle. The eigenvalues of $\GradS\mathbf n$ there are about
+$-0.6$~nm$^{-1}$ (convergence along the meridian) and $+0.5$~nm$^{-1}$ (divergence
+along the azimuth). In the sum they almost cancel, $\Jn\approx+0.1$~nm$^{-1}$, but in the
+product they do not: $K\approx-0.3$~nm$^{-2}$. For $h_0=1.5$~nm
+formula~\eqref{eq:ratio} gives $V/V_{\rm nom}\approx1-0.225\approx0.78$;
+the measured value is $0.63$--$0.70$.
 
-Линейный закон удлиняет хвосты так, чтобы скомпенсировать сужение призмы
-первого порядка ($-t\Jn$). Квадратичное сужение $t^2K<0$ на седле он не
-учитывает. Поэтому призма к хвостам получается уже, чем нужно, и липиду не
-хватает объёма. Это свойство самого приближения, а не ошибка решателя.
+The linear law lengthens the tails so as to compensate the first-order narrowing of the prism
+($-t\Jn$). It does not account for the quadratic narrowing $t^2K<0$ on a saddle. Therefore the prism
+toward the tails turns out narrower than needed, and the lipid lacks volume. This is a property of the
+approximation itself, not a solver error.
 
-\subsection*{Дискретное определение}
+\subsection*{Discrete definition}
 
-Скрипт \path{development/experiments/lipid_volume.py} считает для каждой
-грани $T$ призму $\mathbf P(u,v,t)=\mathbf X(u,v)+t\,(\mathbf Y-\mathbf
-X)(u,v)$ с P1-интерполяцией $\mathbf X$ и $\mathbf Y$. Её объём
+The script \path{development/experiments/lipid_volume.py} computes for each
+face $T$ the prism $\mathbf P(u,v,t)=\mathbf X(u,v)+t\,(\mathbf Y-\mathbf
+X)(u,v)$ with P1 interpolation of $\mathbf X$ and $\mathbf Y$. Its volume is
 \begin{equation}
   V_T=\int_0^1\dd t\;
   \bigl[(1-t)\mathbf e_{X1}+t\,\mathbf e_{Y1}\bigr]\times
   \bigl[(1-t)\mathbf e_{X2}+t\,\mathbf e_{Y2}\bigr]\cdot\frac{\mathbf d_c}{2},
   \qquad \mathbf d_c=\overline{\mathbf Y-\mathbf X},
 \end{equation}
-где $\mathbf e_{Xk}=\mathbf X_k-\mathbf X_0$, $\mathbf e_{Yk}=\mathbf
-Y_k-\mathbf Y_0$. Подынтегральное выражение квадратично по $t$, поэтому
-двухточечная квадратура Гаусса точна. Номинальный объём
-$V_{{\rm nom},T}=s\,A_{0,T}\,h_0$, дефицит
+where $\mathbf e_{Xk}=\mathbf X_k-\mathbf X_0$, $\mathbf e_{Yk}=\mathbf
+Y_k-\mathbf Y_0$. The integrand is quadratic in $t$, so
+two-point Gauss quadrature is exact. The nominal volume is
+$V_{{\rm nom},T}=s\,A_{0,T}\,h_0$, and the deficit is
 \begin{equation}
   \Delta V=\sum_T\bigl(V_{{\rm nom},T}-V_T\bigr).
 \end{equation}
 
-$V_T$ --- объём со знаком. В вывернутой призме (складка,
-раздел~\ref{sec:folds}) перекрывшаяся часть входит с минусом, то есть
-пространство, которое одновременно занимают два соседних липида одного
-монослоя, вычитается. Отсюда название <<взаимопроникновение>>. Однако
-основная часть дефицита набирается в невывернутых, а просто слишком узких
-призмах. Монослои между собой не пересекаются: их разделяет контакт на
-средней поверхности $M$, и концы хвостов пересекают $M$ только в
-несошедшихся состояниях (глубина до 0.05~нм).
+$V_T$ is a signed volume. In an everted prism (a fold,
+Section~\ref{sec:folds}) the overlapping part enters with a minus sign, i.e.\ the
+space that is simultaneously occupied by two neighboring lipids of the same
+monolayer is subtracted. Hence the name ``interpenetration''. However, the
+main part of the deficit accumulates in prisms that are not everted but simply too narrow.
+The monolayers do not intersect each other: they are separated by the contact on the
+mid surface $M$, and the tail ends cross $M$ only in
+unconverged states (depth up to 0.05~nm).
 
-\subsection*{Измерения}
+\subsection*{Measurements}
 
-Плоская пора $r_p=2$~нм (сетка 30/48/144): $\Delta V=31.7$~нм$^3$, примерно
-35 липидов при $a_0h_0\approx0.9$~нм$^3$. От сетки дефицит не зависит и
-почти не зависит от $J_0$. По кольцам от горла:
+Flat pore $r_p=2$~nm (mesh 30/48/144): $\Delta V=31.7$~nm$^3$, about
+35 lipids at $a_0h_0\approx0.9$~nm$^3$. The deficit does not depend on the mesh and
+hardly depends on $J_0$. By rings from the throat:
 
 \begin{center}
 \begin{tabular}{lcccccc}
 \toprule
-кольцо & $r<2.5$~нм & & & & & $r>6$~нм \\
+ring & $r<2.5$~nm & & & & & $r>6$~nm \\
 \midrule
 $V/V_{\rm nom}$ & 0.70 & 0.83 & 0.89 & 0.93 & 0.97 & 1.00 \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-Минимум $0.63$ на самом горле. Труба с порой ($r_p=1.5$~нм): на пору
-приходится 13--21~нм$^3$ сверх 94~нм$^3$ у трубы без поры.
+The minimum is $0.63$ right at the throat. Tube with a pore ($r_p=1.5$~nm): the pore
+accounts for 13--21~nm$^3$ on top of the 94~nm$^3$ of the tube without a pore.
 
-\section{Складки}
+\section{Folds}
 \label{sec:folds}
 
-Отображение $\mathbf X\mapsto\mathbf Y=\mathbf X+h\mathbf n$ имеет якобиан,
-равный~\eqref{eq:dA} при $t=h$:
+The map $\mathbf X\mapsto\mathbf Y=\mathbf X+h\mathbf n$ has a Jacobian
+equal to~\eqref{eq:dA} at $t=h$:
 \begin{equation}
   \frac{A(\mathbf Y)}{A}=1-h\Jn+h^2K .
   \label{eq:jac}
 \end{equation}
-Пока он положителен, концы хвостов лежат в том же порядке, что и головы.
-Если он отрицателен, хвосты соседних липидов миновали фокус и прошли друг
-через друга: терминальный треугольник вывернут. Это и есть складка.
+As long as it is positive, the tail ends lie in the same order as the heads.
+If it is negative, the tails of neighboring lipids have passed the focus and gone through each other:
+the terminal triangle is everted. This is a fold.
 
-У горла $1-1.5\cdot0.1+2.25\cdot(-0.3)\approx0.18$; измеренная медиана
-$A(\mathbf Y)/A\approx0.15$ (при $J_0=-0.1$). Значит, веер в среднем стоит
-у самого фокуса, а там, где $K$ локально глубже или $h$ больше, проходит
-за него. Линейный закон~\eqref{eq:linear} о фокусе ничего не знает: $h_{\rm
-lin}$ не зависит от $K$, и ничто не мешает хвостам пройти фокус. Точный
-закон~\eqref{eq:exact} этого не допускает, потому что
+At the throat $1-1.5\cdot0.1+2.25\cdot(-0.3)\approx0.18$; the measured median is
+$A(\mathbf Y)/A\approx0.15$ (at $J_0=-0.1$). Thus the fan on average sits
+right at the focus, and where $K$ is locally deeper or $h$ is larger, it goes
+past it. The linear law~\eqref{eq:linear} knows nothing about the focus: $h_{\rm
+lin}$ does not depend on $K$, and nothing prevents the tails from passing the focus. The exact
+law~\eqref{eq:exact} does not allow this, because
 \begin{equation}
   \frac{\dd V}{\dd h}=a\,\bigl(1-h\Jn+h^2K\bigr)
 \end{equation}
-обращается в ноль в фокусе. Максимум $V(h)$ у горла меньше нужного объёма,
-поэтому и начальная геометрия, и сошедшиеся решения недопустимы для точного
-закона.
+vanishes at the focus. The maximum of $V(h)$ at the throat is smaller than the required volume,
+so both the initial geometry and the converged solutions are inadmissible for the exact
+law.
 
-\subsection*{Дискретное определение}
+\subsection*{Discrete definition}
 
-Диагностика \path{geometry.tail_folds} берёт для каждой грани $T$
-терминальный треугольник $\mathbf Y_0\mathbf Y_1\mathbf Y_2$ и его
-ориентированную площадь вдоль нормали $\boldsymbol\nu_T$:
+The diagnostic \path{geometry.tail_folds} takes for each face $T$
+the terminal triangle $\mathbf Y_0\mathbf Y_1\mathbf Y_2$ and its
+oriented area along the normal $\boldsymbol\nu_T$:
 \begin{equation}
   A_{Y,T}=\tfrac12\,(\mathbf Y_1-\mathbf Y_0)\times(\mathbf Y_2-\mathbf Y_0)
   \cdot\boldsymbol\nu_T .
 \end{equation}
-Грань считается складкой, если $A_{Y,T}<-0.1\,A_T$; площадь складок равна
-$\sum_T\max(-A_{Y,T},0)$. Порог нужен потому, что в сошедшемся веере
-$A_{Y,T}$ колеблется около нуля с шумом дискретизации порядка 1--5\,\%.
+A face is counted as a fold if $A_{Y,T}<-0.1\,A_T$; the fold area is
+$\sum_T\max(-A_{Y,T},0)$. The threshold is needed because in a converged fan
+$A_{Y,T}$ fluctuates around zero with discretization noise of the order of 1--5\,\%.
 
-Направление $\boldsymbol\nu_T$ --- нормаль грани $M$ под центроидом концов
-хвостов (\path{Midplane.leaflet_normals},
-\path{diagnostics.mid_tail_folds}). Её знак выбирается так, чтобы она
-смотрела на сторону листка, а затем один глобальный знак на каждую
-липидную область согласует её с ориентацией нейтральных граней; тогда
-невывернутый треугольник имеет $A_{Y,T}>0$. Раньше $\boldsymbol\nu_T$ была
-нормалью нейтральной грани $\mathbf N$. На плоской поре горло ---
-вертикальная стенка, а концы хвостов лежат в горизонтальной $M$, поэтому
-терминальный треугольник почти перпендикулярен $\mathbf N$ и проекция на
-$\mathbf N$ слепа.
+The direction $\boldsymbol\nu_T$ is the normal of the face of $M$ under the centroid of the tail
+ends (\path{Midplane.leaflet_normals},
+\path{diagnostics.mid_tail_folds}). Its sign is chosen so that it
+points toward the side of the leaflet, and then one global sign per
+lipid region matches it to the orientation of the neutral faces; then a
+non-everted triangle has $A_{Y,T}>0$. Previously $\boldsymbol\nu_T$ was
+the normal of the neutral face $\mathbf N$. On a flat pore the throat is
+a vertical wall, while the tail ends lie in the horizontal $M$, so the
+terminal triangle is almost perpendicular to $\mathbf N$ and the projection onto
+$\mathbf N$ is blind.
 
-\subsection*{Измерения}
+\subsection*{Measurements}
 
-Сошедшиеся состояния, число граней со складкой (из 13824 на плоскости и
-14272 на трубе), старая проекция $\to$ новая, и площадь складок:
+Converged states, number of faces with a fold (out of 13824 on the plane and
+14272 on the tube), old projection $\to$ new, and fold area:
 
 \begin{center}
 \begin{tabular}{lccc}
 \toprule
  & $J_0=-0.1$ & $J_0=0$ & $J_0=+0.1$ \\
 \midrule
-плоская пора $r_p=2$, число & $0\to1152$ & $0\to1152$ & $0\to0$ \\
-плоская пора, площадь, нм$^2$ & 2.9 & 2.2 & 0.6 \\
-труба с порой $r_p=1.5$, число & $70\to787$ & $26\to610$ & $65\to283$ \\
-труба с порой, площадь, нм$^2$ & 1.5 & 0.9 & 0.4 \\
+flat pore $r_p=2$, count & $0\to1152$ & $0\to1152$ & $0\to0$ \\
+flat pore, area, nm$^2$ & 2.9 & 2.2 & 0.6 \\
+tube with pore $r_p=1.5$, count & $70\to787$ & $26\to610$ & $65\to283$ \\
+tube with pore, area, nm$^2$ & 1.5 & 0.9 & 0.4 \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-Все складки лежат в веере у горла ($r<2.5$~нм). Минимум $A_{Y,T}/A_T$
-равен $-0.23$ при $J_0=-0.1$ и $-0.08$ при $J_0=+0.1$: перекрытие растёт с
-уменьшением $J_0$. В регрессионном тесте складки ограничены (меньше 400
-граней и меньше 5~нм$^2$), а не запрещены.
+All folds lie in the fan at the throat ($r<2.5$~nm). The minimum of $A_{Y,T}/A_T$
+is $-0.23$ at $J_0=-0.1$ and $-0.08$ at $J_0=+0.1$: the overlap grows as
+$J_0$ decreases. In the regression test the folds are bounded (fewer than 400
+faces and less than 5~nm$^2$), not forbidden.
 
-\section{Замечания}
+\section{Remarks}
 
 \begin{itemize}
-  \item Число складок на плоской поре квантовано: пора осесимметрична, и
-  $1152=12\times96$, то есть срабатывают целые кольца. Поэтому при
-  $J_0=-0.1$ и $0$ число совпадает. Сравнивать лучше по площади складок
-  или по минимуму $A_{Y,T}/A_T$.
-  \item Связь складок с линейным законом подтверждается
-  оценкой~\eqref{eq:jac}, но прямо не проверена: в расчёте с кубическим
-  законом складки не измерялись. На положение фокуса влияют также тилт и
-  свобода директора.
-  \item Диагностика складок только измеряет и дефицит объёма не меняет.
-  Чтобы убрать дефицит, нужен закон~\eqref{eq:exact}. Опыт с гомотопией
-  $V_\theta=h+\theta\bigl(-h^2\Jn/2+h^3K/3\bigr)$ (раздел~9 журнала)
-  упирается в границу допустимости $1+\theta(-h\Jn+h^2K)\to0$ при
-  $\theta\approx0.75$. Экстраполяция энергии поры $r_p=2$ к $\theta=1$ даёт
-  90--95~kT против 72.6~kT у линейного закона, то есть линейный закон
-  занижает её примерно на 20--30\,\%. Для расчёта при $\theta=1$ нужна
-  постановка, допускающая клиновидные липиды веера (решение на границе
+  \item The number of folds on the flat pore is quantized: the pore is axisymmetric, and
+  $1152=12\times96$, i.e.\ whole rings are triggered. Therefore at
+  $J_0=-0.1$ and $0$ the count coincides. It is better to compare by fold area
+  or by the minimum of $A_{Y,T}/A_T$.
+  \item The connection of the folds with the linear law is supported by
+  the estimate~\eqref{eq:jac}, but is not directly verified: in the calculation with the cubic
+  law the folds were not measured. The position of the focus is also affected by the tilt and
+  the freedom of the director.
+  \item The fold diagnostic only measures and does not change the volume deficit.
+  To remove the deficit the law~\eqref{eq:exact} is needed. The experiment with the homotopy
+  $V_\theta=h+\theta\bigl(-h^2\Jn/2+h^3K/3\bigr)$ (Section~9 of the log)
+  runs into the admissibility boundary $1+\theta(-h\Jn+h^2K)\to0$ at
+  $\theta\approx0.75$. Extrapolating the energy of the $r_p=2$ pore to $\theta=1$ gives
+  90--95~kT versus 72.6~kT for the linear law, i.e.\ the linear law
+  underestimates it by about 20--30\,\%. A calculation at $\theta=1$ requires a
+  formulation that admits wedge-shaped lipids of the fan (a solution on the boundary
   $1-h\Jn+h^2K=0$).
 \end{itemize}
 

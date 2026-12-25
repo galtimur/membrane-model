@@ -1,0 +1,71 @@
+% English translation of sec_new_a_ru.tex (Russian original is the master; translated 2026-12-25).
+\section{Reliability checks on the inclusion ($r_{\rm inc}=2$~nm)}\label{sec:rel}
+The base point is \texttt{prism}, $k_v=100$, $na=96$, outer radius $25$~nm. Variants: azimuthal mesh ($64,\,128,\,160$), a finer step at the wall, the outer radius ($18,\,40$~nm),
+the regularization stiffness ($30,\,300$), the initial profile $z(\rho)$ with decay length $\lambda=0.7,\,1.5,\,3.0$~nm (this is how the branch was chosen for \texttt{curved}). Cold start, tolerance $0.003$,
+all $26$ runs accepted. The checkerboard indicator $\max|V_T/V_{\rm nom}-1|$ does not exceed $2\,\%$ in any run.
+\begin{table}[H]\centering\small
+\input{tables/tab_incl.tex}
+\caption{Stability of $F$ (kT) on the inclusion $r_{\rm inc}=2$~nm at $\Delta H=+0.4$ and $+0.6$~nm.}\label{tab:incl}
+\end{table}
+\begin{table}[H]\centering\small
+\input{tables/tab_incl_ctrl.tex}
+\caption{Control at $\Delta H=0$ and $-0.6$ (where there is no checkerboard mode), $F$ in kT.}
+\end{table}
+\paragraph{Conclusions.}
+\begin{itemize}
+\item At $\Delta H=+0.4$ all variants lie within $0.09$~kT: the mesh, $R_{\rm out}$, $k_v$ and the initial profile do not affect the result.
+\item At $\Delta H=+0.6$ the spread is $0.51$~kT ($2.61$--$3.12$), the centre $\approx2.9$. It is not monotonic in the mesh ($3.07,\,3.12,\,2.67,\,3.08$ for $na=64,\,96,\,128,\,160$), i.e.\ it is not a
+discretization error but a flat energy landscape on which solutions with different fine details at the wall differ by $\sim0.5$~kT. Therefore the value at $+0.6$ should be
+taken as $2.9\pm0.3$~kT, not $3.12$ as in the first version of the report.
+\item At $\Delta H=0$ and $-0.6$ the spread is no more than $0.03$~kT.
+\end{itemize}
+
+\section{Scan over $r_{\rm inc}$ and $\Delta H$}\label{sec:scan}
+A full scan under the same conditions as for \texttt{linear} and \texttt{curved}: $10$ radii $\times\,7$ values of $\Delta H$, DOPC, $\sigma_m=0$, $na=96$, wall step $0.1$--$1$~nm, tolerance $0.003$,
+\texttt{prism} with $k_v=100$, independent cold starts. Convergence: $69$ of $70$ points accepted and none rejected; none required fallback parameters; $E_{\rm mesh}<1$~kT everywhere.
+(The only unfinished point: $r_{\rm inc}=0.5$~nm, $\Delta H=+0.6$~nm; in Table~\ref{tab:scan} it is marked with a dash.)
+\begin{table}[H]\centering\small
+\input{tables/tab_scan.tex}
+\caption{$F_{\rm phys}$, kT, \texttt{prism} $k_v=100$.}\label{tab:scan}
+\end{table}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1,horizontal sep=1.4cm},width=0.34\textwidth,height=0.4\textwidth,
+  xlabel={$r_{\rm inc}$, nm},xmin=0,xmax=5.3,grid=both,grid style={gray!25},tick label style={font=\small},title style={font=\small}]
+\nextgroupplot[title={$\Delta H=-0.4$~nm},ylabel={$F$, kT},legend style={font=\tiny}]
+\addplot[color=c1,thick,mark=*,mark size=1.2pt] table[x=r,y=F]{data/scan_linear_dh-0.4.dat};
+\addplot[color=c7,thick,dashed,mark=square*,mark size=1.2pt] table[x=r,y=F]{data/scan_curved_dh-0.4.dat};
+\addplot[color=c3,very thick,mark=diamond*,mark size=1.4pt] table[x=r,y=F]{data/scan_prism_dh-0.4.dat};
+\legend{\texttt{linear},\texttt{curved} $13$,\texttt{prism}}
+\nextgroupplot[title={$\Delta H=+0.2$~nm}]
+\addplot[color=c1,thick,mark=*,mark size=1.2pt] table[x=r,y=F]{data/scan_linear_dh0.2.dat};
+\addplot[color=c7,thick,dashed,mark=square*,mark size=1.2pt] table[x=r,y=F]{data/scan_curved_dh0.2.dat};
+\addplot[color=c3,very thick,mark=diamond*,mark size=1.4pt] table[x=r,y=F]{data/scan_prism_dh0.2.dat};
+\nextgroupplot[title={$\Delta H=+0.6$~nm}]
+\addplot[color=c1,thick,mark=*,mark size=1.2pt] table[x=r,y=F]{data/scan_linear_dh0.6.dat};
+\addplot[color=c7,thick,dashed,mark=square*,mark size=1.2pt] table[x=r,y=F]{data/scan_curved_dh0.6.dat};
+\addplot[color=c3,very thick,mark=diamond*,mark size=1.4pt] table[x=r,y=F]{data/scan_prism_dh0.6.dat};
+\end{groupplot}
+\end{tikzpicture}
+\caption{$F(r_{\rm inc})$ for \texttt{linear}, \texttt{curved} ($k_b=13$, base branch of the scan) and \texttt{prism}.}
+\end{figure}
+\begin{table}[H]\centering\small
+\input{tables/tab_slope.tex}
+\caption{Effective line tension $dF/dr_{\rm inc}$, kT/nm (least-squares fit over $r_{\rm inc}=3,4,5$~nm), columns by $\Delta H$, nm.}\label{tab:slope}
+\end{table}
+\begin{table}[H]\centering\small
+\input{tables/tab_scan_diff.tex}
+\caption{Difference of \texttt{prism} from \texttt{linear} and from \texttt{curved} ($k_b=13$, base branch), kT; columns by $\Delta H$, nm.}\label{tab:scandiff}
+\end{table}
+\paragraph{Observations.}
+\begin{itemize}
+\item All chains are smooth and monotonic in $r_{\rm inc}$; unlike \texttt{curved} at $\Delta H=0$, $r_{\rm inc}\lesssim1.9$, there are no two branches.
+\item The difference \texttt{prism}$-$\texttt{linear} grows approximately linearly with $r_{\rm inc}$ (protein perimeter): it is a correction to the line tension, not a volume one. It is positive at $\Delta H<0$
+(up to $+4.4$~kT at $r_{\rm inc}=5$, $-0.6$), negative at $\Delta H>0$ (up to $-6.0$~kT at $+0.6$) and small ($|{\le}0.5|$~kT) at $|\Delta H|\le0.2$.
+\item The line tension (Table~\ref{tab:slope}) of \texttt{prism} remains positive and qualitatively like that of \texttt{linear} ($4.0$ versus $3.2$ at $-0.6$; $2.2$ versus $3.3$ at $+0.6$).
+For \texttt{curved} at $\Delta H=+0.4,\,+0.6$ it is negative ($-0.8$, $-0.3$): a thick protein in the membrane gained energy at the perimeter, which is not reproduced for \texttt{prism}.
+\item The discrepancy with \texttt{curved} ($k_b=13$) at $\Delta H>0$ is large ($7$--$13$~kT at $r_{\rm inc}=5$), because in this region \texttt{curved} used the freedom of the tails (Section ``Mechanism of the \texttt{curved}$-$\texttt{linear} difference'' of the earlier report).
+\end{itemize}
+\paragraph{Checkerboard artifacts in the scan.} The maximal deviation of the face volume from the nominal is $5.5\,\%$ ($r_{\rm inc}=0.5$, $\Delta H=+0.2$); more than $3\,\%$ in only five points, all at $r_{\rm inc}\le1$~nm
+(at small radii the ring at the wall contains few faces). The penalty energy $E_{k_v}$ is not more than $0.26$~kT, above $0.1$~kT in $17$ points of $69$; at these points $F_{\rm phys}$ was obtained as usual (the penalty is not included in it),
+so their contribution to the uncertainty of $F$ is estimated from Section~\ref{sec:rel}: of order $0.1$--$0.3$~kT.

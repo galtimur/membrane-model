@@ -1,0 +1,20 @@
+% English translation of sec_new_e_ru.tex (Russian original is the master; translated 2026-12-25).
+\section{Experiments with the closure at the throat}\label{sec:throat}
+Following D1/D2 (Section~\ref{sec:face}), two relaxations of the conditions in a zone of radius $z$ around the throat were implemented and tried (tube graph, $R=9$~nm, per-face constraint, $j_{\min}=0.1$ unless stated otherwise):
+\begin{itemize}
+\item \textbf{soft closure} (variant B, \texttt{relax\_mode: soft}): in the zone the contact $\mathbf Y\in M$ is replaced by a spring $\tfrac{k_c}{2}\sum W_i g_i^2$ ($k_c$ in kT/nm$^4$, no Lagrange multiplier). This energy is physical and enters $F$ (column $E_{\rm soft}$);
+\item \textbf{volume pool} (zone $Z$, \texttt{pool}): in the zone the condition $V_T=N_T$ for each face is removed, and instead there is one constraint on the total volume of the faces of the zone (AL).
+\end{itemize}
+The gradients of both are checked by finite differences (test \texttt{test\_relaxed\_zone\_diagnostics\_keep\_exact\_gradient}, 5 modes, nonzero multipliers; the $51$ tests pass).
+\begin{table}[H]\centering\scriptsize
+\resizebox{\textwidth}{!}{\input{tables/tab_throat.tex}}
+\caption{Tube with a pore ($R=9$, edge $1.5$): zone modes. ``Gap''~--- the rigid contact outside the zone (tolerance $0.05$), ``soft gap''~--- the maximum $|g|$ in the soft zone (nm), ``fold.''~--- the number of folded faces, ``$V$ residual''~--- \texttt{volume\_residual\_max} (tolerance $0.01$). Suffix \texttt{fm0.01}: $j_{\min}=0.01$. Base tube: $F=643.3$.}\label{tab:throat}
+\end{table}
+\paragraph{Observations.}
+\begin{itemize}
+\item The volume pool \emph{alone} does not help (zones $1$, $2$, $3$~nm not accepted, gap $0.05$--$0.35$), nor does lowering $j_{\min}$ to $0.01$. The soft closure \emph{alone} (zone $2$~nm): at $k_c=1,10$ not accepted (folded faces, energy not stationary); at $k_c=100$ accepted, but with a volume residual of $0.10$ (ten tolerances) and $F=692.5$.
+\item The soft closure together with the pool in zones $3$--$4$~nm gives accepted states: for $r_p=1.5$ all variants with $z=3$--$4$, except $z=3$, $k_c=30$ (not accepted), at $k_c=3$--$100$; for $r_p=2$ both ($z=3,4$, $k_c=10$). The rigid gap outside the zone is $\le0.02$~nm.
+\item But the result is \emph{not reproducible} across parameters: $F(r_p=1.5)$ lies between $663.7$ and $684.2$ (i.e.\ $\Delta F=20$--$41$~kT at base $643.3$) depending on $z$ and $k_c$ without monotonicity; at $r_p=2$ the values $697.2$ ($z=3$) and $685.6$ ($z=4$) differ by $11.6$~kT. For comparison \texttt{linear} at $R=9$: $\Delta F=25.5$ ($r_p=1.5$) and $36.2$ ($r_p=2$).
+\item In the accepted states folded faces remain ($221$--$914$), the volume residual in some cases is above the tolerance ($0.01$), $j_{\min}$ is often $<0.1$ ($0.03$--$0.09$), and in the soft zone the tail ends are up to $0.5$ nm from $M$ (at $k_c=3$--$10$). Acceptance here is by the soft criterion.
+\end{itemize}
+\paragraph{Conclusion.} The pair ``soft closure + volume pool'' gives accepted \texttt{prism} states on the tube with a pore for the first time, but the value of $\Delta F$ depends on the zone and stiffness by tens of kT, so it \emph{must not be used as a result}: this shows that at the throat the closure and volume conditions are inconsistent, and the choice of the zone determines the answer. A definite value requires a physical justification of the zone (criterion $Z$ by the normal angle, see \texttt{rim\_zone\_proposal}) and of $k_c$ (compressibility of the core), not tuning. The variant of shifting $M$ (D3) was not tried; azimuthal sectors of the pool were not tried either.

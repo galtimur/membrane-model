@@ -1,0 +1,20 @@
+% English translation of sec_new_c_ru.tex (Russian original is the master; translated 2026-12-25).
+\section{Tube with a pore in the wall}\label{sec:tube}
+The setup of the earlier pilots: a defect-free tube with free end radii, $\sigma_m=B/R^2$ (for $R=5$~nm $R_{\rm act}\approx4.55$~nm), a pore of radius $r_p$ in the wall, the free tube radius at the throat $R_t$,
+edge $1.5$ or $3$~nm. The base tube without a pore is computed with the same law; $\Delta F=F_{\rm pore}-F_{\rm tube}$. Tolerance $0.003$, cold start. The \texttt{prism} law: $k_v=0$ ($R=5$), $k_v=30$ ($R=9$) and $k_v=100$ ($R=5$ and $R=9$). Of the six runs with $k_v=100$, two are finished ($R=5$, $r_p=3$, edge $1.5$; $R=9$, $r_p=1.5$);
+four ($R=5$: $r_p=2$ with edge $1.5$ and $3$, $r_p=3$ with edge $3$; $R=9$: $r_p=2$) have been running for more than two hours at the time of writing without finishing and are not included in the table.
+\begin{table}[H]\centering\small
+\resizebox{\textwidth}{!}{\input{tables/tab_tube.tex}}
+\caption{Tube with a pore, DOPC. $\Delta F$ in parentheses~--- the state is not accepted (for reference). Base tubes without a pore: $F=1170.6$ (\texttt{linear}, $R=5$), $1173.9$ (\texttt{prism}), $643.5$ (\texttt{linear}, $R=9$), $643.4$ (\texttt{prism}); the base \texttt{prism} tubes without regularization and with $k_v=30,100$ agree within $0.5$~kT.}\label{tab:tube}
+\end{table}
+\paragraph{Observations.}
+\begin{itemize}
+\item \texttt{linear} at $R=5$~nm does not converge in any of the four variants (contact gap up to $0.17$~nm, hundreds of folded faces). This agrees with the earlier pilot. At $R=9$~nm \texttt{linear} is accepted by the soft criterion (gap $0.005$~nm, force $0.015$) at $r_p=1.5$ and $2$~nm:
+$\Delta F=25.5$ and $36.2$~kT (strict status ``failed'': the line search stops in \texttt{mesh\_relax}).
+\item \texttt{prism} on the tube with a pore \emph{did not converge} in any of the eight completed runs ($R=5$: $k_v=0$ four, $k_v=100$ one; $R=9$: $k_v=30$ two, $k_v=100$ one). Residual quantities: contact gap $0.13$--$0.53$~nm (tolerance $0.05$), node volume residual $0.02$--$0.13$~nm (tolerance $0.01$),
+minimal prism Jacobian $0.04$--$0.06$ at $j_{\min}=0.1$, $350$--$1150$ inverted or folded faces. Stop: ``Trial thickness violates $h_{\min}$''. These are the same symptoms as for \texttt{curved} in \texttt{tube\_pore\_closure\_problem.md}: at the throat, where the saddle shape
+intersects the cylinder, the exact column volume, the closure on $M$ and the Jacobian constraint are not satisfied simultaneously.
+\item The regularization $k_v$ ($30$ and $100$ in three completed runs) does not change this; in two states with $k_v=100$ the maximal deviation of the face volume is $9$ and $14\,\%$, i.e.\ it is large precisely in the failed runs. Probably the cause of the failure is not the checkerboard mode but the closure geometry inherited by \texttt{prism} from \texttt{curved} (common $\mathbf Y$, $M$ and prisms); this explanation agrees with the symptoms but has not been checked separately (e.g.\ by weakening the closure).
+\end{itemize}
+\paragraph{Conclusion.} The \texttt{prism} law solves the volume-deficit problem on the flat pore (Section~\ref{sec:flat}) but does not solve the problem of the tube with a pore: as for \texttt{curved}, it remains open. Possible solutions (weakening the closure at the throat, a volume-pool zone, shifting $M$, see \texttt{development/tube\_pore\_closure\_problem.md})
+have not been tried. For the tube problem the fallback is \texttt{linear} at $R\approx9$~nm, but there the volume deficit remains ($\approx30\,\%$ at the throat of the flat pore).

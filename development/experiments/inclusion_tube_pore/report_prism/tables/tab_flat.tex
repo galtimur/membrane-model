@@ -1,0 +1,20 @@
+\begin{tabular}{llrrrrrr}
+\toprule
+ law & $r_p$, nm & $F$, kT & accepted & $\max|V_T/V_{\rm nom}-1|$ & $E_{k_v}$, kT & time, s & note \\
+\midrule
+\texttt{curved}  & 2 & 91.59 & yes & 0.615 & 0.00 & 1845 &  \\
+\texttt{curved} $k_b{=}1300$ & 2 & 105.39 & yes & 0.017 & 0.00 & 2196 &  \\
+\texttt{linear}  & 2 & 71.48 & yes & --- & 0.00 & 216 &  \\
+\texttt{prism} $k_v{=}0$ & 2 & 145.73 & no & --- & --- & 380 & did not converge on contact; after retry (focus\_min 0.01) \\
+\texttt{prism} $k_v{=}10$ & 2 & 105.98 & yes & 0.013 & 0.15 & 1036 &  \\
+\texttt{prism} $k_v{=}30$ & 2 & 105.90 & yes & 0.012 & 0.42 & 1174 &  \\
+\texttt{prism} $k_v{=}100$ & 2 & 105.77 & yes & 0.010 & 1.07 & 1584 &  \\
+\texttt{prism} $k_v{=}300$ & 2 & 106.44 & yes & 0.014 & 1.59 & 2178 &  \\
+\texttt{prism} $k_v{=}1000$ & 2 & 106.21 & yes & 0.003 & 0.89 & 2210 & after retry (focus\_min 0.01) \\
+\texttt{curved}  & 3 & 155.55 & yes & 0.639 & 0.00 & 2041 &  \\
+\texttt{curved} $k_b{=}1300$ & 3 & 102.26 & no & --- & --- & 793 & did not converge on contact; after retry (focus\_min 0.01) \\
+\texttt{linear}  & 3 & 131.18 & yes & --- & 0.00 & 252 &  \\
+\texttt{prism} $k_v{=}0$ & 3 & 157.18 & no & --- & --- & 430 & did not converge on contact; after retry (focus\_min 0.01) \\
+\texttt{prism} $k_v{=}100$ & 3 & 171.68 & yes & 0.010 & 1.50 & 393 & after retry (focus\_min 0.01) \\
+\bottomrule
+\end{tabular}
