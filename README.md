@@ -2,6 +2,10 @@
 
 **English** | [Русский](README.ru.md)
 
+> **Note.** The main reports and development notes (`development/`,
+> experiment reports, the optimization log) are currently in Russian.
+> English translations will be added in the future.
+
 The package computes the equilibrium shape of a three-dimensional lipid
 bilayer membrane with a pore. It builds or imports a mesh of the neutral
 surface and a director field, computes the thickness and the tail ends,
