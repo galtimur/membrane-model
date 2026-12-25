@@ -2,9 +2,11 @@
 
 **English** | [Русский](README.ru.md)
 
-> **Note.** The main reports and development notes (`development/`,
-> experiment reports, the optimization log) are currently in Russian.
-> English translations will be added in the future.
+> **Note.** The main reports in `docs/` and the experiment reports
+> (`report_inclusion_DOPC`, `report_prism`) have English versions; the
+> Russian originals (the master copies) are kept next to them as `*_ru.*`.
+> Development notes (`development/*.md`, the optimization log, archive,
+> MD-analysis notes) are currently in Russian only.
 
 The package computes the equilibrium shape of a three-dimensional lipid
 bilayer membrane with a pore. It builds or imports a mesh of the neutral
