@@ -281,6 +281,9 @@
         },
         "tail_smoothing": {
           "$ref": "#/$defs/nonnegative"
+        },
+        "tail_variance": {
+          "$ref": "#/$defs/nonnegative"
         }
       }
     },
@@ -1038,6 +1041,9 @@
           "type": "number"
         },
         "tail_smooth": {
+          "type": "number"
+        },
+        "tail_variance": {
           "type": "number"
         },
         "face_volume": {

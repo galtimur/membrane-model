@@ -1,0 +1,170 @@
+{
+ "format": "membrane.config",
+ "version": 3,
+ "units": {
+  "energy": "kT",
+  "length": "nm",
+  "temperature_K": 293
+ },
+ "material": {
+  "B": 10.0,
+  "k_t": 10.0,
+  "K_a": 30.0,
+  "J0": 0.1,
+  "h0": 1.5,
+  "sigma_m": 0.1
+ },
+ "geometry": {
+  "tube_radius": 10.0,
+  "tube_length": 30.0
+ },
+ "mesh_resolution": {
+  "axial_intervals": 30,
+  "azimuthal_intervals": 48
+ },
+ "initialization": {
+  "mode": "generate_tube"
+ },
+ "numerics": {
+  "delta": 0.1,
+  "h_min": 0.1,
+  "ell_excl": 2.0,
+  "midplane_spacing": 1.5,
+  "midplane_bending": 3.0,
+  "contact_rho0": 10.0,
+  "contact_rho": 100.0,
+  "contact_max_outer": 12,
+  "thickness_law": "linear",
+  "mesh_regularization_scale": 0.1
+ },
+ "boundary_conditions": [
+  {
+   "type": "radial_slide",
+   "group": "outer_leaflet_bottom",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "type": "radial_slide",
+   "group": "outer_leaflet_top",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "type": "radial_slide",
+   "group": "inner_leaflet_bottom",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "type": "radial_slide",
+   "group": "inner_leaflet_top",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "type": "fix_director_radial",
+   "group": "outer_leaflet_bottom",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "orientation": "inward"
+  },
+  {
+   "type": "fix_director_radial",
+   "group": "outer_leaflet_top",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "orientation": "inward"
+  },
+  {
+   "type": "fix_director_radial",
+   "group": "inner_leaflet_bottom",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "orientation": "outward"
+  },
+  {
+   "type": "fix_director_radial",
+   "group": "inner_leaflet_top",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "orientation": "outward"
+  }
+ ],
+ "tolerances": {
+  "force": 0.001,
+  "director_torque": 0.001,
+  "director_unit": 1e-08,
+  "boundary_position": 1e-08,
+  "boundary_director_angle": 1e-08,
+  "boundary_radius": 1e-08,
+  "thickness_margin": 0.0001,
+  "min_triangle_quality": 0.05,
+  "contact_gap": 0.01
+ },
+ "output_directory": "unified_nopore_linear_p01_run"
+}

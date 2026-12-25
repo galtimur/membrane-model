@@ -81,6 +81,23 @@ class SolverTests(unittest.TestCase):
         c, _ = problem.volume_terms(variables)
         self.assertEqual(c.shape, (len(problem.faces),))
 
+    def test_prism_tail_smoothing_gradient(self):
+        problem, variables = _small_problem(thickness_law="prism", volume_constraint="face", tail_smoothing=0.5,
+                                            tail_variance=3.0, focus_min=0.0)
+        stage = ("contact", 0.7, 30.0)
+        energy, gradient, _, _, _ = problem.evaluate(variables, stage)
+        rng = np.random.default_rng(5)
+        variables = variables + 1e-3 * rng.normal(size=variables.shape)
+        energy, gradient, _, _, _ = problem.evaluate(variables, stage)
+        self.assertGreater(energy["tail_smooth"], 0.0)
+        self.assertGreater(energy["tail_variance"], 0.0)
+        direction = rng.normal(size=variables.shape)
+        direction /= np.linalg.norm(direction)
+        eps = 1e-6
+        plus = problem.evaluate(variables + eps * direction, stage)[0]["total"]
+        minus = problem.evaluate(variables - eps * direction, stage)[0]["total"]
+        self.assertAlmostEqual((plus - minus) / (2 * eps), np.dot(gradient, direction), places=5)
+
     def test_relaxed_zone_diagnostics_keep_exact_gradient(self):
         for mode in ("closure", "volume", "soft", "pool", "soft+pool"):
             problem, variables = _small_problem(thickness_law="prism", volume_constraint="face",

@@ -10,6 +10,8 @@ The run status (strict convergence) is NOT used.  A state counts if
   3. thickness margin >= 0, triangle quality >= tolerances.min_triangle_quality, tail fold count not growing;
   4. kappa_M part (`midplane`) < 0.1 kT, E_mesh < 1 kT (else the point is flagged `reliable=False`
      but still accepted), tail_smooth < 0.1 kT.
+  The tail_variance regularization is NOT checked by its own energy: its influence is judged by
+  |F_phys(k) - F_phys(k=0)| < 0.1 kT between runs (AGENTS.md: influence on the physical energy).
 """
 import json
 import sys

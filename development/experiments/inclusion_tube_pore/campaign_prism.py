@@ -47,7 +47,7 @@ def flat_job(j):
     law, rp, kb, kv = j["law"], j["rp"], j.get("kb"), j.get("kv")
     vc, na = j.get("vc", "node"), j.get("na", 96)
     tag = (f"flat_{law}_rp{rp}" + (f"_kb{kb:g}" if kb else "") + (f"_kv{kv:g}" if kv is not None else "")
-           + ("" if vc == "node" else "_" + vc) + ("" if na == 96 else f"_na{na}") + (f"_vt{j['vtol']:g}" if "vtol" in j else ""))
+           + ("" if vc == "node" else "_" + vc) + ("" if na == 96 else f"_na{na}") + (f"_vt{j['vtol']:g}" if "vtol" in j else "") + j.get("xtag", ""))
     d = ROOT / "flat" / tag
     if not (d / "row.json").exists():
         c = build("DOPC", law, rp, 0.0, kv=kv, na=na)
@@ -57,6 +57,7 @@ def flat_job(j):
             c["tolerances"]["volume_residual"] = j["vtol"]
         if kb:
             c["numerics"]["tail_bend"] = kb
+        c["numerics"].update(j.get("xnum", {}))
         res = execute(d, c)
         if not res["accepted"] and law != "linear":       # one retry with the fallback numerics of the scans
             c["numerics"].update({"contact_rho": 1000.0, "focus_min": 0.01})
@@ -80,7 +81,7 @@ def incl_job(j):
     dh, r = j["dh"], j.get("r", 2.0)
     kv, kw = j.get("kv", 100.0), {**MESH, **j.get("mesh", {})}
     vc = j.get("vc", "node")
-    tag = f"incl_r{r}_dh{dh}_" + j["name"] + ("" if vc == "node" else "_" + vc) + (f"_vt{j['vtol']:g}" if "vtol" in j else "")
+    tag = f"incl_r{r}_dh{dh}_" + j["name"] + ("" if vc == "node" else "_" + vc) + (f"_vt{j['vtol']:g}" if "vtol" in j else "") + j.get("xtag", "")
     d = ROOT / "incl" / tag
     if not (d / "row.json").exists():
         c = build("DOPC", "prism", r, dh, d, **kw, **({"decay": j["decay"]} if "decay" in j else {}))
@@ -88,8 +89,10 @@ def incl_job(j):
         c["numerics"]["volume_constraint"] = vc
         if "vtol" in j:
             c["tolerances"]["volume_residual"] = j["vtol"]
+        c["numerics"].update(j.get("xnum", {}))
         res = execute(d, c, 3000)
-        subprocess.run(["rm", "-rf", str(d / "run")])
+        if not j.get("keep"):
+            subprocess.run(["rm", "-rf", str(d / "run")])
     else:
         states, row = load_states(d); res = accept(states, min_quality_of(d))
     return record(j.get("stage", "incl"), tag, j, res)
@@ -260,6 +263,32 @@ def exp2_jobs():
     return face_dispatch, J
 
 
+def smooth_jobs():
+    """tail_smoothing (Dirichlet of the tail length, not physical) against the 3-sublattice zigzag of tail
+    lengths at the tube-pore throat; per-face volume, no zones, no l_max. Flat pore r_p = 2, 3 as controls."""
+    J = []
+    for eps in (0.1, 0.3):
+        x = dict(xtag=f"_ts{eps:g}", xnum={"tail_smoothing": eps})
+        St = dict(stage="smooth", vc="face", kv=None, law="prism", **x)
+        J += [("tube", dict(St, R=9.0, rp=1.5, ext=1.5)), ("tube", dict(St, R=9.0, rp=2.0, ext=1.5)),
+              ("tube", dict(St, R=5.0, rp=2.0, ext=1.5)), ("tube", dict(St, R=5.0, rp=3.0, ext=1.5))]
+        J += [("flat", dict(St, kv=0.0, rp=rp)) for rp in (2.0, 3.0)]
+    return face_dispatch, J
+
+
+def tv_jobs():
+    """Per-face tail-length variance regularization (numerics.tail_variance, not physical) against the zigzag of
+    tail lengths, with the tail-focus bound r >= 0 (focus_min 0). Per-face volume, no zones, no l_max."""
+    def x(k):
+        return dict(xtag=f"_tv{k:g}_fm0", xnum={"tail_variance": k, "focus_min": 0.0})
+    St = dict(stage="tv", vc="face", kv=None, law="prism")
+    J = [("tube", dict(St, R=R, rp=rp, ext=1.5, **x(3.0))) for R, rp in ((9.0, 1.5), (9.0, 2.0), (5.0, 2.0), (5.0, 3.0))]
+    J += [("tube", dict(St, R=9.0, rp=1.5, ext=1.5, **x(k))) for k in (1.0, 10.0)]
+    J += [("flat", dict(St, kv=0.0, rp=rp, **x(k))) for rp in (2.0, 3.0) for k in (0.0, 3.0)]
+    J += [("incl", dict(St, kv=0.0, dh=dh, name="base", keep=True, **x(k))) for dh in (0.4, 0.6) for k in (0.0, 3.0)]
+    return face_dispatch, J
+
+
 def face2_jobs():
     """Per-face constraint with the volume tolerance tightened from 1 % to 0.1 %."""
     St = dict(stage="face2", vc="face", kv=0.0, vtol=0.001)
@@ -276,7 +305,7 @@ def face_dispatch(item):
     return {"incl": incl_job, "flat": flat_job, "tube": tube_job}[kind](j)
 
 
-STAGES = {"exp2": exp2_jobs, "exp": exp_jobs, "diag": diag_jobs, "face2": face2_jobs, "face": face_jobs, "flat": flat_jobs, "incl": incl_jobs, "scan": scan_jobs, "tube": tube_jobs, "tube9": tube9_jobs}
+STAGES = {"tv": tv_jobs, "smooth": smooth_jobs, "exp2": exp2_jobs, "exp": exp_jobs, "diag": diag_jobs, "face2": face2_jobs, "face": face_jobs, "flat": flat_jobs, "incl": incl_jobs, "scan": scan_jobs, "tube": tube_jobs, "tube9": tube9_jobs}
 
 if __name__ == "__main__":
     stage = sys.argv[1]

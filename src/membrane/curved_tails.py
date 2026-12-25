@@ -95,6 +95,24 @@ def _curved_tails(tails, faces, X, n, A0, h0, gx, gn, gY, components):
             np.add.at(gl, np.roll(faces, -1, axis=1)[:, k], q[:, k])
             np.add.at(gl, faces[:, k], -q[:, k])
         gD += gl[:, None] * e
+    tv = tails.get("tail_variance", 0.0)
+    dlog_tv = 0.0
+    if tv > 0:
+        # Numerical regularization (not physical) of the grid-scale zigzag of the tail
+        # length (3-sublattice mode: h_a + h_b + h_c = const keeps every prism volume;
+        # where the tails run along M the contact does not pin it). kv/2 sum_T N_T
+        # Var_T(ell)/h0^2, N_T = s A0_T h0: no 1/size factor, so a smooth profile costs
+        # O(size^2 |grad ell|^2) and vanishes under refinement, the zigzag does not.
+        Nv = A0 * h0
+        lf = ell[faces]
+        dev = lf - lf.mean(axis=1)[:, None]
+        var = np.mean(dev * dev, axis=1)
+        e_tv = tv / 2 * Nv * var / h0**2
+        components["tail_variance"] = float(np.sum(e_tv))
+        gl = np.zeros(len(X))
+        np.add.at(gl, faces, (tv * Nv / (3 * h0**2))[:, None] * dev)
+        gD += gl[:, None] * e
+        dlog_tv = e_tv                                       # N_T ~ s
     gY += gD
     gx -= gD
     x, y = X[faces], Y[faces]
@@ -159,6 +177,6 @@ def _curved_tails(tails, faces, X, n, A0, h0, gx, gn, gY, components):
     _scatter(gx, faces, qr[:, None, None] * drx)
     _scatter(gY, faces, qr[:, None, None] * dry)
     # focus weight A0 = s A0_ref and V_nom both scale with s.
-    dlogs = dlog_vol + (viol * viol - nu * nu) / (2 * rho) * A0 + dlog_fv
+    dlogs = dlog_vol + (viol * viol - nu * nu) / (2 * rho) * A0 + dlog_fv + dlog_tv
     face_ratio = V / (A0 * h0)
     return dict(volume_residual=c, focus=r, tail_length=ell, face_ratio=face_ratio), dlogs

@@ -279,6 +279,7 @@ class ReducedProblem:
                     k_b=0.0 if self.prism else
                     self.config["numerics"].get("tail_bend", self.config["material"]["k_t"]),
                     smooth=self.config["numerics"].get("tail_smoothing", 0.0),
+                    tail_variance=self.config["numerics"].get("tail_variance", 0.0),
                     face_volume=self.config["numerics"].get("face_volume_stiffness", 0.0),
                     volume_mode="face" if self.volume_face else "node", volume_mask=self.volume_mask,
                     pool=self.pool_idx, cot=self.mesh_reference[0])

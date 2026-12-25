@@ -75,18 +75,10 @@ for dh in DH:
 
 def table_grid(name, cell):
     with open(HERE / "tables" / name, "w") as o:
-        o.write("\\begin{tabular}{r" + "r" * len(DH) + "}\n\\toprule\n$r_{\\rm inc}$, нм & " + " & ".join(f"${d}$" for d in DH) + " \\\\\n\\midrule\n")
+        o.write("\\begin{tabular}{@{}r" + "@{\\hspace{4pt}}r" * len(DH) + "@{}}\n\\toprule\n$r_{\\rm inc}$, нм & " + " & ".join(f"${d}$" for d in DH) + " \\\\\n\\midrule\n")
         for r in R:
             o.write(f"{r} & " + " & ".join(cell(dh, r) for dh in DH) + " \\\\\n")
         o.write("\\bottomrule\n\\end{tabular}\n")
-table_grid("tab_F_linear.tex", lambda dh, r: f"{f('linear',dh,r):.2f}")
-table_grid("tab_F_curved.tex", lambda dh, r: f"{f('curved',dh,r):.2f}")
-table_grid("tab_F_paper.tex", lambda dh, r: f"{p1(dh,r):.2f}")
-table_grid("tab_diff.tex", lambda dh, r: f"{f('curved',dh,r)-f('linear',dh,r):+.2f}")
-table_grid("tab_F_papercos.tex", lambda dh, r: f"{p1(dh,r,1):.2f}")
-table_grid("tab_diffp.tex", lambda dh, r: f"{f('linear',dh,r)-p1(dh,r):+.2f}")
-table_grid("tab_diffpc.tex", lambda dh, r: f"{f('linear',dh,r)-p1(dh,r,1):+.2f}")
-table_grid("tab_measure.tex", lambda dh, r: f"{f('linear',dh,r)-Fold[('linear',dh,r)]:+.2f}/{f('curved',dh,r)-Fold[('curved',dh,r)]:+.2f}")
 
 with open(HERE / "tables" / "tab_comp.tex", "w") as o:
     o.write("\\begin{tabular}{rrrrrrrr}\n\\toprule\n$\\Delta H$, нм & \\multicolumn{3}{c}{\\texttt{linear}} & \\multicolumn{4}{c}{\\texttt{curved}} \\\\\n"
@@ -98,30 +90,27 @@ with open(HERE / "tables" / "tab_comp.tex", "w") as o:
     o.write("\\bottomrule\n\\end{tabular}\n")
 print("ok", len(rows))
 
-# ---- convergence (mesh, R_out), dA0 measure
-conv = list(csv.DictReader(open(D / "inclusion_DOPC_convergence.csv")))
-cd = {(x["law"], x["r_inc"], x["dh"], x["variant"]): x for x in conv}
-with open(HERE / "tables" / "tab_conv.tex", "w") as o:
-    o.write("\\begin{tabular}{lrrrrrr}\n\\toprule\n закон & $r_{\\rm inc}$, нм & $\\Delta H$, нм & $F$ (скан) & азимут $192$ & радиальная сетка & $R_{\\rm out}=40$ \\\\\n\\midrule\n")
-    for law in ("linear", "curved"):
-        for r, dh in (("2.0", "0.4"), ("1.0", "-0.4"), ("3.0", "0.6")):
-            base = cd[(law, r, dh, "azim192")]["F_base"]
-            d = [float(cd[(law, r, dh, v)]["diff"]) for v in ("azim192", "radial", "rout40")]
-            o.write(f"\\texttt{{{law}}} & {r} & ${dh}$ & {float(base):.2f} & " + " & ".join(f"{x:+.3f}" for x in d) + " \\\\\n")
-    o.write("\\bottomrule\n\\end{tabular}\n")
-CONV_MAX = max(abs(float(x["diff"])) for x in conv)
+# ---- measure effect F(dA0) - F(dA): matrices for pgfplots matrix plots (x = dH, y = index of r ascending)
+R_ASC = list(reversed(R))
+for law in ("linear", "curved"):
+    with open(HERE / "data" / f"measure_{law}.dat", "w") as o:
+        o.write("dh ri d\n")
+        for i, r in enumerate(R_ASC):
+            for dh in DH:
+                o.write(f"{dh} {i} {f(law, dh, r) - Fold[(law, dh, r)]:.4f}\n")
 
-# ---- dH = 0: free vs fixed director at the wall, and 1D decomposition
-fx = list(csv.DictReader(open(D / "inclusion_fixed_director_dh0.csv")))
-with open(HERE / "tables" / "tab_dh0_fixed.tex", "w") as o:
-    o.write("\\begin{tabular}{lrrr}\n\\toprule\n закон & $r_{\\rm inc}$, нм & директор свободен, $F$ & директор закреплён, $F$ \\\\\n\\midrule\n")
-    for x in fx:
-        o.write(f"\\texttt{{{x['law']}}} & {x['r_inc']} & {float(x['F_free']):.2f} & ${float(x['F_fixed']):.1e}$ \\\\\n")
+# ---- dH = 0: balance of the energy in the 1D model (vertical table)
+dc = {float(x["r_inc"]): x for x in csv.DictReader(open(HERE / "data" / "dh0_decomposition_1d.csv"))}
+with open(HERE / "tables" / "tab_dh0_v.tex", "w") as o:
+    o.write("\\begin{tabular}{lrr}\n\\toprule\n слагаемое, kT & $r_{\\rm inc}=2$~нм & $r_{\\rm inc}=5$~нм \\\\\n\\midrule\n")
+    rows_v = [("изгиб, квадратичный член $\\tfrac{B}{2}\\!\\int\\! J_{\\mathbf n}^2\\,dA_0$", "bend_quad"),
+              ("изгиб, линейный член $-BJ_0\\!\\int\\! J_{\\mathbf n}\\,dA_0$", "bend_linear"),
+              ("наклон", "tilt"), ("растяжение", "stretch")]
+    for name, k in rows_v:
+        o.write(f"{name} & {float(dc[2.0][k]):+.2f} & {float(dc[5.0][k]):+.2f} \\\\\n")
+    o.write("\\midrule\n\\textbf{итого} $F$ & " + f"$\\mathbf{{{float(dc[2.0]['F']):+.2f}}}$ & $\\mathbf{{{float(dc[5.0]['F']):+.2f}}}$ \\\\\n\\midrule\n")
+    o.write(f"директор на стенке $n_\\rho(r_{{\\rm inc}})$ & {float(dc[2.0]['n_wall']):+.3f} & {float(dc[5.0]['n_wall']):+.3f} \\\\\n")
+    o.write(f"оценка линейного члена $-2BJ_0\\cdot2\\pi r_{{\\rm inc}}\\,n_\\rho$ & {float(dc[2.0]['wall_flux_estimate']):+.2f} & {float(dc[5.0]['wall_flux_estimate']):+.2f} \\\\\n")
     o.write("\\bottomrule\n\\end{tabular}\n")
-dc = list(csv.DictReader(open(HERE / "data" / "dh0_decomposition_1d.csv")))
-with open(HERE / "tables" / "tab_dh0_1d.tex", "w") as o:
-    o.write("\\begin{tabular}{rrrrrrrr}\n\\toprule\n $r_{\\rm inc}$ & $F$ & изгиб $\\tfrac{B}{2}\\!\\int\\! J^2$ & изгиб $-BJ_0\\!\\int\\! J$ & наклон & растяж. & $n_\\rho(r_{\\rm inc})$ & $-2BJ_0\\,2\\pi r\\,n_\\rho$ \\\\\n\\midrule\n")
-    for x in dc:
-        o.write(f"{float(x['r_inc']):g} & {float(x['F']):.2f} & {float(x['bend_quad']):.2f} & {float(x['bend_linear']):.2f} & {float(x['tilt']):.2f} & {float(x['stretch']):.2f} & {float(x['n_wall']):+.3f} & {float(x['wall_flux_estimate']):.2f} \\\\\n")
-    o.write("\\bottomrule\n\\end{tabular}\n")
-print("conv max", CONV_MAX)
+conv = list(csv.DictReader(open(D / "inclusion_DOPC_convergence.csv")))
+print("conv max", max(abs(float(x["diff"])) for x in conv if x["diff"]))
