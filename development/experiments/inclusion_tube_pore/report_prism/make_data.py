@@ -73,15 +73,15 @@ def fmt(v, d=2):
     return "---" if v is None else f"{v:.{d}f}"
 
 with open(HERE / "tables" / "tab_F.tex", "w") as o:
-    o.write("\\begin{tabular}{rrrrrr}\n\\toprule\n$\\Delta H$, нм & \\texttt{linear} & \\texttt{curved} $k_b{=}13$ & \\texttt{curved} $k_b{=}1300$ & "
-            "\\texttt{prism} без рег. & \\texttt{prism} $k_v{=}100$ \\\\\n\\midrule\n")
+    o.write("\\begin{tabular}{rrrrrr}\n\\toprule\n$\\Delta H$, nm & \\texttt{linear} & \\texttt{curved} $k_b{=}13$ & \\texttt{curved} $k_b{=}1300$ & "
+            "\\texttt{prism} unreg. & \\texttt{prism} $k_v{=}100$ \\\\\n\\midrule\n")
     for dh in DH:
         v = [rows.get((n, dh), {}).get("F") for n in ("linear", "curved13", "curvedinf", "prism0", "prism100")]
         o.write(f"${dh:+.1f}$ & " + " & ".join(fmt(x) for x in v) + " \\\\\n")
     o.write("\\bottomrule\n\\end{tabular}\n")
 
 with open(HERE / "tables" / "tab_wall.tex", "w") as o:
-    o.write("\\begin{tabular}{rlrrrrrrr}\n\\toprule\n$\\Delta H$ & закон & $F$ & $\\alpha$ & $J_{\\mathbf n}$ & $n_\\rho$ & $Y_\\rho$ & "
+    o.write("\\begin{tabular}{rlrrrrrrr}\n\\toprule\n$\\Delta H$ & law & $F$ & $\\alpha$ & $J_{\\mathbf n}$ & $n_\\rho$ & $Y_\\rho$ & "
             "$V_T/V_{\\rm nom}$ min & max \\\\\n\\midrule\n")
     names = {"linear": "linear", "curvedinf": "curved 1300", "prism0": "prism", "prism100": "prism $k_v{=}100$"}
     for dh in (-0.6, 0.0, 0.4, 0.6):

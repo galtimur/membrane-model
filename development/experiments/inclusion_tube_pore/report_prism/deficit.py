@@ -11,8 +11,8 @@ from membrane.curved_tails import prism_volume, tail_jacobian
 ROWS = [("linear", "flat_linear_rp2.0"), ("curved $k_b{=}13$", "flat_curved_rp2.0"), ("curved $k_b{=}1300$", "flat_curved_rp2.0_kb1300"),
         ("prism $k_v{=}10$", "flat_prism_rp2.0_kv10"), ("prism $k_v{=}100$", "flat_prism_rp2.0_kv100")]
 with open(HERE / "tables" / "tab_deficit.tex", "w") as o:
-    o.write("\\begin{tabular}{lrrrrrr}\n\\toprule\n закон & $F$, kT & $\\Delta V$, нм$^3$ & у горла ($\\rho<4.5$) & $\\min V_T/V_{\\rm nom}$ & $\\max V_T/V_{\\rm nom}$ & "
-            "призм с $r_T<0$ \\\\\n\\midrule\n")
+    o.write("\\begin{tabular}{lrrrrrr}\n\\toprule\n law & $F$, kT & $\\Delta V$, nm$^3$ & at throat ($\\rho<4.5$) & $\\min V_T/V_{\\rm nom}$ & $\\max V_T/V_{\\rm nom}$ & "
+            "prisms with $r_T<0$ \\\\\n\\midrule\n")
     for lab, tag in ROWS:
         L = A.load(Path("/tmp/itp/pc/flat") / tag); A.evaluate(L)
         p, X, Y = L["p"], L["X"], L["Y"]

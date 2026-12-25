@@ -1,9 +1,9 @@
 % !TEX program = xelatex
+% English translation of bilayer_numerical_scheme_ru.tex (Russian original is the master; translated 2026-12-25).
 \documentclass[12pt,a4paper]{article}
 \usepackage[margin=2.2cm]{geometry}
 \usepackage{fontspec}
-\usepackage{babel}
-\babelprovide[import]{russian}
+\usepackage[english]{babel}
 \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Droid Serif}}
 \usepackage{amsmath,amssymb}
 
@@ -14,126 +14,126 @@
 \newcommand{\DivS}{\operatorname{div}_{S}}
 \newcommand{\Rn}{\mathbb R}
 
-\title{Предлагаемая численная схема для бислойной мембраны с порой}
+\title{Proposed numerical scheme for a bilayer membrane with a pore}
 \author{}
 \date{}
 
 \begin{document}
 \maketitle
 
-\section{Цель и уровень приближения}
+\section{Goal and level of approximation}
 
-Цель --- построить вариационную схему, которая позволяет оптимизировать форму
-бислойной мембраны с уже существующей порой. Верхний плоский участок,
-ободок поры и нижний плоский участок должны описываться одной непрерывной
-поверхностью, без ручной сшивки отдельных геометрических патчей.
+The goal is to build a variational scheme that allows one to optimize the shape
+of a bilayer membrane with a pre-existing pore. The upper flat region,
+the pore rim and the lower flat region must be described by a single continuous
+surface, without manual stitching of separate geometric patches.
 
-Первая реализация строится сразу для полной трёхмерной поверхности, без
-предварительного ограничения осевой симметрией. В ней принимаются следующие
-приближения:
+The first implementation is built directly for the full three-dimensional
+surface, without a preliminary restriction to axial symmetry. The following
+approximations are adopted:
 \begin{itemize}
-  \item топология поры фиксирована: зарождение, исчезновение и разрыв поры не
-  рассматриваются;
-  \item тилт мал;
-  \item площадь на один липид $a$ может меняться: относительная деформация
-  $\alpha=(a-a_0)/a_0$ входит в энергию с модулем растяжения монослоя
-  $K_a$; общее число липидов в монослоях свободно благодаря обмену
-  липидами через внешнюю границу расчётной области;
-  \item толщина задаётся линейным законом локальной объёмной
-  несжимаемости, который в этой постановке принимается и при больших
-  кривизнах и деформациях площади;
-  \item смыкание поры --- локальное условие: концы хвостов обоих монослоёв
-  лежат на общей средней (межмонослойной) поверхности $M$, которая сама
-  является неизвестной (раздел~\ref{sec:contact}); условие накладывается
-  в каждом узле аугментированным лагранжианом, без фиксированной нагрузки,
-  отдельной энергии притяжения и соответствия между верхним и нижним
-  листками; самопересечение контролируется проверкой нейтральной
-  поверхности (раздел~\ref{sec:self-intersection}).
+  \item the pore topology is fixed: nucleation, disappearance and rupture of the
+  pore are not considered;
+  \item the tilt is small;
+  \item the area per lipid $a$ may vary: the relative strain
+  $\alpha=(a-a_0)/a_0$ enters the energy with the monolayer stretching modulus
+  $K_a$; the total number of lipids in the monolayers is free owing to lipid
+  exchange through the outer boundary of the computational domain;
+  \item the thickness is given by the linear law of local volume
+  incompressibility, which in this formulation is also adopted for large
+  curvatures and area strains;
+  \item pore closure is a local condition: the tail ends of both monolayers
+  lie on a common middle (inter-monolayer) surface $M$, which is itself an
+  unknown (Section~\ref{sec:contact}); the condition is imposed
+  at each node by an augmented Lagrangian, without a fixed load,
+  a separate attraction energy, or a correspondence between the upper and
+  lower leaflets; self-intersection is controlled by a check of the neutral
+  surface (Section~\ref{sec:self-intersection}).
 \end{itemize}
 
-Эта постановка предназначена сначала для грубого решения, а затем для
-последовательного уточнения. Она не требует заранее строить глобальную карту
-соответствия между верхним и нижним листками.
+This formulation is intended first for a coarse solution and then for
+successive refinement. It does not require constructing in advance a global
+correspondence map between the upper and lower leaflets.
 
-\section{Единая поверхность и основные поля}
+\section{Single surface and the main fields}
 
-Пусть $\Sigma$ --- одна связная ориентируемая нейтральная поверхность. Она
-проходит от верхнего почти плоского участка через ободок поры к нижнему почти
-плоскому участку. На конечной расчётной области она может иметь внешние
-границы, на которых задаются условия далёкого поля.
+Let $\Sigma$ be a single connected oriented neutral surface. It
+runs from the upper nearly flat region through the pore rim to the lower nearly
+flat region. On a finite computational domain it may have outer
+boundaries on which far-field conditions are prescribed.
 
-Сетка физическая (материальная): относительное распределение липидов по
-граням закреплено, а полное число липидов в расчётной области свободно ---
-оно меняется за счёт обмена с резервуаром через внешнюю границу (глобальный
-множитель $s$, раздел «Ансамбль с заданным натяжением»). Динамика этого
-обмена в статической задаче не моделируется.
+The mesh is physical (material): the relative distribution of lipids over the
+faces is fixed, while the total number of lipids in the computational domain is
+free --- it changes through exchange with a reservoir across the outer boundary
+(the global factor $s$, Section ``Ensemble with prescribed tension''). The
+dynamics of this exchange is not modeled in the static problem.
 
-Независимыми неизвестными являются:
+The independent unknowns are
 \begin{align}
   \mathbf X &: \Sigma\to\Rn^3,
-  &&\text{вложение нейтральной поверхности},\\
+  &&\text{embedding of the neutral surface},\\
   \mathbf n &: \Sigma\to\Rn^3,
-  &&\text{единичный директор}.
+  &&\text{unit director}.
 \end{align}
-Деформация площади на липид $\alpha:\Sigma\to(-1,\infty)$ не входит в этот
-список: сетка является физической (материальной) --- площадь каждого
-элемента сопоставлена фиксированному количеству липидов, --- и $\alpha$
-целиком определяется текущей геометрией $\mathbf X$, а не задаётся
-отдельным полем. Величина $\alpha$ определяется на нейтральной поверхности
-$\Sigma$: если $a$ --- площадь этой поверхности на один липид, то
-$a=a_0(1+\alpha)$. В дискретной версии (раздел «Пространственная
-дискретизация» ниже) каждой грани $T$ раз и навсегда сопоставлена опорная площадь
-$A_{0,T}$, вычисленная один раз по стартовой сетке, и
+The area strain per lipid $\alpha:\Sigma\to(-1,\infty)$ is not in this
+list: the mesh is physical (material) --- the area of each
+element is tied to a fixed number of lipids --- and $\alpha$
+is fully determined by the current geometry $\mathbf X$ rather than being
+prescribed as a separate field. The quantity $\alpha$ is defined on the neutral surface
+$\Sigma$: if $a$ is the area of this surface per lipid, then
+$a=a_0(1+\alpha)$. In the discrete version (Section ``Spatial
+discretization'' below) each face $T$ is assigned once and for all a reference area
+$A_{0,T}$, computed once from the starting mesh, and
 \begin{equation}
   \alpha_T=\frac{A_T}{s\,A_{0,T}}-1,
   \label{eq:face-alpha}
 \end{equation}
-где $A_T$ --- текущая площадь грани, вычисляемая из $\mathbf X$, а $s>0$ ---
-глобальный множитель числа липидов (в начальном состоянии $s=1$). Опорная
-площадь
+where $A_T$ is the current face area computed from $\mathbf X$, and $s>0$ is
+the global lipid-number factor ($s=1$ in the initial state). The reference
+area
 \begin{equation}
   A_{0,T}=\frac{A_T^0}{1+\alpha_\infty}
   \label{eq:reference-face-area}
 \end{equation}
-берётся из площади $A_T^0$ той же грани в стартовой сетке, делённой на
-$1+\alpha_\infty$, поскольку генератор стартовой сетки уже укладывает её в
-однородную деформацию дальнего поля $\alpha_\infty$ \eqref{eq:far-field-strain}:
-опорной должна быть недеформированная площадь, а не площадь самой
-стартовой сетки. Так как $A_{0,T}>0$ фиксирована и конечна, $\alpha_T\to-1$
-только при $A_T\to0$, что уже отклоняется как вырожденная грань (см. проверку
-невырожденности при вычислении геометрии); отдельного барьера или штрафа
-для условия $\alpha_T>-1$ поэтому не требуется. Толщина $h$ вычисляется из
-$\mathbf X$ и $\mathbf n$ в узлах сетки (через лумпинг $\alpha_T$ и
-$J_{\mathbf n}$ к узлам) и не является дополнительной неизвестной.
+is taken from the area $A_T^0$ of the same face in the starting mesh divided by
+$1+\alpha_\infty$, because the starting-mesh generator already places it in
+the uniform far-field strain $\alpha_\infty$ \eqref{eq:far-field-strain}:
+the reference must be the unstrained area, not the area of the
+starting mesh itself. Since $A_{0,T}>0$ is fixed and finite, $\alpha_T\to-1$
+only as $A_T\to0$, which is already rejected as a degenerate face (see the
+non-degeneracy check in the geometry computation); a separate barrier or penalty
+for the condition $\alpha_T>-1$ is therefore not required. The thickness $h$ is computed from
+$\mathbf X$ and $\mathbf n$ at the mesh nodes (by lumping $\alpha_T$ and
+$J_{\mathbf n}$ to the nodes) and is not an additional unknown.
 
-Ориентацию единичной нормали $\mathbf N$ выбираем направленной внутрь
-гидрофобной области. Тогда далеко от поры нормаль верхней части направлена
-примерно вниз, а нормаль нижней части --- примерно вверх; при обходе ободка
-на гладкой поверхности это одно непрерывное поле нормалей. На $P_1$-сетке
-нормаль постоянна внутри треугольника и скачет между соседними элементами.
-В непрерывной модели состояние без тилта имеет
+We choose the orientation of the unit normal $\mathbf N$ pointing into the
+hydrophobic region. Then, far from the pore, the normal of the upper part points
+approximately downward, and the normal of the lower part approximately upward;
+going around the rim on the smooth surface this is a single continuous normal
+field. On a $P_1$ mesh the normal is constant inside a triangle and jumps
+between neighboring elements. In the continuous model the tilt-free state has
 $\mathbf n=\mathbf N$.
 
-Тилт и splay определяются как
+Tilt and splay are defined as
 \begin{equation}
   \mathbf t=\mathbf n-\mathbf N,
   \qquad
   J_{\mathbf n}=-\DivS\mathbf n.
 \end{equation}
-Знак минус выбран так, чтобы изгиб мицеллярного типа (головы на выпуклой
-стороне) имел $J_{\mathbf n}>0$: на сфере радиуса $R$ внешний монослой
-везикулы имеет $J_{\mathbf n}=+2/R$, внутренний --- $-2/R$; на цилиндре
-радиуса $r$ --- $\pm1/r$; полутороидальный ободок поры радиуса $\rho$ даёт
-вклад $+1/\rho$ поперёк ободка.
-Ограничение единичной длины директора имеет вид
+The minus sign is chosen so that a micelle-like bend (heads on the convex
+side) has $J_{\mathbf n}>0$: on a sphere of radius $R$ the outer monolayer of a
+vesicle has $J_{\mathbf n}=+2/R$, the inner one $-2/R$; on a cylinder of
+radius $r$ it is $\pm1/r$; a semi-toroidal pore rim of radius $\rho$ contributes
+$+1/\rho$ across the rim.
+The unit-length constraint on the director has the form
 \begin{equation}
   C_n=|\mathbf n|^2-1=0.
   \label{eq:unit-director}
 \end{equation}
 
-\section{Энергия мембраны}
+\section{Membrane energy}
 
-Основная энергия на всей связной поверхности равна
+The main energy on the whole connected surface is
 \begin{equation}
 F_{\mathrm{mem}}=
 \int_{\Sigma}\dd A_0\left[
@@ -146,29 +146,29 @@ F_{\mathrm{str}}=\int_{\Sigma}\frac{K_a}{2}\alpha^2\dd A_0,
 \dd A_0=\frac{\dd A}{1+\alpha}.
 \label{eq:membrane-energy}
 \end{equation}
-Здесь $K_a$ --- модуль растяжения одного монослоя. Все площадные плотности
-(splay, tilt и растяжение) интегрируются по опорной (липидной) площади
-$\dd A_0=a_0\,\dd N$, а не по текущей площади $\dd A$. На грани $T$ вес
-$\dd A_0=sA_{0,T}$ не зависит от положения вершин при фиксированном $s$.
-Для растяжения это значит, что
-энергия растяжения \emph{на липид} равна $a_0K_a\alpha^2/2$ --- монотонна
-по $|\alpha|$ и выпукла на всём $\alpha>-1$. Во втором порядке по $\alpha$
-это совпадает с $\int(K_a/2)\alpha^2\dd A$ (варианты обсуждались в
-\texttt{development/improvements.md}, п.~2). Отдельных перекрёстных членов
-между $\alpha$ и splay нет: связь только через вес $\dd A_0=\dd A/(1+\alpha)$. Параметры $\kappa$, $k_t$, $K_a$ и
-$J_0$ могут зависеть от положения, если состав мембраны неоднороден. Директор направлен от головы к хвосту, поэтому изгиб мицеллярного типа (головы на выпуклой стороне) даёт $\DivS\mathbf n<0$ и $J_{\mathbf n}>0$; $J_0$ берётся в том же, общепринятом знаке спонтанной кривизны ($J_0>0$ у лизолипидов, $J_0<0$ у DOPC и DOPE; Akimov et al., Sci. Rep. 7, 12152, 2017). Знак $J_0$ должен быть согласован с выбранной
-ориентацией $\mathbf N$ и директора.
+Here $K_a$ is the stretching modulus of one monolayer. All areal densities
+(splay, tilt and stretching) are integrated over the reference (lipid) area
+$\dd A_0=a_0\,\dd N$, not over the current area $\dd A$. On a face $T$ the weight
+$\dd A_0=sA_{0,T}$ does not depend on the vertex positions at fixed $s$.
+For stretching this means that the stretching energy \emph{per lipid} equals
+$a_0K_a\alpha^2/2$ --- monotone in $|\alpha|$ and convex on the whole range
+$\alpha>-1$. To second order in $\alpha$ this coincides with
+$\int(K_a/2)\alpha^2\dd A$ (the variants were discussed in
+\texttt{development/improvements.md}, item~2). There are no separate cross terms
+between $\alpha$ and splay: the coupling is only through the weight $\dd A_0=\dd A/(1+\alpha)$. The parameters $\kappa$, $k_t$, $K_a$ and
+$J_0$ may depend on position if the membrane composition is inhomogeneous. The director points from head to tail, so a micelle-like bend (heads on the convex side) gives $\DivS\mathbf n<0$ and $J_{\mathbf n}>0$; $J_0$ is taken in the same, conventional sign of spontaneous curvature ($J_0>0$ for lysolipids, $J_0<0$ for DOPC and DOPE; Akimov et al., Sci. Rep. 7, 12152, 2017). The sign of $J_0$ must be consistent with the chosen
+orientation of $\mathbf N$ and of the director.
 
-\section{Ансамбль с заданным натяжением}
+\section{Ensemble with prescribed tension}
 
-В первой статической постановке площадь нейтральной поверхности
-$A_\Sigma=\int_\Sigma\dd A$ и число липидов не фиксируются. Расчётная
-область обменивается липидами с резервуаром через внешнюю границу.
-Входное $\sigma_m$ задаёт химический потенциал этого резервуара:
-$-\sigma_m a_0$ --- работа добавления одного липида. Натяжение поэтому
-действует на число липидов, а растяжение --- на площадь на один липид.
-Соответствующий термодинамический потенциал задаётся относительно
-плоского эталона с той же внешней рамкой. Для однородного монослоя положим
+In the first static formulation the area of the neutral surface
+$A_\Sigma=\int_\Sigma\dd A$ and the number of lipids are not fixed. The
+computational domain exchanges lipids with a reservoir across the outer boundary.
+The input $\sigma_m$ sets the chemical potential of this reservoir:
+$-\sigma_m a_0$ is the work of adding one lipid. The tension therefore
+acts on the number of lipids, while stretching acts on the area per lipid.
+The corresponding thermodynamic potential is specified relative to a
+flat reference with the same outer frame. For a homogeneous monolayer set
 \begin{equation}
   f_{\mathrm{mem}}=
   \frac{\kappa}{2}(J_{\mathbf n}-J_0)^2
@@ -180,118 +180,118 @@ $-\sigma_m a_0$ --- работа добавления одного липида.
   =\int_\Sigma(f_{\mathrm{mem}}-f_{\mathrm{flat}})\dd A_0.
   \label{eq:excess-membrane-energy}
 \end{equation}
-Вычитание $f_{\mathrm{flat}}\,\dd A_0$ (по опорной площади) делает энергию плоского
-монослоя ($J_{\mathbf n}=0$) нулевой при любом $\alpha$: при $J_0\ne0$ плоский
-монослой иначе имел бы ненулевую плотность $F_{\mathrm{mem}}$. Поэтому
-оно не сдвигает $\alpha_\infty$, которое задаётся только $\sigma_m$. Для неоднородного состава плоскую опорную
-плотность и химические потенциалы компонентов нужно задавать согласованно.
+Subtracting $f_{\mathrm{flat}}\,\dd A_0$ (over the reference area) makes the energy of a flat
+monolayer ($J_{\mathbf n}=0$) zero for any $\alpha$: for $J_0\ne0$ a flat
+monolayer would otherwise have a nonzero density of $F_{\mathrm{mem}}$. It therefore
+does not shift $\alpha_\infty$, which is set by $\sigma_m$ alone. For an inhomogeneous composition the flat reference
+density and the chemical potentials of the components must be specified consistently.
 
-Число липидов в монослое равно
-$N_\Sigma=a_0^{-1}\int_\Sigma(1+\alpha)^{-1}\dd A$, а вклад натяжения
-имеет вид
+The number of lipids in the monolayer is
+$N_\Sigma=a_0^{-1}\int_\Sigma(1+\alpha)^{-1}\dd A$, and the tension contribution
+has the form
 \begin{equation}
   F_\sigma=\sigma_m a_0(N_\Sigma-N_{\mathrm{flat}})
   =\sigma_m\left[\int_\Sigma\frac{\dd A}{1+\alpha}
   -\frac{A_{\mathrm{flat}}}{1+\alpha_\infty}\right].
   \label{eq:tension-energy}
 \end{equation}
-Множитель $(1+\alpha)^{-1}$ используется без линеаризации; на сложность
-вычислений это не влияет. Здесь $A_{\mathrm{flat}}$ --- постоянная
-площадь плоского эталона при фиксированной внешней рамке, а $\alpha_\infty$
---- однородная деформация дальнего поля. Она минимизирует плотность на
-единицу текущей площади
-$\omega(\alpha)=\left(K_a\alpha^2/2+\sigma_m\right)/(1+\alpha)$ и является
-корнем
+The factor $(1+\alpha)^{-1}$ is used without linearization; this does not affect the complexity of
+the computation. Here $A_{\mathrm{flat}}$ is the constant
+area of the flat reference at a fixed outer frame, and $\alpha_\infty$
+is the uniform far-field strain. It minimizes the density per
+unit current area
+$\omega(\alpha)=\left(K_a\alpha^2/2+\sigma_m\right)/(1+\alpha)$ and is the
+root of
 \begin{equation}
   K_a\alpha_\infty\left(1+\frac{\alpha_\infty}{2}\right)=\sigma_m,
   \qquad
   \alpha_\infty=\sqrt{1+\frac{2\sigma_m}{K_a}}-1\approx\frac{\sigma_m}{K_a}.
   \label{eq:far-field-strain}
 \end{equation}
-Растяжение также отсчитывается от плоского эталона:
+The stretching energy is also measured from the flat reference:
 $F_{\mathrm{str}}^{\mathrm{exc}}=F_{\mathrm{str}}-A_{\mathrm{flat}}
-K_a\alpha_\infty^2/\bigl(2(1+\alpha_\infty)\bigr)$. Вычитаемые постоянные не влияют на минимум. При
-$\alpha\equiv\alpha_\infty$ сумма $F_{\mathrm{str}}^{\mathrm{exc}}+F_\sigma$
-равна $\omega_\infty(A_\Sigma-A_{\mathrm{flat}})$, где
-$\omega_\infty=\omega(\alpha_\infty)$ --- фактическое натяжение монослоя
-вдали от поры; во втором порядке
-$\omega_\infty\approx\sigma_m-\sigma_m^2/(2K_a)$. Для симметричного бислоя
-вдали от поры $\sigma_{\mathrm{bilayer}}=2\omega_\infty$.
-У большой круглой поры вклад $F_\sigma$ содержит
-$-\sigma_{\mathrm{bilayer}}\pi R^2$ и дополнительную стоимость площади
-изогнутого ободка. Отдельный член $-\sigma_{\mathrm{bilayer}}\pi R^2$
-при использовании \eqref{eq:tension-energy} не добавляется.
+K_a\alpha_\infty^2/\bigl(2(1+\alpha_\infty)\bigr)$. The subtracted constants do not affect the minimum. For
+$\alpha\equiv\alpha_\infty$ the sum $F_{\mathrm{str}}^{\mathrm{exc}}+F_\sigma$
+equals $\omega_\infty(A_\Sigma-A_{\mathrm{flat}})$, where
+$\omega_\infty=\omega(\alpha_\infty)$ is the actual tension of the monolayer
+far from the pore; to second order
+$\omega_\infty\approx\sigma_m-\sigma_m^2/(2K_a)$. For a symmetric bilayer
+far from the pore $\sigma_{\mathrm{bilayer}}=2\omega_\infty$.
+For a large circular pore the contribution $F_\sigma$ contains
+$-\sigma_{\mathrm{bilayer}}\pi R^2$ and an additional cost of the area of the
+curved rim. A separate term $-\sigma_{\mathrm{bilayer}}\pi R^2$
+is not added when using \eqref{eq:tension-energy}.
 
-\paragraph{Резервуар в дискретной схеме.} Рамка фиксирована, а число
-липидов --- нет. При фиксированных $A_{0,T}$ число липидов было бы
-постоянным ($\sum_T A_T/(1+\alpha_T)=\sum_T A_{0,T}$), член $F_\sigma$ ---
-тождественной константой, а результат зависел бы от числа липидов в
-стартовом ободке. Поэтому полное число липидов $N=s\sum_T A_{0,T}/a_0$
-задаётся одной дополнительной переменной $s$ \eqref{eq:face-alpha}, по
-которой минимизируется полный функционал; $\sigma_m$ выступает
-химическим потенциалом резервуара. Перераспределение липидов вдоль
-поверхности --- обычное касательное движение узлов материальной сетки.
-Переменная решателя --- $\log s$, умноженный на $\sqrt{K_a\sum_TA_{0,T}}$,
-чтобы кривизна по ней была $O(1)$. $A_{\mathrm{flat}}$ --- площадь плоского
-эталона с \emph{той же} (многоугольной) рамкой, т.\,е. сумма векторных
-площадей граничных контуров, а не $2\pi R^2$: иначе дефицит площади
-вписанного многоугольника ($\sim1\%$ при 48 узлах) даёт ложный вклад
+\paragraph{Reservoir in the discrete scheme.} The frame is fixed, but the number of
+lipids is not. With fixed $A_{0,T}$ the number of lipids would be
+constant ($\sum_T A_T/(1+\alpha_T)=\sum_T A_{0,T}$), the term $F_\sigma$ would be an
+identical constant, and the result would depend on the number of lipids in the
+starting rim. Therefore the total number of lipids $N=s\sum_T A_{0,T}/a_0$
+is set by one additional variable $s$ \eqref{eq:face-alpha}, over
+which the full functional is minimized; $\sigma_m$ acts as the
+chemical potential of the reservoir. Redistribution of lipids along the
+surface is ordinary tangential motion of the nodes of the material mesh.
+The solver variable is $\log s$ multiplied by $\sqrt{K_a\sum_TA_{0,T}}$,
+so that the curvature with respect to it is $O(1)$. $A_{\mathrm{flat}}$ is the area of the flat
+reference with the \emph{same} (polygonal) frame, i.e.\ the sum of the vector
+areas of the boundary contours, not $2\pi R^2$: otherwise the area deficit of the
+inscribed polygon ($\sim1\%$ for 48 nodes) gives a spurious contribution
 $\sigma_m\Delta A\sim1\,kT$.
 
-\section{Локальная несжимаемость и вычисляемая толщина}
+\section{Local incompressibility and the computed thickness}
 
-Площадь на один липид $\alpha$ --- не независимое поле, а прямая функция
-площади элементов расчётной сетки, $\alpha_T=A_T/A_{0,T}-1$
-\eqref{eq:face-alpha}: сетка физическая, и смещение любого узла, инцидентного
-грани $T$, напрямую меняет $\alpha_T$ этой грани. Отдельное жёсткое
-ограничение на локальную или полную площадь для поля $\mathbf X$ поэтому не
-вводится: растяжение или сжатие грани относительно $A_{0,T}$ по-прежнему
-свободно, но стоит энергию $K_a/2\,\alpha_T^2$ на единицу опорной площади
-\eqref{eq:membrane-energy} --- это и есть единственный физический механизм,
-который удерживает площадь грани вблизи опорной.
+The area per lipid $\alpha$ is not an independent field but a direct function of the
+area of the computational mesh elements, $\alpha_T=A_T/A_{0,T}-1$
+\eqref{eq:face-alpha}: the mesh is physical, and displacement of any node incident to
+a face $T$ directly changes $\alpha_T$ of that face. A separate hard
+constraint on the local or total area for the field $\mathbf X$ is therefore not
+introduced: stretching or compression of a face relative to $A_{0,T}$ is still
+free, but costs the energy $K_a/2\,\alpha_T^2$ per unit reference area
+\eqref{eq:membrane-energy} --- this is the only physical mechanism
+that keeps the face area close to the reference.
 
-Объём на один липид сохраняется. В линейном приближении по $\alpha$ и
-$J_{\mathbf n}$ толщина задаётся алгебраическим условием
+The volume per lipid is conserved. In the linear approximation in $\alpha$ and
+$J_{\mathbf n}$ the thickness is given by the algebraic condition
 \begin{equation}
   C_h=h-h_0+h_0\alpha-\frac{h_0^2}{2}J_{\mathbf n}=0.
   \label{eq:thickness-constraint}
 \end{equation}
-Растяжение утончает монослой через \eqref{eq:thickness-constraint}, но
-теперь $\alpha$ связано с геометрией не только через толщину: $\alpha_T$ сама
-есть функция $\mathbf X$ по \eqref{eq:face-alpha}. Однородное
-$\alpha\equiv\alpha_\infty$ \eqref{eq:far-field-strain} по-прежнему
-минимизирует плотность растяжения и натяжения для каждой грани по
-отдельности, но на изогнутом ободке поры геометрия, вообще говоря, не
-позволяет одновременно всем граням иметь площадь ровно
-$A_{0,T}(1+\alpha_\infty)$ при согласованном положении соседних узлов ---
-кривизна ободка сама по себе навязывает неоднородность $\alpha_T$ даже без
-объёмного ограничения. Дополнительная неоднородность возникает через условие контакта
-(раздел~\ref{sec:contact}): концы хвостов $\mathbf Y_i=\mathbf X_i+h_i\mathbf
-n_i$ должны лежать на средней поверхности, а $h_i$ зависит от $\alpha$,
-поэтому равновесное $\alpha$ вблизи ободка поры отклоняется от однородного.
-В первой реализации толщина вычисляется непосредственно в каждом узле:
-берётся среднее значение $J_{\mathbf n}$ по прилегающим треугольникам с
-весами их текущих площадей, после чего применяется
-\eqref{eq:thickness-constraint}. Узловые значения $h_i$ линейно
-интерполируются. Это соответствует слабому условию с диагональной
-(lumped) массовой матрицей. Отдельные неизвестные $h_i$, множители и
-штрафы не вводятся. Точная дискретная формула дана в
+Stretching thins the monolayer through \eqref{eq:thickness-constraint}, but
+now $\alpha$ is tied to the geometry not only through the thickness: $\alpha_T$ itself
+is a function of $\mathbf X$ by \eqref{eq:face-alpha}. A uniform
+$\alpha\equiv\alpha_\infty$ \eqref{eq:far-field-strain} still
+minimizes the stretching and tension density for each face
+separately, but on the curved pore rim the geometry in general does not
+allow all faces simultaneously to have area exactly
+$A_{0,T}(1+\alpha_\infty)$ with consistent positions of neighboring nodes ---
+the rim curvature by itself imposes a nonuniformity of $\alpha_T$ even without a
+volume constraint. An additional nonuniformity arises through the contact condition
+(Section~\ref{sec:contact}): the tail ends $\mathbf Y_i=\mathbf X_i+h_i\mathbf
+n_i$ must lie on the middle surface, and $h_i$ depends on $\alpha$,
+so the equilibrium $\alpha$ near the pore rim deviates from the uniform value.
+In the first implementation the thickness is computed directly at each node:
+the mean value of $J_{\mathbf n}$ over the adjacent triangles is taken with
+weights equal to their current areas, after which
+\eqref{eq:thickness-constraint} is applied. The nodal values $h_i$ are linearly
+interpolated. This corresponds to a weak condition with a diagonal
+(lumped) mass matrix. Separate unknowns $h_i$, multipliers and
+penalties are not introduced. The exact discrete formula is given in
 \eqref{eq:nodal-thickness}.
 
-\paragraph{Важно.}
-Узловое исключение $h$ использует только первые производные $P_1$-директора
-на треугольниках и не требует более гладких конечных элементов. В полной
-3D-постановке tilt определяется как $\mathbf n-\mathbf N$; вычисление
-$h_i$ не заменяет эту формулу выражением через $\boldsymbol\nabla h$.
-Формула с
-$\boldsymbol\nabla(\boldsymbol\nabla\!\cdot\!\mathbf n)$ используется только
-как проверка специального локального planar-предела. Пусть межмонослойная
-поверхность локально плоская, а нейтральная поверхность рассматриваемого
-листка имеет высоту $+h$ для верхнего листка или $-h$ для нижнего относительно
-этой плоскости. При выбранной ориентации нормалей внутрь гидрофобной области
-в первом порядке по наклонам $\mathbf N_{\parallel}=\boldsymbol\nabla h$.
-Если $\mathbf n_{\parallel}$ обозначает проекцию директора в опорную
-плоскость, то из $\mathbf t=\mathbf n-\mathbf N$ следует
+\paragraph{Important.}
+The nodal elimination of $h$ uses only first derivatives of the $P_1$ director
+on triangles and does not require smoother finite elements. In the full
+3D formulation the tilt is defined as $\mathbf n-\mathbf N$; the computation of
+$h_i$ does not replace this formula by an expression through $\boldsymbol\nabla h$.
+The formula with
+$\boldsymbol\nabla(\boldsymbol\nabla\!\cdot\!\mathbf n)$ is used only
+as a check of a special local planar limit. Let the inter-monolayer
+surface be locally flat, and let the neutral surface of the leaflet under consideration
+have height $+h$ for the upper leaflet or $-h$ for the lower one relative to
+this plane. With the chosen orientation of normals into the hydrophobic region,
+to first order in the slopes $\mathbf N_{\parallel}=\boldsymbol\nabla h$.
+If $\mathbf n_{\parallel}$ denotes the projection of the director onto the reference
+plane, then from $\mathbf t=\mathbf n-\mathbf N$ it follows that
 \begin{equation}
   \mathbf t_{\parallel}
   =\mathbf n_{\parallel}-\boldsymbol\nabla h
@@ -301,36 +301,36 @@ $\boldsymbol\nabla(\boldsymbol\nabla\!\cdot\!\mathbf n)$ используетс�
   \boldsymbol\nabla(\boldsymbol\nabla\!\cdot\!\mathbf n_{\parallel}).
   \label{eq:planar-tilt-check}
 \end{equation}
-Последний член нельзя заменять на $\nabla^2\mathbf n_{\parallel}$, если не
-установлено, что in-plane curl директора равен нулю. Это равенство является
-проверкой указанного предельного случая, а не формулой для tilt в
-основной численной задаче. Для произвольной 3D-геометрии остаётся
+The last term must not be replaced by $\nabla^2\mathbf n_{\parallel}$ unless it
+is established that the in-plane curl of the director vanishes. This equality is
+a check of the stated limiting case, not a formula for the tilt in the
+main numerical problem. For arbitrary 3D geometry one retains
 $\mathbf t_{\parallel}=\mathbf n_{\parallel}-\mathbf N_{\parallel}$;
-подмена $\mathbf N_{\parallel}$ на $\boldsymbol\nabla h$ тогда не допускается.
+substituting $\boldsymbol\nabla h$ for $\mathbf N_{\parallel}$ is then not allowed.
 
-Обязательно добавляется условие положительной толщины
+A positive-thickness condition is imposed obligatorily:
 \begin{equation}
   h>h_{\min}>0.
   \label{eq:positive-thickness}
 \end{equation}
-Для $P_1$-поля условие $h>h_{\min}$ во всём треугольнике следует из
-$h_i>h_{\min}$ во всех его вершинах. Пробный шаг, нарушающий хотя бы одно
-узловое неравенство, отклоняется при line search.
+For a $P_1$ field the condition $h>h_{\min}$ throughout a triangle follows from
+$h_i>h_{\min}$ at all its vertices. A trial step violating at least one
+nodal inequality is rejected in the line search.
 
-\section{Терминальная поверхность концов хвостов}
+\section{Terminal surface of the tail ends}
 \label{sec:terminal-surface}
 
-Положение концов хвостов, усреднённое по толщине слоя, задаётся
-кусочно-линейным полем с теми же узлами, что и $\Sigma_h$:
+The position of the tail ends, averaged over the layer thickness, is given by a
+piecewise linear field with the same nodes as $\Sigma_h$:
 \begin{equation}
   \mathbf Y(u^1,u^2)=\mathbf X(u^1,u^2)+h(u^1,u^2)\mathbf n(u^1,u^2),
   \qquad \Gamma_t=\mathbf Y(\Sigma).
   \label{eq:terminal-surface}
 \end{equation}
-В дискретной схеме узловые терминальные точки --- $\mathbf
-Y_i=\mathbf X_i+h_i\mathbf n_i$, а смещение внутри треугольника --- узловая
-интерполяция произведения $h_h\mathbf n_h$, а не поточечное (квадратичное)
-произведение двух $P_1$-полей:
+In the discrete scheme the nodal terminal points are $\mathbf
+Y_i=\mathbf X_i+h_i\mathbf n_i$, and the displacement inside a triangle is the nodal
+interpolation of the product $h_h\mathbf n_h$, not the pointwise (quadratic)
+product of two $P_1$ fields:
 \begin{equation}
   \mathbf D_h\big|_T
   =\sum_{i=1}^{3}B_i h_i\mathbf n_i
@@ -339,209 +339,209 @@ Y_i=\mathbf X_i+h_i\mathbf n_i$, а смещение внутри треугол
   \mathbf Y_h\big|_T=\mathbf X_h\big|_T+\mathbf D_h\big|_T.
   \label{eq:discrete-terminal-surface}
 \end{equation}
-Это общая (shared-vertex) терминальная поверхность $\Gamma_{t,h}$ с той же
-треугольной связностью, что и $\Sigma_h$. Её узлы $\mathbf Y_i$ входят в
-условие контакта (раздел~\ref{sec:contact}); сама поверхность экспортируется
-для визуализации. Клиновидный элемент между $\Sigma_h$ и $\Gamma_{t,h}$ и его
-якобиан $q_\Phi$ (ранние версии схемы) не вводятся: при правильном
-смыкании концы хвостов ободка сходятся к гидрофобному краю, и
-терминальная поверхность там \emph{должна} вырождаться в линию. По той же
-причине на $\Gamma_{t,h}$ нельзя строить ни барьер вырождения, ни тест
-самопересечения (раздел~\ref{sec:self-intersection}). История --- в
+This is a common (shared-vertex) terminal surface $\Gamma_{t,h}$ with the same
+triangle connectivity as $\Sigma_h$. Its nodes $\mathbf Y_i$ enter the
+contact condition (Section~\ref{sec:contact}); the surface itself is exported
+for visualization. The wedge element between $\Sigma_h$ and $\Gamma_{t,h}$ and its
+Jacobian $q_\Phi$ (early versions of the scheme) are not introduced: with correct
+closure the tail ends of the rim converge to the hydrophobic edge, and the
+terminal surface there \emph{must} degenerate to a line. For the same
+reason neither a degeneracy barrier nor a self-intersection test can be built on
+$\Gamma_{t,h}$ (Section~\ref{sec:self-intersection}). The history is in
 \texttt{development/model\_history.md}.
 
-\section{Регуляризация сетки}
+\section{Mesh regularization}
 
-Сетка материальная, но мембрана жидкая: сдвиг треугольника при
-сохранении площади физической энергии не стоит. Поэтому у сетки есть
-нефизические сдвиговые почти-нулевые моды, и без регуляризации
-треугольники могут вырождаться. Важнее другое: энергия растяжения на
-липид $a_0K_a\alpha^2/2$ \eqref{eq:membrane-energy} хотя и монотонна, но
-ограничена ($\le a_0K_a/2$ при $\alpha\to-1$), а в схлопнутом
-треугольнике при прежнем весе (splay и tilt по текущей площади $A_T$) они
-исчезали, и толщина $h_0(1-\alpha)$ растёт. С весом $sA_{0,T}$ они при
-$A_T\to0$ не исчезают; влияние на схлопывание отдельно не изучалось. Условие $\alpha_T>-1$ поэтому \emph{не}
-работает как жёсткий тормоз. При прежней форме растяжения
-$\int(K_a/2)\alpha^2\dd A$ (на липид $a_0(1+\alpha)K_a\alpha^2/2$, убывает
-при $\alpha<-2/3$) решатель на мелких сетках сплющивал треугольники у
-кольца горла до $\alpha\approx-0.93$ и упирался в порог качества ---
-то самое «замерзание».
+The mesh is material, but the membrane is fluid: shearing a triangle while
+preserving its area costs no physical energy. The mesh therefore has
+unphysical shear near-zero modes, and without regularization
+triangles can degenerate. Something else is more important: the stretching energy per
+lipid $a_0K_a\alpha^2/2$ \eqref{eq:membrane-energy}, although monotone, is
+bounded ($\le a_0K_a/2$ as $\alpha\to-1$), and in a collapsed
+triangle with the former weight (splay and tilt over the current area $A_T$) they
+vanished, and the thickness $h_0(1-\alpha)$ grows. With the weight $sA_{0,T}$ they do not
+vanish as $A_T\to0$; the effect on collapse has not been studied separately. The condition $\alpha_T>-1$ therefore does \emph{not}
+act as a hard brake. With the former form of stretching
+$\int(K_a/2)\alpha^2\dd A$ (per lipid $a_0(1+\alpha)K_a\alpha^2/2$, decreasing
+for $\alpha<-2/3$) the solver on fine meshes flattened triangles near the
+throat ring to $\alpha\approx-0.93$ and ran into the quality threshold ---
+the very ``freezing''.
 
-Используется конформная (MIPS) энергия искажения формы каждого
-треугольника относительно его стартовой формы:
+A conformal (MIPS) shape-distortion energy of each
+triangle relative to its starting shape is used:
 \begin{equation}
  E_{\mathrm{mesh}}=\gamma\sum_T A_T^0\left(\frac{\operatorname{tr}C_T}{2\det F_T}-1\right)
  =\gamma\sum_T A_T^0\left(\frac{\sum_k\cot\theta^0_{T,k}\,|\mathbf e_{T,k}|^2}{4A_T}-1\right),
  \qquad \gamma=0.1\,k_t\,w_{\mathrm{mesh}},
  \label{eq:mesh-gauge}
 \end{equation}
-где $F_T$ --- линейное отображение стартового треугольника в текущий,
-$C_T=F_T^{\mathsf T}F_T$, $\theta^0_{T,k}$ --- стартовый угол напротив ребра
-$\mathbf e_{T,k}$. Энергия зависит только от формы: она равна нулю для
-любого подобия (сдвига, поворота, растяжения) стартового треугольника, не
-штрафует ни изменение площади (это делает $K_a$), ни касательное течение
-липидов, и растёт как $1/q$ при вырождении (для равностороннего эталона
-она равна $1/q-1$, $q$ --- качество треугольника). Это гладкий барьер
-вместо жёсткой стены качества. Вес $w_{\mathrm{mesh}}$ задаётся
-стадией continuation (раздел «Последовательность решения»). Проверка
-чувствительности: увеличение $\gamma$ в 10 раз меняет энергию эталонной
-поры не более чем на $0.1\,kT$.
+where $F_T$ is the linear map from the starting triangle to the current one,
+$C_T=F_T^{\mathsf T}F_T$, and $\theta^0_{T,k}$ is the starting angle opposite the edge
+$\mathbf e_{T,k}$. The energy depends only on the shape: it vanishes for
+any similarity (shift, rotation, dilation) of the starting triangle, does not
+penalize either the area change (that is done by $K_a$) or the tangential flow of
+lipids, and grows as $1/q$ upon degeneration (for an equilateral reference
+it equals $1/q-1$, where $q$ is the triangle quality). This is a smooth barrier
+instead of a hard quality wall. The weight $w_{\mathrm{mesh}}$ is set by the
+continuation stage (Section ``Solution sequence''). Sensitivity check:
+increasing $\gamma$ by a factor of 10 changes the energy of the reference
+pore by no more than $0.1\,kT$.
 
-\section{Средняя поверхность и локальный контакт концов хвостов}
+\section{Middle surface and local contact of the tail ends}
 \label{sec:contact}
 
-\paragraph{Физика.} Гидрофобный объём между монослоями заполнен хвостами
-без пустот и без перекрытий: в каждой точке концы хвостов одного монослоя
-встречаются с концами хвостов противоположного. Это локальное условие.
-Ранее использовавшееся одно скалярное условие на свободный объём
-$V=V_{\mathrm{enclosed}}-\sum_TA_Th_T=0$ слабее: оно разрешает зазор у поры,
-скомпенсированный почти бесплатным перекрытием хвостов на плоских листах.
-К тому же $\sum_TA_Th_T$ --- артефакт линеаризации: истинный объём клина
-хвостов $A(h-J_{\mathbf n}h^2/2)\approx A_0h_0(1-\alpha^2)$ на материальной сетке
-почти постоянен, а потерянный член $-AJ_{\mathbf n}h_0^2/2$ давал линейную награду
-множителю за положительный $J_{\mathbf n}$ («накачка» толщины).
+\paragraph{Physics.} The hydrophobic volume between the monolayers is filled by tails
+without voids and without overlaps: at each point the tail ends of one monolayer
+meet the tail ends of the opposite one. This is a local condition.
+The single scalar free-volume condition used earlier,
+$V=V_{\mathrm{enclosed}}-\sum_TA_Th_T=0$, is weaker: it allows a gap at the pore
+compensated by an almost free overlap of tails on the flat sheets.
+Moreover, $\sum_TA_Th_T$ is an artifact of linearization: the true volume of the tail wedge
+$A(h-J_{\mathbf n}h^2/2)\approx A_0h_0(1-\alpha^2)$ on a material mesh is
+almost constant, and the lost term $-AJ_{\mathbf n}h_0^2/2$ gave a linear reward to the
+multiplier for positive $J_{\mathbf n}$ (``pumping'' of the thickness).
 
-\paragraph{Средняя поверхность $M$.} Межмонослойная поверхность --- отдельная
-треугольная сетка $M_h$ с опорными узлами $\mathbf P^0_k$ и фиксированными
-нормалями $\boldsymbol\nu^0_k$; её неизвестные --- скалярные смещения $w_k$:
+\paragraph{Middle surface $M$.} The inter-monolayer surface is a separate
+triangle mesh $M_h$ with reference nodes $\mathbf P^0_k$ and fixed
+normals $\boldsymbol\nu^0_k$; its unknowns are the scalar displacements $w_k$:
 \begin{equation}
   \mathbf M_k=\mathbf P^0_k+w_k\boldsymbol\nu^0_k .
   \label{eq:midplane}
 \end{equation}
-Узлы двигаются только по нормали, поэтому треугольники $M_h$ не могут
-схлопнуться. Плоскость $M$ не предполагается: для асимметричного бислоя
-она изгибается. Соответствия между листками не требуется --- оба
-монослоя касаются одной и той же $M$.
+The nodes move only along the normal, so the triangles of $M_h$ cannot
+collapse. $M$ is not assumed flat: for an asymmetric bilayer
+it bends. No correspondence between the leaflets is required --- both
+monolayers touch the same $M$.
 
-\paragraph{Ограничение параметризации.} Поскольку $\mathbf M_k$ смещается
-только вдоль фиксированной нормали $\boldsymbol\nu^0_k$, средняя
-поверхность обязана оставаться графиком над опорной $M^0$ (полем высот
-вдоль $\boldsymbol\nu^0$): складки $M$ относительно $M^0$ и повороты её
-нормали на углы порядка $\pi/2$ не представимы. Для поры в почти плоском
-бислое достаточно плоской $M^0$; для сильно изогнутых геометрий (везикулы,
-слияние) опорную $M^0$ нужно строить близко к ожидаемой форме.
+\paragraph{Parametrization restriction.} Since $\mathbf M_k$ is displaced
+only along the fixed normal $\boldsymbol\nu^0_k$, the middle
+surface must remain a graph over the reference $M^0$ (a height field
+along $\boldsymbol\nu^0$): folds of $M$ relative to $M^0$ and rotations of its
+normal by angles of order $\pi/2$ are not representable. For a pore in a nearly flat
+bilayer a flat $M^0$ suffices; for strongly curved geometries (vesicles,
+fusion) the reference $M^0$ must be built close to the expected shape.
 
-\paragraph{Зазор.} Для конца хвоста $\mathbf Y_i$ находится грань $f$ опорной
-сетки $M^0_h$, содержащая проекцию $\mathbf Y_i$ (обход по соседним граням
-с запасным полным перебором --- результат не зависит от кэша), и
-барицентрические координаты $b_k(\mathbf Y_i)$ в ней. Знаковый зазор до
-плоскости текущей грани
+\paragraph{Gap.} For a tail end $\mathbf Y_i$ one finds the face $f$ of the reference
+mesh $M^0_h$ containing the projection of $\mathbf Y_i$ (a walk over neighboring faces
+with a fallback to full enumeration --- the result does not depend on the cache), and
+the barycentric coordinates $b_k(\mathbf Y_i)$ in it. The signed gap to the
+plane of the current face
 \begin{equation}
   g_i=(\mathbf Y_i-\mathbf P^0_{f,1})\cdot\boldsymbol\nu_f
   -\sum_{k\in f}b_k(\mathbf Y_i)\,w_k\,(\boldsymbol\nu^0_k\cdot\boldsymbol\nu_f)
   \label{eq:contact-gap}
 \end{equation}
-гладок внутри грани и непрерывен (класс $C^0$) при переходе между гранями.
+is smooth inside a face and continuous (class $C^0$) across face transitions.
 
-\paragraph{Аугментированный лагранжиан.}
+\paragraph{Augmented Lagrangian.}
 \begin{equation}
   E_c=\sum_i W_i\Bigl(\lambda_i g_i+\frac{\rho}{2}g_i^2\Bigr),
   \qquad W_i=\sum_{T\ni i}A_{0,T}/3,
   \label{eq:contact-energy}
 \end{equation}
-внешний цикл: $\lambda_i\leftarrow\lambda_i+\rho g_i$ после каждого
-внутреннего решения L-BFGS при фиксированных $\lambda_i$. Физически
-$\lambda_i$ --- давление между монослоями. Градиент по $\mathbf Y_i$
-распределяется на $\mathbf X_i$, $\mathbf n_i$ и (через $h_i$) на
-$\alpha^{\mathrm{lump}}$, $J^{\mathrm{lump}}$ по той же цепочке, что и
-остальные члены.
+outer loop: $\lambda_i\leftarrow\lambda_i+\rho g_i$ after each
+inner L-BFGS solve at fixed $\lambda_i$. Physically
+$\lambda_i$ is the pressure between the monolayers. The gradient with respect to $\mathbf Y_i$
+is distributed to $\mathbf X_i$, $\mathbf n_i$ and (through $h_i$) to
+$\alpha^{\mathrm{lump}}$, $J^{\mathrm{lump}}$ by the same chain as the
+other terms.
 
-\paragraph{Два правила, без которых контакт «обманывается».}
+\paragraph{Two rules without which the contact is ``fooled''.}
 \begin{enumerate}
-  \item $M_h$ \emph{не мельче} сетки концов хвостов (правило
-  node-to-surface контакта): шаг $\approx h_0$
-  (\texttt{numerics.midplane\_spacing}). На мелкой $M_h$ узлы между
-  точками прикрепления свободны, $M$ рябит, и хвосты двух монослоёв
-  садятся на неё на разной высоте --- перекрытие и пустоты при нулевых
-  зазорах (энергия занижалась на $\sim30\%$).
-  \item Изгибная регуляризация \emph{свободных} узлов $M$:
+  \item $M_h$ is \emph{not finer} than the mesh of the tail ends (the rule of
+  node-to-surface contact): the step is $\approx h_0$
+  (\texttt{numerics.midplane\_spacing}). On a fine $M_h$ the nodes between
+  attachment points are free, $M$ ripples, and the tails of the two monolayers
+  sit on it at different heights --- overlaps and voids at zero
+  gaps (the energy was underestimated by $\sim30\%$).
+  \item Bending regularization of the \emph{free} nodes of $M$:
   \begin{equation}
     E_M=\frac{\kappa_M}{2}\sum_{k\in\mathcal U}A_k(\Delta_h w)_k^2,
     \qquad
     \mathcal U=\Bigl\{k:\ \frac{1}{A_k}\sum_i W_i\,b_k(\mathbf Y_i)<1\Bigr\},
     \label{eq:midplane-bending}
   \end{equation}
-  $\Delta_h$ --- котангенсный лапласиан. $\mathcal U$ --- узлы, несущие
-  меньше одного монослоя концов хвостов (в объёме бислоя отношение $\approx2$,
-  за гидрофобным краем и за рамкой $\approx0$); множество пересчитывается в
-  начале каждой внешней итерации и фиксировано внутри неё. Без $E_M$ эти
-  узлы свободны: краевые треугольники $M$ наклоняются, и хвосты верхнего и
-  нижнего листков проходят друг под другом при нулевых зазорах. На узлах
-  $\mathcal U$, включая граничные, используется естественный (Неймана)
-  лапласиан, поэтому при любых высотах узлов, несущих хвосты, у свободной
-  части есть гармоническое продолжение с $E_M=0$: регуляризация не смещает
-  решение и не оставляет свободных мод. $\kappa_M$
-  (\texttt{numerics.midplane\_bending}) --- виртуальный регуляризационный
-  параметр, а не физический модуль; физическая энергия считается без $E_M$.
-  Скан $\kappa_M\in[0.1,100]$: на сетке 10/16/48 обмана нет ни при каком
-  значении, при $\kappa_M\ge1$ энергии совпадают с точностью $0.01\,kT$;
-  по умолчанию $\kappa_M=3\,kT$ (первая версия регуляризовала все узлы $M$;
-  тогда $\kappa_M$ работал как добавка к изгибной жёсткости бислоя при
-  изгибе $M$ относительно $M^0$).
+  $\Delta_h$ is the cotangent Laplacian. $\mathcal U$ are the nodes carrying
+  less than one monolayer of tail ends (in the bulk of the bilayer the ratio is $\approx2$,
+  beyond the hydrophobic edge and beyond the frame it is $\approx0$); the set is recomputed at
+  the beginning of each outer iteration and fixed within it. Without $E_M$ these
+  nodes are free: the edge triangles of $M$ tilt, and the tails of the upper and
+  lower leaflets pass under each other at zero gaps. On the nodes
+  $\mathcal U$, including boundary ones, the natural (Neumann)
+  Laplacian is used, so for any heights of the tail-carrying nodes the free
+  part has a harmonic continuation with $E_M=0$: the regularization does not bias
+  the solution and leaves no free modes. $\kappa_M$
+  (\texttt{numerics.midplane\_bending}) is a virtual regularization
+  parameter, not a physical modulus; the physical energy is computed without $E_M$.
+  A scan $\kappa_M\in[0.1,100]$: on the 10/16/48 mesh there is no cheating at any
+  value, and for $\kappa_M\ge1$ the energies agree to within $0.01\,kT$;
+  the default is $\kappa_M=3\,kT$ (the first version regularized all nodes of $M$;
+  then $\kappa_M$ acted as an addition to the bending rigidity of the bilayer under
+  bending of $M$ relative to $M^0$).
 \end{enumerate}
-Генератор строит $M_h$ как кольцевую сетку от $R_{\rm pore}/2$ до $R_{\rm
-out}$ плюс один шаг (концы хвостов на окружности рамки не должны выпадать
-за вписанный многоугольник) с иррациональным азимутальным сдвигом узлов
-(рёбра $M_h$ не совпадают с линиями симметрии сетки $\Sigma_h$).
+The generator builds $M_h$ as an annular mesh from $R_{\rm pore}/2$ to $R_{\rm
+out}$ plus one step (tail ends on the frame circle must not fall outside
+the inscribed polygon) with an irrational azimuthal shift of the nodes
+(the edges of $M_h$ do not coincide with the symmetry lines of the mesh $\Sigma_h$).
 
-\section{Контроль самопересечения}
+\section{Self-intersection control}
 \label{sec:self-intersection}
 
-\paragraph{CFL-подобное ограничение шага.} Пробный шаг отклоняется, если
-смещение какой-либо вершины превышает $\theta=0.1$ длины кратчайшего
-инцидентного ребра стартовой сетки:
+\paragraph{CFL-like step limit.} A trial step is rejected if the
+displacement of any vertex exceeds $\theta=0.1$ of the length of the shortest
+incident edge of the starting mesh:
 \begin{equation}
   \lVert \mathbf X_i^{\mathrm{trial}}-\mathbf X_i^{\mathrm{current}}\rVert
   \le \theta\,\ell_i .
   \label{eq:cfl-step-cap}
 \end{equation}
 
-\paragraph{Проверка нейтральной поверхности.} После каждого внутреннего
-решения (на каждой внешней итерации контакта) вычисляется глубина
-поперечного самопересечения $D_\cap$ \emph{нейтральной} поверхности
-$\Sigma_h$ по геодезически не исключённым парам граней (граф смежности
-стартовой сетки, радиус исключения $\ell_{\rm excl}$; проекция одного
-треугольника на плоскость другого, глубина --- меньший из модулей
-разнознаковых крайних расстояний, берётся меньшая из двух ориентаций).
-Стадия останавливается, если $D_\cap>D_\cap^0+\delta$; у здорового ободка
-$D_\cap^0=0$ и $D_\cap=0$ в оптимуме. Проверять концы хвостов
-бессмысленно: в правильно сомкнутой поре они касаются друг друга на $M$, а
-в ободке сходятся к гидрофобному краю, так что любой тест перекрытия
-терминальных треугольников срабатывает ровно на правильном решении.
-Контакт с непрерывной $M$ сам исключает взаимное проникновение хвостов
-двух листков.
+\paragraph{Check of the neutral surface.} After each inner
+solve (at each outer contact iteration) the depth of the
+transversal self-intersection $D_\cap$ of the \emph{neutral} surface
+$\Sigma_h$ is computed over geodesically non-excluded pairs of faces (the adjacency graph of the
+starting mesh, exclusion radius $\ell_{\rm excl}$; the projection of one
+triangle onto the plane of the other, the depth is the smaller of the absolute values of the
+opposite-sign extreme distances, and the smaller of the two orientations is taken).
+The stage is stopped if $D_\cap>D_\cap^0+\delta$; for a healthy rim
+$D_\cap^0=0$ and $D_\cap=0$ at the optimum. Checking the tail ends
+is meaningless: in a correctly closed pore they touch each other on $M$, and
+in the rim they converge to the hydrophobic edge, so any overlap test of the
+terminal triangles fires exactly on the correct solution.
+Contact with the continuous $M$ itself excludes mutual penetration of the tails
+of the two leaflets.
 
-\paragraph{Диагностика складок хвостов.} В каждой контрольной точке
-считается ориентированная площадь терминального треугольника (на общих
-узлах $\mathbf Y_i$) вдоль нормали своей нейтральной грани. В сходящемся
-веере ободка она стремится к нулю сверху; отрицательное значение означает,
-что концы хвостов соседних липидов одного монослоя перекрестились.
-Записываются число граней с обращённой площадью больше $10\%$ площади
-грани (\texttt{tail\_fold\_count}) и суммарная отрицательная площадь
-(\texttt{tail\_fold\_area}); в барьеры и энергию это не входит. В
-сошедшемся решении эталонной поры складок нет: шум в веере $\approx-1\%$,
-у горла при штатных допусках до $-5\%$, тогда как настоящие перекрещивания
-(при слишком слабой регуляризации $M$) дают $-20\ldots-80\%$.
+\paragraph{Tail-fold diagnostics.} At each checkpoint the
+oriented area of a terminal triangle (on the shared
+nodes $\mathbf Y_i$) along the normal of its neutral face is computed. In the converging
+fan of the rim it tends to zero from above; a negative value means
+that the tail ends of neighboring lipids of one monolayer have crossed.
+The number of faces with inverted area greater than $10\%$ of the face area
+(\texttt{tail\_fold\_count}) and the total negative area
+(\texttt{tail\_fold\_area}) are recorded; they do not enter the barriers or the energy. In the
+converged solution of the reference pore there are no folds: the noise in the fan is $\approx-1\%$,
+at the throat with standard tolerances up to $-5\%$, whereas genuine crossings
+(with too weak a regularization of $M$) give $-20\ldots-80\%$.
 
 
-\section{Пространственная дискретизация}
+\section{Spatial discretization}
 
-Для первой версии достаточно непрерывной треугольной сетки $\Sigma_h$.
-Предлагается использовать:
+For the first version a continuous triangle mesh $\Sigma_h$ suffices.
+It is proposed to use:
 \begin{itemize}
-  \item непрерывное кусочно-линейное поле $\mathbf X_h$;
-  \item непрерывное кусочно-линейное поле $\mathbf n_h$ с условием
-  $|\mathbf n_i|=1$ в узлах;
-  \item вычисляемая по грани деформация площади $\alpha_T=A_T/(sA_{0,T})-1>-1$
-  \eqref{eq:face-alpha}, не являющаяся самостоятельной степенью свободы;
-  \item вычисляемое непрерывное кусочно-линейное поле $h_h$ с узловыми
-  значениями из \eqref{eq:nodal-thickness}.
+  \item a continuous piecewise linear field $\mathbf X_h$;
+  \item a continuous piecewise linear field $\mathbf n_h$ with the condition
+  $|\mathbf n_i|=1$ at the nodes;
+  \item the face-computed area strain $\alpha_T=A_T/(sA_{0,T})-1>-1$
+  \eqref{eq:face-alpha}, which is not an independent degree of freedom;
+  \item the computed continuous piecewise linear field $h_h$ with nodal
+  values from \eqref{eq:nodal-thickness}.
 \end{itemize}
 
-Энергии растяжения и натяжения вычисляются непосредственно по граням,
-без узлового lumping (в отличие от толщины, которая по-прежнему лумпится в
-узлы мерой $M_i=\sum_{T\ni i}A_T/3$); растяжение, splay и tilt --- по опорной
-площади грани $sA_{0,T}=A_T/(1+\alpha_T)$:
+The stretching and tension energies are computed directly over faces,
+without nodal lumping (in contrast to the thickness, which is still lumped to
+nodes with the measure $M_i=\sum_{T\ni i}A_T/3$); stretching, splay and tilt are over the reference
+face area $sA_{0,T}=A_T/(1+\alpha_T)$:
 \begin{equation}
   F_{\mathrm{str},h}^{\mathrm{exc}}
   =\sum_T sA_{0,T}\frac{K_a}{2}\alpha_T^2
@@ -551,12 +551,12 @@ $D_\cap^0=0$ и $D_\cap=0$ в оптимуме. Проверять концы х
   -\frac{A_{\mathrm{flat}}}{1+\alpha_\infty}\right].
   \label{eq:discrete-stretch}
 \end{equation}
-Поскольку $\alpha_T$ не является независимой переменной, а определяется
-через $A_T$ по \eqref{eq:face-alpha}, производная по $\mathbf X$ проходит
-через площади $A_T$ (у splay и tilt вес $sA_{0,T}$ от $A_T$ не зависит: явное
-слагаемое $f_T/(1+\alpha_T)$ сокращается с цепочкой через $\alpha_T$, остаётся
-зависимость от $s$), у растяжения и натяжения с дополнительным слагаемым от правила цепочки $\partial\alpha_T/\partial
-A_T=1/A_{0,T}$: вклад грани $T$ в присоединённую величину по $A_T$ равен
+Since $\alpha_T$ is not an independent variable but is determined
+through $A_T$ by \eqref{eq:face-alpha}, the derivative with respect to $\mathbf X$ goes
+through the areas $A_T$ (for splay and tilt the weight $sA_{0,T}$ does not depend on $A_T$: the explicit
+term $f_T/(1+\alpha_T)$ cancels with the chain through $\alpha_T$, leaving
+the dependence on $s$), for stretching and tension with an additional term from the chain rule $\partial\alpha_T/\partial
+A_T=1/A_{0,T}$: the contribution of face $T$ to the adjoint quantity with respect to $A_T$ is
 \begin{equation}
   \frac{K_a\alpha_T^2/2+\sigma_m}{1+\alpha_T}
   +\frac{A_T}{sA_{0,T}}\,
@@ -564,43 +564,43 @@ A_T=1/A_{0,T}$: вклад грани $T$ в присоединённую вел
   =K_a\alpha_T,
   \label{eq:discrete-stretch-adjoint}
 \end{equation}
-(первая дробь --- производная при фиксированном $\alpha_T$, вторая ---
-при фиксированном $A_T$; именно в таком разбиении она реализована, так как
-второе слагаемое переиспользуется в $\partial F/\partial\log s$). Натяжение
-при фиксированном $s$ от $\mathbf X$ не зависит
-($\sum_TA_T/(1+\alpha_T)=s\sum_TA_{0,T}$) и действует только через $s$.
-плюс вклад через $h_i$ (раздел~\ref{sec:contact}). Отдельный
-градиентный член $|\nabla\alpha|^2$ по-прежнему не вводится: поскольку
-$\alpha_T$ --- не поле со своей регулярностью, а прямая функция площади
-грани, его гладкость контролируется той же регуляризацией сетки
-\eqref{eq:mesh-gauge} и диагностикой качества треугольников
-(\texttt{triangle\_quality\_min}), что и геометрия $\mathbf X$, а не
-отдельной проверкой.
+(the first fraction is the derivative at fixed $\alpha_T$, the second is
+at fixed $A_T$; it is implemented in exactly this split, since the
+second term is reused in $\partial F/\partial\log s$). The tension
+at fixed $s$ does not depend on $\mathbf X$
+($\sum_TA_T/(1+\alpha_T)=s\sum_TA_{0,T}$) and acts only through $s$.
+plus the contribution through $h_i$ (Section~\ref{sec:contact}). A separate
+gradient term $|\nabla\alpha|^2$ is still not introduced: since
+$\alpha_T$ is not a field with its own regularity but a direct function of the face
+area, its smoothness is controlled by the same mesh regularization
+\eqref{eq:mesh-gauge} and the triangle-quality diagnostics
+(\texttt{triangle\_quality\_min}) as the geometry $\mathbf X$, rather than by a
+separate check.
 
-Единичность директора в первой реализации требуется только в узлах. Внутри
-треугольника используется непосредственно
+In the first implementation the unit length of the director is required only at the nodes. Inside a
+triangle one uses directly
 \begin{equation}
   \mathbf n_h(u,v)=\sum_{i=1}^3B_i(u,v)\mathbf n_i,
   \qquad |\mathbf n_i|=1,
   \label{eq:p1-director}
 \end{equation}
-без дополнительной поточечной нормировки. Именно это поле входит в
-$F_{\mathrm{mem}}$, дискретный splay и геометрическое смещение
-$I_h(h_h\mathbf n_h)$. Отклонение $|\mathbf n_h|-1$ внутри элемента считается
-ошибкой $P_1$-дискретизации и должно уменьшаться при сгущении сетки. В качестве
-диагностики контролируется минимальное значение $|\mathbf n_h|$ в квадратурных
-точках, чтобы исключить почти нулевую интерполяцию между сильно различающимися
-узловыми директорами.
+without additional pointwise normalization. It is precisely this field that enters
+$F_{\mathrm{mem}}$, the discrete splay and the geometric displacement
+$I_h(h_h\mathbf n_h)$. The deviation $|\mathbf n_h|-1$ inside an element is regarded as
+an error of the $P_1$ discretization and must decrease under mesh refinement. As a
+diagnostic the minimum value of $|\mathbf n_h|$ at the quadrature
+points is monitored, to exclude near-zero interpolation between strongly differing
+nodal directors.
 
-Обозначим пространство непрерывных кусочно-линейных скалярных функций через
+Denote the space of continuous piecewise linear scalar functions by
 \begin{equation}
   \mathcal V_h=
   \left\{v_h\in C^0(\Sigma_h):
-  v_h\big|_T\in P_1(T)\ \text{для каждого }T\right\}.
+  v_h\big|_T\in P_1(T)\ \text{for each }T\right\}.
 \end{equation}
-Тогда $h_h\in\mathcal V_h$, а $N_v$ обозначает число вершин сетки.
+Then $h_h\in\mathcal V_h$, and $N_v$ denotes the number of mesh vertices.
 
-На плоском треугольнике дискретный splay можно вычислять как
+On a flat triangle the discrete splay can be computed as
 \begin{equation}
   J_{\mathbf n,h}\big|_T
   =-\mathbf P_T:\nabla\mathbf n_h,
@@ -608,9 +608,9 @@ $I_h(h_h\mathbf n_h)$. Отклонение $|\mathbf n_h|-1$ внутри эл�
   \mathbf P_T=\mathbf I-\mathbf N_T\otimes\mathbf N_T.
 \label{eq:discrete-splay}
 \end{equation}
-Для линейного $\mathbf n_h$ эта величина постоянна внутри треугольника.
-Используя текущие площади $A_T$, положим в каждом узле те же площадные
-средние для splay и для деформации площади по грани $\alpha_T$
+For a linear $\mathbf n_h$ this quantity is constant inside a triangle.
+Using the current areas $A_T$, set at each node the same area-weighted
+averages for the splay and for the face area strain $\alpha_T$
 \eqref{eq:face-alpha}:
 \begin{equation}
   J_{\mathbf n,i}^{\mathrm{lump}}
@@ -624,148 +624,148 @@ $I_h(h_h\mathbf n_h)$. Отклонение $|\mathbf n_h|-1$ внутри эл�
   h_i=h_0-h_0\alpha_i^{\mathrm{lump}}+\frac{h_0^2}{2}J_{\mathbf n,i}^{\mathrm{lump}}.
   \label{eq:nodal-thickness}
 \end{equation}
-Затем $h_h=\sum_i\phi_i h_i$. Данная формула следует из слабого условия
-$\int_{\Sigma_h}\phi_i C_h\dd A=0$, если для членов с $h_h$ и $\alpha_h$ использовать
-текущую диагональную (lumped) массовую матрицу
-$M^{\mathrm{lump}}_{ii}=\sum_{T\ni i}A_T/3$. Поскольку
-$\int_T\phi_i\dd A=A_T/3$, получается именно
-\eqref{eq:nodal-thickness}, с тем отличием от более ранней версии схемы, что
-$\alpha_i^{\mathrm{lump}}$ сам лумпится из вычисляемого по грани
-$\alpha_T$, а не является узловой неизвестной. Для каждого пробного
-состояния площади, splay и $\alpha_T$ пересчитываются; дифференцирование
-полной энергии по $\mathbf X_i$ и $\mathbf n_i$ учитывает зависимость
-$\alpha_T$, $J_{\mathbf n,T}$ и, через них, $h_i$ от этих величин по
-цепному правилу. Никакая линейная система и дополнительные множители не
-требуются. Непрерывность терминальной поверхности обеспечивается
+Then $h_h=\sum_i\phi_i h_i$. This formula follows from the weak condition
+$\int_{\Sigma_h}\phi_i C_h\dd A=0$ if for the terms with $h_h$ and $\alpha_h$ one uses
+the current diagonal (lumped) mass matrix
+$M^{\mathrm{lump}}_{ii}=\sum_{T\ni i}A_T/3$. Since
+$\int_T\phi_i\dd A=A_T/3$, one obtains exactly
+\eqref{eq:nodal-thickness}, with the difference from an earlier version of the scheme that
+$\alpha_i^{\mathrm{lump}}$ is itself lumped from the face-computed
+$\alpha_T$ and is not a nodal unknown. For each trial
+state the areas, splay and $\alpha_T$ are recomputed; differentiation of the
+total energy with respect to $\mathbf X_i$ and $\mathbf n_i$ accounts for the dependence of
+$\alpha_T$, $J_{\mathbf n,T}$ and, through them, $h_i$ on these quantities by the
+chain rule. No linear system and no additional multipliers are
+required. Continuity of the terminal surface is ensured by
 \eqref{eq:discrete-terminal-surface}.
 
-\paragraph{Дискретный tilt: нормали рёбер.}
-Директор $\mathbf n_h$ кусочно-линеен, а нормаль грани $\mathbf N_T$
-кусочно-постоянна. Поэтому сравнение $\int_T|\mathbf n_h-\mathbf N_T|^2$ даже
-для гладкой поверхности и точного директора в узлах оставляет внутри грани
-рассогласование порядка $\ell|\nabla\mathbf n|$. Ошибка плотности энергии при
-этом $O(k_t\ell^2|\nabla\mathbf n|^2)$, и в веере ободка поры она велика.
-Нормаль сравнивается не с гранью, а с нормалью ребра
+\paragraph{Discrete tilt: edge normals.}
+The director $\mathbf n_h$ is piecewise linear, whereas the face normal $\mathbf N_T$
+is piecewise constant. Therefore comparing $\int_T|\mathbf n_h-\mathbf N_T|^2$ even
+for a smooth surface and the exact director at the nodes leaves inside a face a
+mismatch of order $\ell|\nabla\mathbf n|$. The error of the energy density is
+then $O(k_t\ell^2|\nabla\mathbf n|^2)$, and in the pore-rim fan it is large.
+The director is compared not with the face but with the edge normal
 \begin{equation}
   \mathbf N_e=\frac{\sum_{T\ni e}2A_T\mathbf N_T}
                    {\bigl|\sum_{T\ni e}2A_T\mathbf N_T\bigr|}
 \end{equation}
-(сумма по одной или двум граням ребра, взвешенная по площади). Через
-$\tilde{\mathbf N}_h$ на каждой грани обозначим линейное поле с
-$\tilde{\mathbf N}_h=\mathbf N_e$ в серединах рёбер (интерполянт
-Крузе--Равьяра). Тогда
+(the sum over one or two faces of the edge, area-weighted). Denote by
+$\tilde{\mathbf N}_h$ on each face the linear field with
+$\tilde{\mathbf N}_h=\mathbf N_e$ at the edge midpoints (the
+Crouzeix--Raviart interpolant). Then
 \begin{equation}
   \int_T|\mathbf n_h-\tilde{\mathbf N}_h|^2\dd A
   =\frac{A_T}{3}\sum_{e=(i,j)\subset T}
   \Bigl|\tfrac12(\mathbf n_i+\mathbf n_j)-\mathbf N_e\Bigr|^2
   \label{eq:edge-tilt}
 \end{equation}
-точно: формула середин рёбер интегрирует квадратичные функции на
-треугольнике без ошибки. В tilt-плотности $F_{\mathrm{mem}}$ используется
-именно \eqref{eq:edge-tilt}. Для гладкой поверхности $\mathbf N_e$
-приближает нормаль в середине ребра с ошибкой $O(\ell^2)$ на почти
-параллелограммных сетках. Порядок главной ошибки поэтому выше; на
-цилиндре проверено: $O(\ell^3)$ с учётом открытого края против $O(\ell^2)$,
-на сетке со случайным сдвигом узлов ошибка остаётся $O(\ell^2)$, но с
-константой в $\approx 7$ раз меньше. Узловые нормали (интерполянт
-$\sum_i\phi_i\mathbf N_i$) для этого не годятся. Узловая нормаль
-усредняет излом поверхности, и при $\mathbf n_i=\mathbf N_i$ tilt
-исчезает при любом изломе вдоль линии узлов. На мелких сетках решатель
-действительно находил такой излом у ободка, и энергия падала ниже предела
-сходимости. Рёбер втрое больше, чем вершин, поэтому условия
-\eqref{eq:edge-tilt} переопределены, и излом стоит
-$\sim k_t\theta^2\ell$ на единицу длины, как и при нормали грани.
-Градиент $\mathbf N_e$ по $\mathbf X$ проходит через $2A_T\mathbf N_T=
-(\mathbf x_2-\mathbf x_1)\times(\mathbf x_3-\mathbf x_1)$ граней ребра и
-нормировку. Диагностика \texttt{tilt\_norm} в узлах по-прежнему
-использует узловую нормаль (нормированную площадную сумму нормалей граней).
+exactly: the edge-midpoint formula integrates quadratic functions on a
+triangle without error. In the tilt density of $F_{\mathrm{mem}}$ precisely
+\eqref{eq:edge-tilt} is used. For a smooth surface $\mathbf N_e$
+approximates the normal at the edge midpoint with error $O(\ell^2)$ on nearly
+parallelogram meshes. The order of the leading error is therefore higher; this was verified on a
+cylinder: $O(\ell^3)$ with account of the open edge versus $O(\ell^2)$,
+and on a mesh with random node displacement the error remains $O(\ell^2)$, but with
+a constant smaller by a factor of $\approx 7$. Nodal normals (the interpolant
+$\sum_i\phi_i\mathbf N_i$) are not suitable for this. The nodal normal
+averages out a surface kink, and with $\mathbf n_i=\mathbf N_i$ the tilt
+vanishes for any kink along a line of nodes. On fine meshes the solver
+indeed found such a kink at the rim, and the energy fell below the
+convergence limit. There are three times as many edges as vertices, so the conditions
+\eqref{eq:edge-tilt} are overdetermined, and a kink costs
+$\sim k_t\theta^2\ell$ per unit length, as with the face normal.
+The gradient of $\mathbf N_e$ with respect to $\mathbf X$ goes through $2A_T\mathbf N_T=
+(\mathbf x_2-\mathbf x_1)\times(\mathbf x_3-\mathbf x_1)$ of the faces of the edge and
+the normalization. The nodal diagnostic \texttt{tilt\_norm} still
+uses the nodal normal (the normalized area-weighted sum of the face normals).
 
-На каждом пробном шаге L-BFGS узловые директоры нормируются:
+At each L-BFGS trial step the nodal directors are normalized:
 \begin{equation}
   \mathbf n_i^{\mathrm{trial}}
   =\frac{\mathbf n_i+\alpha\mathbf p_i}
   {|\mathbf n_i+\alpha\mathbf p_i|}.
   \label{eq:trial-director-normalization}
 \end{equation}
-Если знаменатель близок к нулю, шаг отклоняется. Переменные решателя ---
-узловые $\mathbf X_i$ (и угол вдоль цилиндрического ограничения, где
-оно есть), нормированные $\mathbf n_i$, смещения средней поверхности $w_k$ и
-масштабированный $\log s$; деформация площади $\alpha_T$ не
-входит в их число, а пересчитывается из $\mathbf X$ на каждом пробном шаге
-по \eqref{eq:face-alpha}. Пробный шаг, на котором площадь какой-либо грани
-вырождается ($\alpha_T\le-1$, то есть $A_T\to0$), отклоняется той же
-проверкой невырожденности, что и при вычислении геометрии. Энергия, $h_i$,
-терминальные вершины и условия допустимости вычисляются после нормировки. Отдельная
-проекция направления $\mathbf p_i$ на касательную к единичной сфере в первой
-реализации не выполняется. Градиент для L-BFGS и условие спуска в line search
-должны учитывать нормировку \eqref{eq:trial-director-normalization} по правилу
-цепочки; использование градиента энергии по ненормированным директорам дало
-бы несогласованную проверку шага. Если сходимость неудовлетворительна, можно
-перейти к проекции градиента или оптимизатору на сфере.
+If the denominator is close to zero, the step is rejected. The solver variables are
+the nodal $\mathbf X_i$ (and the angle along the cylindrical constraint, where
+there is one), the normalized $\mathbf n_i$, the middle-surface displacements $w_k$ and
+the scaled $\log s$; the area strain $\alpha_T$ is not
+among them but is recomputed from $\mathbf X$ at each trial step
+by \eqref{eq:face-alpha}. A trial step on which the area of any face
+degenerates ($\alpha_T\le-1$, i.e.\ $A_T\to0$) is rejected by the same
+non-degeneracy check as in the geometry computation. The energy, $h_i$,
+terminal vertices and admissibility conditions are computed after normalization. A separate
+projection of the direction $\mathbf p_i$ onto the tangent to the unit sphere is not performed in the first
+implementation. The gradient for L-BFGS and the descent condition in the line search
+must account for the normalization \eqref{eq:trial-director-normalization} by the
+chain rule; using the energy gradient with respect to the unnormalized directors would
+give an inconsistent step check. If convergence is unsatisfactory, one can
+switch to gradient projection or to an optimizer on the sphere.
 
-Кусочно-линейная поверхность является геометрически $C^0$, но соседние
-элементы имеют общие вершины и рёбра, поэтому разрывов и швов нет. Гладкость
-понимается в пределе сгущения сетки. Если позднее потребуется более высокая
-геометрическая гладкость, можно перейти к квадратичным, subdivision- или
-изогеометрическим элементам без изменения вариационной постановки.
+A piecewise linear surface is geometrically $C^0$, but neighboring
+elements share vertices and edges, so there are no gaps or seams. Smoothness
+is understood in the limit of mesh refinement. If higher
+geometric smoothness is required later, one can switch to quadratic, subdivision or
+isogeometric elements without changing the variational formulation.
 
-\section{Полный дискретный функционал}
+\section{Full discrete functional}
 
-Для приближённой первой версии минимизируется функционал
+For the approximate first version the functional
 \begin{equation}
 \mathcal F=F_{\mathrm{mem}}^{\mathrm{exc}}+F_{\mathrm{str}}^{\mathrm{exc}}+F_\sigma
 +E_c+E_M+E_{\mathrm{mesh}}
 +F_{\mathrm{boundary}}+F_{\mathrm{external}}.
 \label{eq:total-functional}
 \end{equation}
-где $h_i$ вычисляются по \eqref{eq:nodal-thickness}, а единичность
-директоров обеспечивается \eqref{eq:trial-director-normalization}.
-Положительность толщины контролируется отклонением недопустимых
-пробных шагов, самопересечение --- проверкой нейтральной поверхности
-(раздел~\ref{sec:self-intersection}). Физическая энергия ---
-$\mathcal F-E_c-E_M-E_{\mathrm{mesh}}$. $F_{\mathrm{boundary}}$ содержит только мягкие граничные
-вклады; существенные геометрические условия задаются фиксацией
-соответствующих степеней свободы. $F_{\mathrm{external}}$ --- заданное
-давление или другие внешние нагрузки, если они нужны. Натяжение уже учтено
-в $F_\sigma$.
+is minimized, where $h_i$ are computed by \eqref{eq:nodal-thickness}, and the unit length of the
+directors is ensured by \eqref{eq:trial-director-normalization}.
+Positivity of the thickness is controlled by rejecting inadmissible
+trial steps, and self-intersection by the check of the neutral surface
+(Section~\ref{sec:self-intersection}). The physical energy is
+$\mathcal F-E_c-E_M-E_{\mathrm{mesh}}$. $F_{\mathrm{boundary}}$ contains only soft boundary
+contributions; essential geometric conditions are imposed by fixing the
+corresponding degrees of freedom. $F_{\mathrm{external}}$ is a prescribed
+pressure or other external loads, if needed. The tension is already accounted for
+in $F_\sigma$.
 
-Геометрические условия на внешних границах и способ удержания поры будут
-определены отдельно и являются входами схемы. Первая программная реализация
-должна
-предоставлять конфигурируемый интерфейс для положения и ориентации внешних
-границ, радиуса поры или другого геометрического ограничения, а также для
-натяжения, давления и внешних сил. До выбора геометрических условий отдельные
-компоненты схемы проверяются на простых согласованных тестовых условиях.
+The geometric conditions on the outer boundaries and the way of holding the pore will be
+defined separately and are inputs of the scheme. The first software implementation
+should
+provide a configurable interface for the position and orientation of the outer
+boundaries, the pore radius or another geometric constraint, and also for
+tension, pressure and external forces. Until the geometric conditions are chosen, the individual
+components of the scheme are tested under simple consistent test conditions.
 
-В возможной осесимметричной вспомогательной задаче фиксированный радиус поры
-задаётся через
-помеченный узел сетки $s_p$ на ободке:
+In a possible axisymmetric auxiliary problem the fixed pore radius is
+set through a
+marked mesh node $s_p$ on the rim:
 \begin{equation}
   r(s_p)=R_{\mathrm{pore}},
   \qquad z(s_p)=0.
   \label{eq:fixed-pore-radius}
 \end{equation}
-Второе условие использует зеркальную симметрию относительно средней
-плоскости. Такая формулировка сохраняет гладкость ограничений при вариации
-формы, в отличие от негладкого определения
+The second condition uses mirror symmetry with respect to the middle
+plane. This formulation preserves the smoothness of the constraints under variation of the
+shape, in contrast to the nonsmooth definition
 $R_{\mathrm{pore}}=\min_s r(s)$.
 
-Необходимо зафиксировать глобальные поступательные и вращательные моды.
-Иначе гессиан будет иметь точные нулевые направления, не связанные с
-физической неустойчивостью.
+The global translational and rotational modes must be fixed.
+Otherwise the Hessian will have exact zero directions unrelated to
+physical instability.
 
-\section{Последовательность решения}
+\section{Solution sequence}
 \label{sec:continuation}
 
-Для уменьшения чувствительности к невыпуклости предлагается continuation-
-процедура.
+To reduce the sensitivity to nonconvexity a continuation
+procedure is proposed.
 
-Каждая стадия --- внешний цикл аугментированного лагранжиана контакта
-\eqref{eq:contact-energy} (до \texttt{numerics.contact\_max\_outer} итераций)
-при своих весе сеточной регуляризации и штрафе $\rho$:
+Each stage is an outer loop of the augmented Lagrangian of the contact
+\eqref{eq:contact-energy} (up to \texttt{numerics.contact\_max\_outer} iterations)
+with its own mesh-regularization weight and penalty $\rho$:
 \begin{center}
 \begin{tabular}{lll}
-стадия & \texttt{mesh\_weight} & $\rho$\\
+stage & \texttt{mesh\_weight} & $\rho$\\
 \hline
 \texttt{contact} & $1.0$ & \texttt{contact\_rho0} ($10$)\\
 \texttt{tighten} & $1.0$ & \texttt{contact\_rho} ($100$)\\
@@ -773,168 +773,168 @@ $R_{\mathrm{pore}}=\min_s r(s)$.
 \end{tabular}
 \end{center}
 \begin{enumerate}
-  \item Стартовая конфигурация: регулярная нейтральная поверхность с
-  $\alpha_T=\alpha_\infty$, $s=1$, единичные директоры, плоская $M$
-  ($w=0$), $\lambda_i=0$. Генератор поры строит плоские листки с
-  геометрическим сгущением к ободку (деформация затухает на нескольких
-  нм).
-  \item Внутреннее решение: L-BFGS/Armijo по всем переменным при
-  фиксированных $\lambda_i$ до стационарности (\texttt{force},
-  \texttt{director\_torque}) или лимита итераций. Пробный шаг отклоняется
-  при $h_i\le h_{\min}$, $A_T\to0$, низком качестве треугольников, нарушении
-  \eqref{eq:cfl-step-cap} и (на \texttt{mesh\_relax}) росте силы сверх
-  $\max(4f,f+5\,kT/{\rm nm})$. История L-BFGS сохраняется между внешними
-  итерациями одной стадии и сбрасывается на новой стадии; директоры
-  перенормируются на старте стадии --- так продолжение с контрольной точки
-  воспроизводит непрерывный расчёт.
-  \item После внутреннего решения с хотя бы одним принятым шагом:
-  проверка самопересечения (раздел~\ref{sec:self-intersection}), затем
-  $\lambda_i\leftarrow\lambda_i+\rho g_i$. После решения без принятых шагов
-  множитель не обновляется (обновление по застрявшему решению только
-  раскачивает $\lambda$); не обновляется он и при уже выполненном допуске
-  на зазор и после последнего внутреннего решения стадии --- записанное
-  состояние стационарно при тех множителях, с которыми оно сохранено.
-  \item Стадия заканчивается, когда выполнены все допуски (включая
-  $\max_i|g_i|\le$ \texttt{tolerances.contact\_gap}), или по лимиту внешних
-  итераций; её состояние, $w$, $s$ и $\lambda_i$ записываются в контрольную
-  точку и передаются следующей стадии.
+  \item Starting configuration: a regular neutral surface with
+  $\alpha_T=\alpha_\infty$, $s=1$, unit directors, flat $M$
+  ($w=0$), $\lambda_i=0$. The pore generator builds flat leaflets with
+  geometric refinement toward the rim (the deformation decays over a few
+  nm).
+  \item Inner solve: L-BFGS/Armijo over all variables at
+  fixed $\lambda_i$ until stationarity (\texttt{force},
+  \texttt{director\_torque}) or the iteration limit. A trial step is rejected
+  for $h_i\le h_{\min}$, $A_T\to0$, low triangle quality, violation of
+  \eqref{eq:cfl-step-cap} and (on \texttt{mesh\_relax}) a force growth beyond
+  $\max(4f,f+5\,kT/{\rm nm})$. The L-BFGS history is kept between outer
+  iterations of one stage and reset at a new stage; the directors
+  are renormalized at the start of a stage --- so a continuation from a checkpoint
+  reproduces the continuous run.
+  \item After an inner solve with at least one accepted step:
+  the self-intersection check (Section~\ref{sec:self-intersection}), then
+  $\lambda_i\leftarrow\lambda_i+\rho g_i$. After a solve with no accepted steps
+  the multiplier is not updated (updating from a stuck solution only
+  drives $\lambda$ into oscillation); it is also not updated if the gap
+  tolerance is already met, and after the last inner solve of a stage --- the recorded
+  state is stationary at the multipliers with which it is saved.
+  \item A stage ends when all tolerances are met (including
+  $\max_i|g_i|\le$ \texttt{tolerances.contact\_gap}), or at the limit of outer
+  iterations; its state, $w$, $s$ and $\lambda_i$ are written to a checkpoint
+  and passed to the next stage.
 \end{enumerate}
 
-Эта процедура не гарантирует глобальной инъективности поверхности между
-контрольными точками. Она также не гарантирует нахождение глобального минимума,
-поскольку задача невыпукла.
+This procedure does not guarantee global injectivity of the surface between
+checkpoints. It also does not guarantee finding the global minimum,
+since the problem is nonconvex.
 
-\section{Возможная осесимметричная вспомогательная задача}
+\section{Possible axisymmetric auxiliary problem}
 
-Первая реализация решает полную трёхмерную задачу. Осесимметричный класс можно
-позднее использовать для дешёвой проверки или построения специальных
-стартовых конфигураций, но он не является предварительным этапом 3D-решения.
-В таком варианте
-$\Sigma$ задаётся одной образующей кривой $(r(s),z(s))$, которая непрерывно
-идёт от верхней плоской области через ободок к нижней плоской области.
-Директор задаётся углом или двумя компонентами в меридиональной плоскости,
-а $h(s)$ вычисляется из дискретного splay по аналогу
-\eqref{eq:nodal-thickness}. Вращение сегментов кривой образует кольцевые
-клиновидные ячейки.
+The first implementation solves the full three-dimensional problem. The axisymmetric class may
+later be used for a cheap check or for constructing special
+starting configurations, but it is not a preliminary stage of the 3D solution.
+In such a variant
+$\Sigma$ is given by a single generating curve $(r(s),z(s))$ that runs continuously
+from the upper flat region through the rim to the lower flat region.
+The director is given by an angle or by two components in the meridional plane,
+and $h(s)$ is computed from the discrete splay by analogy with
+\eqref{eq:nodal-thickness}. Rotation of the curve segments forms annular
+wedge-shaped cells.
 
-В осесимметричной задаче сохраняются все существенные части модели:
+In the axisymmetric problem all essential parts of the model are retained:
 \begin{itemize}
-  \item splay и tilt;
-  \item локальная толщина;
-  \item положительность объёмного отображения;
-  \item мягкое смыкание терминальной кривой с самой собой;
-  \item непрерывный переход через почти вертикальный ободок.
+  \item splay and tilt;
+  \item local thickness;
+  \item positivity of the volume map;
+  \item soft closure of the terminal curve with itself;
+  \item continuous passage through the almost vertical rim.
 \end{itemize}
-При этом число степеней свободы и сложность поиска кандидатов уменьшаются на
-порядки. При желании полученное осесимметричное решение можно развернуть в
-двумерную сетку и использовать как одно из начальных приближений для полной
-задачи.
+At the same time the number of degrees of freedom and the complexity of the candidate search are reduced by
+orders of magnitude. If desired, the obtained axisymmetric solution can be unrolled into a
+two-dimensional mesh and used as one of the initial approximations for the full
+problem.
 
-\section{Критерии сходимости и проверки}
+\section{Convergence criteria and checks}
 
-Решение на завершающей стадии \texttt{mesh\_relax} следует считать
-приемлемым только при одновременном выполнении следующих проверок (имена
-совпадают с полями KKT-диагностики реализации):
+The solution at the final \texttt{mesh\_relax} stage should be considered
+acceptable only when the following checks are satisfied simultaneously (the names
+coincide with the fields of the KKT diagnostics of the implementation):
 \begin{align}
   &\text{\texttt{force\_max}}\le\varepsilon_f,
-  &&\text{остаточная узловая сила (с учётом граничных условий)},\\
+  &&\text{residual nodal force (with account of boundary conditions)},\\
   &\text{\texttt{director\_torque\_max}}\le\varepsilon_\tau,
-  &&\text{остаточный момент, сопряжённый директору},\\
+  &&\text{residual torque conjugate to the director},\\
   &\text{\texttt{director\_unit\_max}}=\max_i\bigl||\mathbf n_i|-1\bigr|
   \le\varepsilon_n,
-  &&\text{нормировка директоров в узлах},\\
+  &&\text{normalization of the directors at the nodes},\\
   &\text{\texttt{thickness\_margin\_min}}=\min_ih_i-h_{\min}\ge0,
-  &&\text{положительная толщина с запасом},\\
+  &&\text{positive thickness with a margin},\\
   &\text{\texttt{contact\_gap\_max}}=\max_i|g_i|\le\varepsilon_g,
-  &&\text{остаток контакта концов хвостов (раздел~\ref{sec:contact})},\\
+  &&\text{residual of the tail-end contact (Section~\ref{sec:contact})},\\
   &\text{\texttt{triangle\_quality\_min}}\ge q_{\min},
-  &&\text{качество треугольников сетки}.
+  &&\text{quality of the mesh triangles}.
 \end{align}
-Численные значения допусков $\varepsilon_f$, $\varepsilon_\tau$,
-$\varepsilon_n$, запаса толщины и $q_{\min}$ задаются
-полем \texttt{tolerances} конфигурации. Граничные степени свободы по
-построению удовлетворяют условиям закрепления точно (в текущей реализации
-\texttt{boundary\_position\_max}, \texttt{boundary\_director\_angle\_max} и
-\texttt{boundary\_radius\_max} равны нулю), поэтому отдельная проверка
-допуска на их отклонение вырождена.
+The numerical values of the tolerances $\varepsilon_f$, $\varepsilon_\tau$,
+$\varepsilon_n$, of the thickness margin and of $q_{\min}$ are set by the
+field \texttt{tolerances} of the configuration. The boundary degrees of freedom by
+construction satisfy the fixing conditions exactly (in the current implementation
+\texttt{boundary\_position\_max}, \texttt{boundary\_director\_angle\_max} and
+\texttt{boundary\_radius\_max} are zero), so a separate check of
+the tolerance on their deviation is degenerate.
 
-Отдельного критерия равновесия по деформации площади (прежнего
-\texttt{stretch\_residual\_max}) больше нет: поскольку $\alpha_T$ не
-является независимой переменной, а определяется геометрией по
-\eqref{eq:face-alpha}, её стационарность уже включена в обычный остаток
-\texttt{force\_max} по $\mathbf X$ через цепное правило $\partial\alpha_T/
-\partial A_T$ --- отдельного уравнения $\partial\mathcal F/\partial\alpha_T=0$
-не возникает. По той же причине больше нет и отдельной стадии
-\texttt{alpha\_closure}: заморозка $\mathbf X$ и $\mathbf n$ замораживает и
-$\alpha_T$, так что релаксация «только по $\alpha$» стала бы пустой
-операцией.
+There is no longer a separate equilibrium criterion for the area strain (the former
+\texttt{stretch\_residual\_max}): since $\alpha_T$ is not
+an independent variable but is determined by the geometry through
+\eqref{eq:face-alpha}, its stationarity is already included in the ordinary residual
+\texttt{force\_max} with respect to $\mathbf X$ through the chain rule $\partial\alpha_T/
+\partial A_T$ --- a separate equation $\partial\mathcal F/\partial\alpha_T=0$
+does not arise. For the same reason there is also no separate stage
+\texttt{alpha\_closure}: freezing $\mathbf X$ and $\mathbf n$ also freezes
+$\alpha_T$, so a relaxation ``over $\alpha$ only'' would be an empty
+operation.
 
-Самопересечение нейтральной поверхности контролируется отдельно от
-стационарности (раздел~\ref{sec:self-intersection}) --- это условие
-допустимости траектории, а не критерий равновесия.
+Self-intersection of the neutral surface is controlled separately from
+stationarity (Section~\ref{sec:self-intersection}) --- it is a condition of
+admissibility of the trajectory, not an equilibrium criterion.
 
-Дополнительно, вне формальных критериев принятия, в трассировке расчёта
-сохраняются для диагностики: число и максимальная глубина пересечений
-терминальных треугольников, распределение $\alpha_T$ по граням и $h$,
-максимальный tilt $|\mathbf n-\mathbf N|$, баланс отдельных вкладов энергии
+In addition, outside the formal acceptance criteria, the following are saved in the run trace
+for diagnostics: the number and maximum depth of intersections of
+terminal triangles, the distribution of $\alpha_T$ over faces and of $h$,
+the maximum tilt $|\mathbf n-\mathbf N|$, the balance of individual energy contributions
 (\texttt{membrane\_excess}, \texttt{stretch}, \texttt{tension},
 \texttt{contact}, \texttt{midplane}, \texttt{mesh}, \texttt{boundary},
-\texttt{external}), $s$ и $\max_i|g_i|$.
-Физические наблюдаемые и избыточный термодинамический потенциал должны
-стабилизироваться при сгущении и перепараметризации сетки и при допустимой
-вариации $\ell_{\mathrm{excl}}$, $\delta$ и $\kappa_M$.
+\texttt{external}), $s$ and $\max_i|g_i|$.
+The physical observables and the excess thermodynamic potential must
+stabilize under mesh refinement and reparametrization and under admissible
+variation of $\ell_{\mathrm{excl}}$, $\delta$ and $\kappa_M$.
 
-\paragraph{Сеточная сходимость (эталонная пора, $R_{\rm pore}=2$~нм).}
-При сравнении с кусочно-постоянной нормалью $\mathbf N_T$ энергия сходилась
-как $O(\ell^2)$ с большой константой: в веере ободка
-$|\nabla\mathbf n|\sim1$~нм$^{-1}$, ошибка тилта
-$\sim k_t\ell^2|\nabla\mathbf n|^2$. С нормалями рёбер \eqref{eq:edge-tilt}
-этот член ошибки снят. Решающее разрешение --- меридиональное по ободку;
-результаты и экстраполяция --- в \texttt{development/optimization\_log.md}.
+\paragraph{Mesh convergence (reference pore, $R_{\rm pore}=2$~nm).}
+When compared with the piecewise constant normal $\mathbf N_T$ the energy converged
+as $O(\ell^2)$ with a large constant: in the rim fan
+$|\nabla\mathbf n|\sim1$~nm$^{-1}$, and the tilt error is
+$\sim k_t\ell^2|\nabla\mathbf n|^2$. With the edge normals \eqref{eq:edge-tilt}
+this error term is removed. The deciding resolution is the meridional one along the rim;
+the results and extrapolation are in \texttt{development/optimization\_log.md}.
 
-\section{Главные ограничения первой версии}
+\section{Main limitations of the first version}
 
 \begin{itemize}
-  \item Формула \eqref{eq:thickness-constraint} в этой постановке принимается
-  и при больших кривизнах и деформациях площади. Фиксация объёма каждой
-  стартовой ячейки несовместима с принятым обменом липидами.
-  \item $\alpha_T$ не имеет собственной градиентной энергии $|\nabla\alpha|^2$:
-  как прямая функция площади грани \eqref{eq:face-alpha}, она наследует
-  гладкость от $\mathbf X$, и её регулярность при сгущении сетки
-  контролируется той же регуляризацией \eqref{eq:mesh-gauge} и
-  диагностикой качества треугольников, что и геометрия, а не отдельной
-  проверкой.
-  \item Геодезическое исключение соседних граней в проверке самопересечения
-  (раздел~\ref{sec:self-intersection}) строится по графу стартовой сетки;
-  проверка выполняется только в контрольных точках внешнего цикла.
-  \item Условие контакта \eqref{eq:contact-gap} --- узловое (node-to-surface):
-  между узлами $\Gamma_{t,h}$ и $M_h$ могут расходиться на величину
-  ошибки интерполяции; поэтому $M_h$ должна быть не мельче сетки концов
-  хвостов, а её изгибная регуляризация $\kappa_M$ --- численный параметр.
-  \item $M$ параметризована смещениями по нормали опорной поверхности, т.\,е.
-  должна оставаться графиком над $M^0$; для сильно изогнутых бислоёв
-  опорную $M^0$ нужно строить ближе к ожидаемой форме.
-  \item Без барьера на толщину и качество треугольников минимум может
-  оказаться на границе допустимости; отклонение недопустимых пробных шагов
-  в таком случае не заменяет метод оптимизации с активными ограничениями,
-  а остановка с ненулевым остатком равновесия (\texttt{force\_max},
-  \texttt{director\_torque\_max}) не принимается за решение.
-  \item Выбор найденного локального минимума зависит от начального состояния и
-  continuation-пути.
+  \item Formula \eqref{eq:thickness-constraint} is adopted in this formulation
+  also for large curvatures and area strains. Fixing the volume of each
+  starting cell is incompatible with the adopted lipid exchange.
+  \item $\alpha_T$ has no gradient energy $|\nabla\alpha|^2$ of its own:
+  as a direct function of the face area \eqref{eq:face-alpha}, it inherits
+  smoothness from $\mathbf X$, and its regularity under mesh refinement is
+  controlled by the same regularization \eqref{eq:mesh-gauge} and
+  the triangle-quality diagnostics as the geometry, rather than by a separate
+  check.
+  \item The geodesic exclusion of neighboring faces in the self-intersection check
+  (Section~\ref{sec:self-intersection}) is built from the graph of the starting mesh;
+  the check is performed only at the checkpoints of the outer loop.
+  \item The contact condition \eqref{eq:contact-gap} is nodal (node-to-surface):
+  between nodes $\Gamma_{t,h}$ and $M_h$ may diverge by the amount of the
+  interpolation error; therefore $M_h$ must be not finer than the mesh of the tail
+  ends, and its bending regularization $\kappa_M$ is a numerical parameter.
+  \item $M$ is parametrized by displacements along the normal of the reference surface, i.e.\
+  it must remain a graph over $M^0$; for strongly curved bilayers
+  the reference $M^0$ must be built closer to the expected shape.
+  \item Without a barrier on the thickness and the triangle quality the minimum may
+  end up on the boundary of admissibility; rejecting inadmissible trial steps
+  does not in that case replace an optimization method with active constraints,
+  and stopping with a nonzero equilibrium residual (\texttt{force\_max},
+  \texttt{director\_torque\_max}) is not accepted as a solution.
+  \item The choice of the local minimum found depends on the initial state and on the
+  continuation path.
 \end{itemize}
 
-Таким образом, минимальная рабочая 3D-модель состоит из одной связной
-физической (материальной) нейтральной поверхности, узловых директоров,
-вычисляемой по геометрии граней деформации площади \eqref{eq:face-alpha}
-с глобальным множителем числа липидов $s$, вычисляемой по
-\eqref{eq:nodal-thickness} толщины, растяжения \eqref{eq:discrete-stretch},
-натяжения как химического потенциала резервуара \eqref{eq:tension-energy},
-средней поверхности $M$ \eqref{eq:midplane} с локальным контактом концов
-хвостов \eqref{eq:contact-energy} и проверки самопересечения нейтральной
-поверхности.
-Удалённые из этой версии подходы (клиновидный якобиан, мягкое смыкание по
-расстоянию, SQP с активными ограничениями, глобальное объёмное ограничение
-$V=0$, барьер по терминальным треугольникам) описаны на уровне идей в
+Thus the minimal working 3D model consists of a single connected
+physical (material) neutral surface, nodal directors, the area strain
+computed from the face geometry \eqref{eq:face-alpha}
+with the global lipid-number factor $s$, the thickness computed by
+\eqref{eq:nodal-thickness}, stretching \eqref{eq:discrete-stretch},
+tension as the chemical potential of the reservoir \eqref{eq:tension-energy},
+the middle surface $M$ \eqref{eq:midplane} with local contact of the tail
+ends \eqref{eq:contact-energy}, and the self-intersection check of the neutral
+surface.
+The approaches removed from this version (the wedge Jacobian, soft closure by
+distance, SQP with active constraints, the global volume constraint
+$V=0$, the barrier on terminal triangles) are described at the level of ideas in
 \texttt{development/model\_history.md}.
 
 \end{document}

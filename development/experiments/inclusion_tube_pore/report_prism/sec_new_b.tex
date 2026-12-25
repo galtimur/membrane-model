@@ -1,26 +1,27 @@
-\section{Плоская пора на \texttt{prism}}\label{sec:flat}
-Гидрофильная пора в плоском бислое ($\sigma_m=0$, DOPC, $R_{\rm out}=24$~нм, $96$ азимутальных интервалов, кромка $2.0$~нм, горло закреплено на $r_p$), тот же генератор, что для прежних сканов.
-Закон \texttt{curved} требует здесь $\rho_{\rm contact}=1000$; для \texttt{prism} взято то же. Допуск $0.003$.
+% English translation of sec_new_b_ru.tex (Russian original is the master; translated 2026-12-25).
+\section{Flat pore with \texttt{prism}}\label{sec:flat}
+A hydrophilic pore in a flat bilayer ($\sigma_m=0$, DOPC, $R_{\rm out}=24$~nm, $96$ azimuthal intervals, edge $2.0$~nm, the throat fixed at $r_p$), the same generator as for the earlier scans.
+The \texttt{curved} law requires $\rho_{\rm contact}=1000$ here; the same is taken for \texttt{prism}. Tolerance $0.003$.
 \begin{table}[H]\centering\small
 \resizebox{\textwidth}{!}{\input{tables/tab_flat.tex}}
-\caption{Плоская пора. $F$~--- $F_{\rm phys}$, kT; <<принят>>~--- мягкий критерий плана. Для не принятых расчётов $F$ приведена только справочно (не сошёлся контакт $Y\in M$).}\label{tab:flat}
+\caption{Flat pore. $F$~--- $F_{\rm phys}$, kT; ``accepted''~--- the soft criterion of the plan. For non-accepted runs $F$ is given for reference only (the contact $Y\in M$ did not converge).}\label{tab:flat}
 \end{table}
 \begin{table}[H]\centering\small
 \resizebox{\textwidth}{!}{\input{tables/tab_deficit.tex}}
-\caption{Объём и качество призм в сошедшихся состояниях, $r_p=2$~нм. $\Delta V=\sum_T(V_T-sA_{0,T}h_0)$ по граням обоих монослоёв.}\label{tab:deficit}
+\caption{Volume and prism quality in the converged states, $r_p=2$~nm. $\Delta V=\sum_T(V_T-sA_{0,T}h_0)$ over the faces of both monolayers.}\label{tab:deficit}
 \end{table}
-\paragraph{Что видно.}
+\paragraph{Observations.}
 \begin{enumerate}
-\item \emph{Дефицит объёма исчезает.} У \texttt{linear} на горле не хватает $28.5$~нм$^3$ ($-0.54\,\%$ объёма всей мембраны, но $27.2$ из них приходятся на область $\rho<4.5$~нм), минимальное $V_T/V_{\rm nom}=0.64$ и $1536$ вывернутых призм
-(хвосты перекрещиваются). У \texttt{prism} суммарный дефицит $0.00$, объёмы призм в пределах $\pm1\,\%$, вывернутых призм нет. Это то, ради чего вводился точный закон (порядок величины тот же, что в прежней оценке $31.7$~нм$^3$ для другой сетки и меры интегрирования).
-\item \emph{Энергия.} $F(r_p=2)=105.8$--$106.4$~kT при $k_v=10$--$300$ против $71.5$ у \texttt{linear} (на $48\,\%$ больше) и $91.6$ у \texttt{curved} $k_b=13$. \texttt{curved} $k_b=1300$ даёт $105.4$ (разность с \texttt{prism} $0.4$--$0.6$~kT),
-что согласуется с пределом прямых хвостов $\approx106.5$~kT из ветки \texttt{exact-thickness} (другая мера интегрирования, поэтому совпадение $0.5$~kT скорее случайно хорошее, чем гарантированное). При $r_p=3$~нм: \texttt{prism} $k_v=100$ $171.7$~kT (принят только после повтора с $j_{\min}=0.01$), \texttt{linear} $131.2$, \texttt{curved} $k_b=13$ $155.6$; \texttt{curved} $k_b=1300$ при $r_p=3$ не сошёлся, поэтому проверки пределом при $r_p=3$ нет, и сходимость \texttt{prism} при $r_p=3$ подтверждена одним расчётом.
-\item \emph{\texttt{curved} $k_b=13$ нарушает объём граней.} Его призмы имеют $V_T/V_{\rm nom}$ от $0.48$ до $1.62$ (при суммарном $\Delta V=0$). Свободные концы хвостов переносят объём между соседними гранями, и именно это занижает энергию на $14$~kT относительно предела прямых хвостов.
-\item \emph{Без регуляризации ($k_v=0$) \texttt{prism} на поре не сходится} ни при $r_p=2$, ни при $3$ (не закрывается контакт; значения $F=145.7$ и $157.2$ неинформативны). Здесь регуляризация нужна не для точности, а для сходимости.
+\item \emph{The volume deficit disappears.} For \texttt{linear} the throat lacks $28.5$~nm$^3$ ($-0.54\,\%$ of the volume of the whole membrane, but $27.2$ of it falls in the region $\rho<4.5$~nm), the minimal $V_T/V_{\rm nom}=0.64$ and there are $1536$ inverted prisms
+(the tails cross). For \texttt{prism} the total deficit is $0.00$, the prism volumes are within $\pm1\,\%$, and there are no inverted prisms. This is what the exact law was introduced for (the order of magnitude is the same as in the earlier estimate of $31.7$~nm$^3$ for a different mesh and integration measure).
+\item \emph{Energy.} $F(r_p=2)=105.8$--$106.4$~kT at $k_v=10$--$300$ versus $71.5$ for \texttt{linear} ($48\,\%$ more) and $91.6$ for \texttt{curved} $k_b=13$. \texttt{curved} $k_b=1300$ gives $105.4$ (difference from \texttt{prism} $0.4$--$0.6$~kT),
+which agrees with the straight-tail limit $\approx106.5$~kT from the branch \texttt{exact-thickness} (a different integration measure, so the $0.5$~kT agreement is rather luckily good than guaranteed). At $r_p=3$~nm: \texttt{prism} $k_v=100$ $171.7$~kT (accepted only after a retry with $j_{\min}=0.01$), \texttt{linear} $131.2$, \texttt{curved} $k_b=13$ $155.6$; \texttt{curved} $k_b=1300$ at $r_p=3$ did not converge, so there is no check against the limit at $r_p=3$, and the convergence of \texttt{prism} at $r_p=3$ is confirmed by a single run.
+\item \emph{\texttt{curved} $k_b=13$ violates the face volumes.} Its prisms have $V_T/V_{\rm nom}$ from $0.48$ to $1.62$ (with total $\Delta V=0$). The free tail ends transfer volume between neighbouring faces, and this is what lowers the energy by $14$~kT relative to the straight-tail limit.
+\item \emph{Without regularization ($k_v=0$) \texttt{prism} does not converge on the pore} either at $r_p=2$ or at $3$ (the contact does not close; the values $F=145.7$ and $157.2$ are uninformative). Here the regularization is needed not for accuracy but for convergence.
 \end{enumerate}
-\paragraph{Влияние $k_v$ на физическую энергию.} $F_{\rm phys}$ при $k_v=10,\,30,\,100,\,300$: $105.98,\,105.90,\,105.77,\,106.44$~kT, то есть разброс $0.7$~kT ($0.6\,\%$), в диапазоне $10$--$100$~--- $0.2$~kT. Энергия самого штрафа растёт как $k_v$ ($0.15$, $0.42$, $1.07$, $1.59$~kT),
-а максимальное отклонение $\max|V_T/V_{\rm nom}-1|\approx1\,\%$ от $k_v$ не зависит. Анализ состояний $k_v=10$ и $100$: среднее отклонение объёма грани $0.5$--$0.8\,\%$ по всему кольцу $\rho=2$--$6$~нм (не сосредоточено в узком месте), у всех $200$ самых
-отклонённых граней якобиан призмы $r_T\approx0.097$, то есть упирается в нижнюю границу $j_{\min}=0.1$ (ограничение фокальной линии); знак отклонения чередуется между двумя треугольниками одной ячейки сетки ($192$ смены знака на $768$ граней кольца при $96$ ячейках в ряду),
-а не между всеми соседними гранями. Это слабая (около $1\,\%$) привязанная к сетке картина, непохожая на сильную шахматную моду включения ($\pm27\,\%$). Её причина (по-видимому, активное ограничение $j_{\min}$) отдельно не проверялась, $j_{\min}$ не варьировался.
-Целевой порог $0.1$~kT для влияния регуляризации на физическую энергию (принятый для \texttt{midplane\_bending}) на поре \emph{не достигнут}: влияние $k_v$ на $F_{\rm phys}$ оценивается в $0.2$--$0.7$~kT. Для поры разумно брать $k_v=10$ (штраф $0.15$~kT; разброс по $k_v=10$--$100$ $0.2$~kT).
-Расчёт $r_p=2$, $k_v=1000$ на момент составления отчёта не завершён (счёт длится более двух часов).
+\paragraph{Influence of $k_v$ on the physical energy.} $F_{\rm phys}$ at $k_v=10,\,30,\,100,\,300$: $105.98,\,105.90,\,105.77,\,106.44$~kT, i.e.\ a spread of $0.7$~kT ($0.6\,\%$), in the range $10$--$100$~--- $0.2$~kT. The energy of the penalty itself grows as $k_v$ ($0.15$, $0.42$, $1.07$, $1.59$~kT),
+while the maximal deviation $\max|V_T/V_{\rm nom}-1|\approx1\,\%$ does not depend on $k_v$. Analysis of the states $k_v=10$ and $100$: the mean deviation of the face volume is $0.5$--$0.8\,\%$ over the whole ring $\rho=2$--$6$~nm (not concentrated in a narrow place); for all $200$ most
+deviating faces the prism Jacobian is $r_T\approx0.097$, i.e.\ it rests on the lower bound $j_{\min}=0.1$ (the focal-line constraint); the sign of the deviation alternates between the two triangles of one mesh cell ($192$ sign changes over $768$ faces of the ring with $96$ cells in a row),
+not between all neighbouring faces. This is a weak (about $1\,\%$) mesh-bound pattern, unlike the strong checkerboard mode of the inclusion ($\pm27\,\%$). Its cause (apparently the active constraint $j_{\min}$) was not checked separately, $j_{\min}$ was not varied.
+The target threshold of $0.1$~kT for the influence of the regularization on the physical energy (adopted for \texttt{midplane\_bending}) is \emph{not reached} on the pore: the influence of $k_v$ on $F_{\rm phys}$ is estimated at $0.2$--$0.7$~kT. For the pore it is reasonable to take $k_v=10$ (penalty $0.15$~kT; spread over $k_v=10$--$100$ $0.2$~kT).
+The run $r_p=2$, $k_v=1000$ was not finished at the time of writing the report (the computation has lasted more than two hours).

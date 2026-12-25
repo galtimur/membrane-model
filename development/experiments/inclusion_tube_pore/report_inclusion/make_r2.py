@@ -23,8 +23,8 @@ def tag(law, dh, kb=None):
 
 with open(HERE / "tables" / "tab_comp.tex", "w") as o:
     o.write("\\begin{tabular}{rrrrrrrr}\n\\toprule\n"
-            "$\\Delta H$, нм & $F$ & \\multicolumn{3}{c}{изгиб} & наклон & растяжение & изгиб хвоста \\\\\n"
-            "\\cmidrule(lr){3-5}\n & & квадр. & линейн. & сумма & & & \\\\\n")
+            "$\\Delta H$, nm & $F$ & \\multicolumn{3}{c}{bending} & tilt & stretching & tail bending \\\\\n"
+            "\\cmidrule(lr){3-5}\n & & quad. & lin. & sum & & & \\\\\n")
     for law in ("linear", "curved"):
         o.write(f"\\midrule\n\\multicolumn{{8}}{{l}}{{\\texttt{{{law}}}}} \\\\\n")
         for dh in DH:
@@ -32,7 +32,7 @@ with open(HERE / "tables" / "tab_comp.tex", "w") as o:
             tb = f"{c['tail_bend']:.2f}" if law == "curved" else "---"
             o.write(f"${dh:+.1f}$ & {c['F_phys']:.2f} & {c['splay_q']:.2f} & {c['splay_l']:.2f} & {c['splay']:.2f} & "
                     f"{c['tilt']:.2f} & {c['stretch']:.2f} & {tb} \\\\\n")
-    o.write("\\midrule\n\\multicolumn{8}{l}{разность \\texttt{curved}$-$\\texttt{linear}} \\\\\n")
+    o.write("\\midrule\n\\multicolumn{8}{l}{difference \\texttt{curved}$-$\\texttt{linear}} \\\\\n")
     for dh in DH:
         a, b = C[tag("curved", dh)], C[tag("linear", dh)]
         o.write(f"${dh:+.1f}$ & " + " & ".join(f"{a[k] - b[k]:+.2f}" for k in ("F_phys", "splay_q", "splay_l", "splay", "tilt", "stretch", "tail_bend")) + " \\\\\n")
@@ -51,7 +51,7 @@ with open(HERE / "tables" / "tab_wall.tex", "w") as o:
 
 with open(HERE / "tables" / "tab_kb.tex", "w") as o:
     o.write("\\begin{tabular}{rrrrrrrrrrr}\n\\toprule\n"
-            "$\\Delta H$ & $k_b$ & $F$ & изгиб & наклон & растяж. & изгиб хв. & $n_\\rho$ & $J_{\\mathbf n}$ & $J_{\\mathbf e}$ & $\\angle(\\mathbf e,\\mathbf n)$ \\\\\n\\midrule\n")
+            "$\\Delta H$ & $k_b$ & $F$ & bending & tilt & stretch. & tail bend. & $n_\\rho$ & $J_{\\mathbf n}$ & $J_{\\mathbf e}$ & $\\angle(\\mathbf e,\\mathbf n)$ \\\\\n\\midrule\n")
     for dh in (0.6, -0.6):
         for kb in (6.5, 13, 26, 130, 1300, None):
             t = tag("linear", dh) if kb is None else (tag("curved", dh) if kb == 13 else tag("curved", dh, kb))

@@ -1,535 +1,555 @@
-# Форматы и эталонная задача, версия 3
+> English translation of [data_contract_ru.md](data_contract_ru.md) (the Russian original is the master; translated 2026-12-25).
 
-Документ описывает форматы текущей схемы: локальный контакт концов
-хвостов со средней поверхностью `M` и свободное число липидов. Структурные
-типы файлов заданы в [JSON Schema](../src/membrane/schema.json), а конфигурация
-эталона — в [reference_pore.json](../examples/reference_pore.json).
-Правила ниже дополняют JSON Schema проверками связности, геометрии и
-совместимости условий. Математика схемы — в
-[численной схеме](bilayer_numerical_scheme.tex); удалённые прежние подходы
-(wedge-якобиан, мягкое смыкание, SQP, давление) описаны в
-[истории модели](../development/model_history.md).
+# Formats and the reference problem, version 3
 
-## Единицы и знаки
+This document describes the formats of the current scheme: local contact of
+the tail ends with the mid surface `M` and a free lipid number. The structural
+file types are defined in the [JSON Schema](../src/membrane/schema.json), and
+the configuration of the reference problem is in
+[reference_pore.json](../examples/reference_pore.json).
+The rules below complement the JSON Schema with checks of connectivity,
+geometry and compatibility of conditions. The mathematics of the scheme is in
+the [numerical scheme](bilayer_numerical_scheme.tex); the discarded earlier
+approaches (wedge Jacobian, soft closure, SQP, pressure) are described in the
+[model history](../development/model_history.md).
 
-Все числовые данные хранятся как конечные числа JSON, без строк с суффиксами
-единиц. Поле `units` в конфигурации обязано быть ровно
-`{"energy":"kT","length":"nm","temperature_K":293}`. Здесь `kT`
-означает `k_B × 293 K = 4.04530157 × 10⁻²¹ J`; `k_B` — точное значение
-`1.380649 × 10⁻²³ J/K`. Производные единицы получаются из этих двух базовых:
-сила `kT/nm` (4.04530157 pN), множитель контакта (давление) `kT/nm³`,
-натяжение `kT/nm²`.
-Угол — радианы, нормали и директоры безразмерны.
+## Units and signs
 
-| Поле | Единица | Допустимое значение и смысл |
+All numerical data are stored as finite JSON numbers, with no strings carrying
+unit suffixes. The `units` field in the configuration must be exactly
+`{"energy":"kT","length":"nm","temperature_K":293}`. Here `kT`
+means `k_B × 293 K = 4.04530157 × 10⁻²¹ J`; `k_B` is the exact value
+`1.380649 × 10⁻²³ J/K`. Derived units follow from these two base ones:
+force `kT/nm` (4.04530157 pN), contact multiplier (pressure) `kT/nm³`,
+tension `kT/nm²`.
+Angles are in radians; normals and directors are dimensionless.
+
+| Field | Unit | Admissible value and meaning |
 | --- | --- | --- |
-| `material.B` | kT | Строго положительная жёсткость splay; соответствует `κ` в численной схеме. |
-| `material.k_t` | kT/nm² | Строго положительное, жёсткость tilt. |
-| `material.K_a` | kT/nm² | Строго положительный модуль растяжения **одного** монослоя; в эталоне `30 kT/nm²`. |
-| `material.J0` | nm⁻¹ | Любое конечное число, общепринятый знак спонтанной кривизны: `J0 > 0` у лизолипидов, `J0 < 0` у DOPC/DOPE. Директор направлен от головы к хвосту; кривизна `J_n = −∇ₛ·n` положительна для изгиба мицеллярного типа (головы на выпуклой стороне), так что положительный `J0` предпочитает `J_n > 0`. |
-| `material.h0` | nm | Строго положительная номинальная толщина монослоя. |
-| `material.sigma_m` | kT/nm² | Неотрицательное натяжение **одного** монослоя; `σ_m a0` — химпотенциал на липид, действующий на число липидов. В эталоне оно ненулевое. |
-| `numerics.delta` | nm | Строго положительный допуск роста глубины поперечного самопересечения нейтральной поверхности сверх стартового значения (см. «Проверка до расчёта и критерии остановки»). |
-| `numerics.h_min` | nm | `0 < h_min < h0`; проверяется отдельно от параметра `h0`. |
-| `numerics.ell_excl` | nm | Строго положительная геодезическая длина исключения локальных соседей в проверке самопересечения. |
-| `numerics.mesh_regularization_scale` | 1 | Необязательный неотрицательный множитель сеточной регуляризации; по умолчанию 1, значение 0 выключает её. Нужен для проверки чувствительности решения к численной калибровке сетки. |
-| `numerics.midplane_spacing` | nm | Шаг генерируемой средней поверхности `M` (≈ `h0`); `M` не должна быть мельче сетки концов хвостов. |
-| `numerics.midplane_bending` | kT | Виртуальная регуляризационная изгибная жёсткость `κ_M` средней поверхности (не физический модуль, в физическую энергию не входит); эталон `3`, влияние на физическую энергию < 0.1 kT. |
-| `numerics.contact_rho0` | kT/nm⁴ | Штраф `ρ` аугментированного лагранжиана контакта на стадии `contact`. |
-| `numerics.contact_rho` | kT/nm⁴ | Штраф `ρ` на стадиях `tighten` и `mesh_relax`. |
-| `numerics.contact_max_outer` | 1 (целое) | Предельное число внешних итераций контакта на одной стадии. |
+| `material.B` | kT | Strictly positive splay stiffness; corresponds to `κ` in the numerical scheme. |
+| `material.k_t` | kT/nm² | Strictly positive, tilt stiffness. |
+| `material.K_a` | kT/nm² | Strictly positive stretching modulus of **one** monolayer; `30 kT/nm²` in the reference. |
+| `material.J0` | nm⁻¹ | Any finite number, in the conventional sign of the spontaneous curvature: `J0 > 0` for lysolipids, `J0 < 0` for DOPC/DOPE. The director points from the head to the tail; the curvature `J_n = −∇ₛ·n` is positive for a micelle-like bend (heads on the convex side), so a positive `J0` favors `J_n > 0`. |
+| `material.h0` | nm | Strictly positive nominal monolayer thickness. |
+| `material.sigma_m` | kT/nm² | Non-negative tension of **one** monolayer; `σ_m a0` is the chemical potential per lipid acting on the lipid number. It is nonzero in the reference. |
+| `numerics.delta` | nm | Strictly positive tolerance for the growth of the depth of transverse self-intersection of the neutral surface beyond its starting value (see "Pre-run checks and stopping criteria"). |
+| `numerics.h_min` | nm | `0 < h_min < h0`; checked separately from the parameter `h0`. |
+| `numerics.ell_excl` | nm | Strictly positive geodesic exclusion length for local neighbors in the self-intersection check. |
+| `numerics.mesh_regularization_scale` | 1 | Optional non-negative multiplier of the mesh regularization; 1 by default, the value 0 switches it off. Needed to test the sensitivity of the solution to the numerical mesh calibration. |
+| `numerics.midplane_spacing` | nm | Spacing of the generated mid surface `M` (≈ `h0`); `M` must not be finer than the tail-end mesh. |
+| `numerics.midplane_bending` | kT | Virtual regularizing bending stiffness `κ_M` of the mid surface (not a physical modulus, not included in the physical energy); reference value `3`, influence on the physical energy < 0.1 kT. |
+| `numerics.contact_rho0` | kT/nm⁴ | Penalty `ρ` of the augmented Lagrangian of the contact at the `contact` stage. |
+| `numerics.contact_rho` | kT/nm⁴ | Penalty `ρ` at the `tighten` and `mesh_relax` stages. |
+| `numerics.contact_max_outer` | 1 (integer) | Maximum number of outer contact iterations in one stage. |
 
-Координаты `X`, `Y`, узлы `M`, смещения `w`, радиусы и зазоры измеряются
-в nm; площади в nm², энергии в kT. Узловой градиент по `X` имеет единицу
-`kT/nm`, а касательный градиент по безразмерному `n` — `kT`. Деформация
-площади `α` не является отдельной неизвестной (см. ниже), поэтому её
-стационарность не даёт отдельного допуска: равновесие проверяется **двумя**
-допусками на градиент по `X` и по `n` (градиенты по `w` и `s` входят в
-полный вектор, которым управляет L-BFGS, но отдельного допуска не имеют).
+The coordinates `X`, `Y`, the `M` nodes, the displacements `w`, radii and gaps
+are measured in nm; areas in nm², energies in kT. The nodal gradient with
+respect to `X` has the unit `kT/nm`, and the tangential gradient with respect
+to the dimensionless `n` has the unit `kT`. The area strain `α` is not a
+separate unknown (see below), so its stationarity gives no separate tolerance:
+equilibrium is checked with **two** tolerances, on the gradient with respect
+to `X` and to `n` (the gradients with respect to `w` and `s` are part of the
+full vector driven by L-BFGS but have no separate tolerance).
 
-Неизвестные решателя: узлы нейтральной поверхности `X`, единичные
-директоры `n`, высоты `w` узлов средней поверхности `M` и масштабы числа
-липидов `s` (`lipid_scale`) — по одному на каждую связную компоненту сетки
-(монослойный листок) или на каждую группу `lipid_region_*`, если они
-заданы в сетке. Все компоненты обмениваются липидами с одним
-резервуаром при одном и том же `σ_m`. У поры компонента одна, и
-`lipid_scale` хранится числом; у трубки их две (внешний и внутренний
-монослой), и `lipid_scale` — список в порядке первого появления компоненты
-в `mesh.triangles`.
+The solver unknowns are: the nodes of the neutral surface `X`, the unit
+directors `n`, the heights `w` of the mid-surface nodes `M`, and the
+lipid-number scales `s` (`lipid_scale`), one for each connected mesh component
+(monolayer sheet) or for each `lipid_region_*` group, if such groups are
+specified in the mesh. All components exchange lipids with one reservoir at
+the same `σ_m`. A pore has one component, and `lipid_scale` is stored as a
+number; a tube has two (the outer and the inner monolayer), and `lipid_scale`
+is a list in the order of first appearance of the component in
+`mesh.triangles`.
 
-Нормаль `N` направлена внутрь гидрофобной области: на верхнем дальнем поле
-она равна `(0,0,-1)`, на нижнем — `(0,0,1)`. Порядок трёх вершин каждого
-треугольника задаёт эту ориентацию. Единичный директор в состоянии без tilt
-совпадает с `N`. Рабочая энергия монослоя:
+The normal `N` points into the hydrophobic region: on the upper far field it
+equals `(0,0,-1)`, on the lower one `(0,0,1)`. The order of the three vertices
+of each triangle sets this orientation. In the state without tilt the unit
+director coincides with `N`. The working monolayer energy is:
 
 `∫Σ [B/2 (J_n − J0)² + k_t/2 |n − N|² − BJ0²/2] dA`, `J_n = −∇ₛ·n`.
 
-Примеры знака `J_n`: внешний монослой везикулы радиуса `R` — `+2/R`,
-внутренний — `−2/R`; внешний/внутренний монослой трубки — `±1/r`;
-полутороидальный ободок поры радиуса `ρ` даёт вклад `+1/ρ` поперёк ободка.
+Examples of the sign of `J_n`: the outer monolayer of a vesicle of radius `R`
+has `+2/R`, the inner one `−2/R`; the outer/inner monolayer of a tube has
+`±1/r`; the semi-toroidal rim of a pore of radius `ρ` contributes `+1/ρ`
+across the rim.
 
-Сетка — физическая (материальная): площадь каждого треугольника привязана
-к его липидному содержимому. Деформация площади на липид
-`α_T = A_T/(s A_{0,T}) − 1` не является отдельной неизвестной, а
-вычисляется для каждого треугольника из его текущей площади `A_T`;
-`A_{0,T}` — фиксированный эталон, посчитанный один раз по начальной сетке:
-`A_{0,T} = A_T(X^0)/(1+α_∞)` (деление на `1+α_∞` нужно, потому что
-генератор уже сажает начальную сетку в равновесную деформацию дальнего
-поля, см. ниже). Глобальный множитель `s > 0` (в начальном состоянии 1)
-делает число липидов свободным: рамка закреплена, а липиды обмениваются с
-резервуаром, химический потенциал которого задаёт `σ_m`. Энергия растяжения —
-прямая сумма по граням, взвешенная **опорной** (липидной) площадью
-`s A_{0,T} = A_T/(1+α_T)` (с тем же весом считаются splay и tilt; вычитаемое
-`−B J0²/2` стоит внутри плотности splay, поэтому плоский монослой имеет нулевую
-энергию при любом `α`, а `α_∞` задаёт только `σ_m`):
-`Σ_T s A_{0,T} K_a α_T²/2 − A_flat K_a α_∞²/(2(1+α_∞))`; на липид это
-`a0 K_a α²/2`, монотонно и выпукло на `α > −1`. Допустимо только `α_T > −1`;
-этот порог выполняется автоматически, поскольку `A_{0,T} > 0` фиксировано и
-`α_T → −1` только при `A_T → 0`, что отвергается проверкой на вырожденный
-треугольник и предотвращается барьером формы сетки (энергия растяжения
-ограничена при `α → −1` и сама жёстким тормозом не является).
+The mesh is physical (material): the area of each triangle is tied to its
+lipid content. The area strain per lipid
+`α_T = A_T/(s A_{0,T}) − 1` is not a separate unknown but is computed for
+each triangle from its current area `A_T`;
+`A_{0,T}` is a fixed reference computed once from the initial mesh:
+`A_{0,T} = A_T(X^0)/(1+α_∞)` (the division by `1+α_∞` is needed because the
+generator already places the initial mesh at the equilibrium far-field strain,
+see below). The global multiplier `s > 0` (equal to 1 in the initial state)
+makes the lipid number free: the frame is fixed, while the lipids are
+exchanged with a reservoir whose chemical potential is set by `σ_m`. The
+stretching energy is a direct sum over faces, weighted by the **reference**
+(lipid) area `s A_{0,T} = A_T/(1+α_T)` (splay and tilt are computed with the
+same weight; the subtracted term `−B J0²/2` sits inside the splay density, so
+a flat monolayer has zero energy for any `α`, and `α_∞` is set only by
+`σ_m`):
+`Σ_T s A_{0,T} K_a α_T²/2 − A_flat K_a α_∞²/(2(1+α_∞))`; per lipid this is
+`a0 K_a α²/2`, monotone and convex on `α > −1`. Only `α_T > −1` is admissible;
+this threshold holds automatically, since `A_{0,T} > 0` is fixed and
+`α_T → −1` only as `A_T → 0`, which is rejected by the degenerate-triangle
+check and prevented by the mesh-shape barrier (the stretching energy is
+bounded as `α → −1` and is itself not a hard brake).
 
-Толщина вычисляется, а не читается как независимая неизвестная.
-`α_T` лумпируется в узлы той же площадной мерой, что и `J_n`:
+The thickness is computed, not read as an independent unknown.
+`α_T` is lumped into nodes with the same area measure as `J_n`:
 `α_i^lump = Σ(T∋i) A_T α_T / Σ(T∋i) A_T`,
 `J_i^lump = Σ(T∋i) A_T J_T / Σ(T∋i) A_T`,
 `h_i = h0 − h0 α_i^lump + h0² J_i^lump/2`, `Y_i = X_i + h_i n_i`.
-Во всей 3D-задаче tilt равен `n − N`. Дискретно директор сравнивается с
-нормалями рёбер `N_e` (нормированная площадная сумма нормалей одной или двух
-граней ребра) в серединах рёбер:
-`∫_T |n − N|² ≈ A_T/3 Σ_(e=ij⊂T) |(n_i + n_j)/2 − N_e|²`, а не с постоянной
-нормалью грани (ошибка `O(ℓ²|∇n|²)`) и не с узловыми нормалями (они
-допускают бесплатный излом поверхности). Диагностика `tilt_norm` —
-`|n_i − N_i|` с узловой нормалью `N_i`. Плоская формула с
-`∇(∇·n)` служит только проверкой предельного случая; замена на `∇²n`
-без нулевого in-plane curl недопустима.
+In the whole 3D problem the tilt equals `n − N`. Discretely, the director is
+compared with the edge normals `N_e` (the normalized area-weighted sum of the
+normals of one or two faces of the edge) at the edge midpoints:
+`∫_T |n − N|² ≈ A_T/3 Σ_(e=ij⊂T) |(n_i + n_j)/2 − N_e|²`, and not with a
+constant face normal (error `O(ℓ²|∇n|²)`) nor with nodal normals (they
+allow a free kink of the surface). The `tilt_norm` diagnostic is
+`|n_i − N_i|` with the nodal normal `N_i`. The planar formula with
+`∇(∇·n)` serves only as a check of the limiting case; replacing it by `∇²n`
+without a vanishing in-plane curl is not allowed.
 
-Натяжение действует на число липидов, а не на площадь:
+The tension acts on the lipid number, not on the area:
 `σ_m a0 (N − N_flat) = σ_m [Σ_T A_T/(1+α_T) − A_flat/(1+α_∞)]`;
-множитель `1/(1+α)` не линеаризуется. Площадь `A_Σ` свободна. Однородная
-деформация дальнего поля `α_∞` — решение `K_a α_∞ (1+α_∞/2) = σ_m`, т. е. `α_∞ = √(1+2σ_m/K_a) − 1`;
-в эталоне `α_∞ ≈ 3.3·10⁻³`. При `α ≡ α_∞` сумма вкладов растяжения и
-натяжения равна `ω_∞(A_Σ − A_flat)` с `ω_∞ = (K_a α_∞²/2 + σ_m)/(1+α_∞)`,
-то есть плоский эталон имеет нулевую избыточную энергию. Для
-симметричного плоского эталона `σ_bilayer = 2ω_∞`; отдельный член
-`−σ_bilayer πR²` **не добавляется**. `A_flat` постоянно для всего расчёта.
+the factor `1/(1+α)` is not linearized. The area `A_Σ` is free. The uniform
+far-field strain `α_∞` is the solution of `K_a α_∞ (1+α_∞/2) = σ_m`, i.e. `α_∞ = √(1+2σ_m/K_a) − 1`;
+in the reference `α_∞ ≈ 3.3·10⁻³`. At `α ≡ α_∞` the sum of the stretching and
+tension contributions equals `ω_∞(A_Σ − A_flat)` with
+`ω_∞ = (K_a α_∞²/2 + σ_m)/(1+α_∞)`,
+so the flat reference has zero excess energy. For a
+symmetric flat reference `σ_bilayer = 2ω_∞`; a separate term
+`−σ_bilayer πR²` is **not added**. `A_flat` is constant throughout the
+calculation.
 
-## Эталонная 3D-пора
+## Reference 3D pore
 
-В [конфигурации](../examples/reference_pore.json) параметры разделены по
-смыслу: `geometry` задаёт целевые геометрические размеры и закрепления,
-`geometry_init` задаёт аналитическую форму начального приближения,
-`mesh_resolution` задаёт только разрешение сетки, а `initialization.mode`
-выбирает генерацию или импорт начального состояния. Так, радиус горла
-2 nm и расстояние между дальними плоскостями относятся к целевой геометрии,
-а ширина начального ободка задаётся отдельно. В эталоне полурасстояние
-между нейтральными поверхностями равно `h0 = 1.5 nm`; поскольку директоры
-направлены внутрь бислоя, терминальные поверхности в дальнем поле сходятся
-на средней плоскости `z = 0`.
+In the [configuration](../examples/reference_pore.json) the parameters are
+separated by meaning: `geometry` sets the target geometric sizes and
+constraints, `geometry_init` sets the analytic shape of the initial guess,
+`mesh_resolution` sets only the mesh resolution, and `initialization.mode`
+selects generation or import of the initial state. Thus the throat radius of
+2 nm and the distance between the far planes belong to the target geometry,
+while the width of the initial rim is set separately. In the reference the
+half-distance between the neutral surfaces is `h0 = 1.5 nm`; since the
+directors point into the bilayer, the terminal surfaces in the far field meet
+on the mid plane `z = 0`.
 
-Значения материала и радиуса горла заданы пользователем. Геометрический
-размер внешней рамки, форма начального состояния и разрешение сетки —
-настройки эталонного расчёта, доступные для изменения в конфиге.
+The material values and the throat radius are specified by the user. The
+geometric size of the outer frame, the shape of the initial state and the mesh
+resolution are settings of the reference calculation that can be changed in
+the config.
 
-Генератор создаёт **одну** связную поверхность без шва. В цилиндрических
-координатах `r, θ, z` два плоских участка лежат при
-`z = ±geometry.far_field_half_spacing`, от
-`r = geometry.pore_radius + geometry_init.rim_radial_extent` до
-`r = geometry.outer_radius`. Ободок задаётся `0 ≤ φ ≤ π`:
+The generator creates **one** connected surface without a seam. In
+cylindrical coordinates `r, θ, z` two flat parts lie at
+`z = ±geometry.far_field_half_spacing`, from
+`r = geometry.pore_radius + geometry_init.rim_radial_extent` to
+`r = geometry.outer_radius`. The rim is parametrized by `0 ≤ φ ≤ π`:
 
 `r(φ) = geometry.pore_radius + geometry_init.rim_radial_extent × (1 − sin φ)`,
 `z(φ) = geometry.far_field_half_spacing × cos φ`.
 
-Таким образом, горло при `φ = π/2` имеет `r = geometry.pore_radius`, `z = 0`
-на **нейтральной** поверхности. При равных `rim_radial_extent` и
-`far_field_half_spacing` начальный меридиональный профиль — полуокружность;
-при разных значениях это полуэллипс. Внешние кольца имеют радиус `24 nm`
-и высоты `±1.5 nm` в эталоне. Узлы на стыках ободка с плоскостями общие;
-период по `θ` замыкается теми же узлами. Начальное поле директоров на
-ободке — гладкое наклонное поле `(1.3 sin φ, −cos φ)` (нормированное, в
-радиальной плоскости), а не точная нормаль полуэллипса. Генератор обязан
-проверить
+Thus the throat at `φ = π/2` has `r = geometry.pore_radius`, `z = 0`
+on the **neutral** surface. For equal `rim_radial_extent` and
+`far_field_half_spacing` the initial meridional profile is a semicircle;
+for different values it is a semi-ellipse. The outer rings have radius `24 nm`
+and heights `±1.5 nm` in the reference. The nodes at the junctions of the rim
+with the planes are shared; the period in `θ` is closed by the same nodes. The
+initial director field on the rim is a smooth tilted field
+`(1.3 sin φ, −cos φ)` (normalized, in the radial plane), and not the exact
+normal of the semi-ellipse. The generator must check
 `geometry.outer_radius > geometry.pore_radius + geometry_init.rim_radial_extent`,
-положительность толщины (`h_i > h_min`) и качество треугольников;
-одних неравенств параметров недостаточно для допустимого состояния.
-Начальная деформация площади во всех гранях равна `α_∞` по построению
-`A_{0,T}` (см. выше): без смыкания это стационарное значение, поэтому
-`α_T` меняется только там, где сдвигается геометрия.
+positivity of the thickness (`h_i > h_min`) and the quality of the triangles;
+inequalities between parameters alone are not sufficient for an admissible
+state.
+The initial area strain in all faces equals `α_∞` by the construction of
+`A_{0,T}` (see above): without closure this is the stationary value, so
+`α_T` changes only where the geometry is displaced.
 
-Оба меридиональных числа делят один путь от верхнего внешнего кольца через
-ободок к нижнему внешнему кольцу. Они задают плотность сетки на плоских
-и изогнутом участках этого пути; `azimuthal_intervals` задаёт обход вокруг
-поры. Плоские участки сгущены к ободку: первый радиальный отрезок у стыка
-равен `rim_radial_extent·π/rim_meridional_intervals` (≈ меридиональный шаг
-ободка), следующие растут в геометрической прогрессии до внешнего кольца;
-если равномерный шаг уже мельче, берётся равномерный. После генерации координаты всех узлов хранятся в 3D как `X=(x,y,z)`.
+Both meridional numbers divide one path from the upper outer ring through the
+rim to the lower outer ring. They set the mesh density on the flat and curved
+parts of this path; `azimuthal_intervals` sets the traversal around the pore.
+The flat parts are refined toward the rim: the first radial segment at the
+junction equals `rim_radial_extent·π/rim_meridional_intervals` (≈ the
+meridional step of the rim), the following ones grow in a geometric
+progression up to the outer ring; if the uniform step is already finer, the
+uniform one is used. After generation the coordinates of all nodes are stored in 3D as `X=(x,y,z)`.
 
-| Параметр | Что задаёт | Значение в эталоне |
+| Parameter | What it sets | Reference value |
 | --- | --- | --- |
-| `geometry.pore_radius` | Радиус целевой **нейтральной поверхности** в плоскости горла `z = 0`; не радиус терминальной поверхности. Фиксируется граничным условием на горле. | `2 nm` |
-| `geometry.outer_radius` | Радиус каждого из двух закреплённых внешних колец. | `24 nm` |
-| `geometry.far_field_half_spacing` | Половина расстояния между внешними кольцами: их целевые плоскости `z = ±far_field_half_spacing`. Для сомкнутого дальнего поля задаётся `h0`, чтобы терминальные поверхности встретились при `z = 0`. | `1.5 nm`, расстояние между нейтральными поверхностями `3 nm`; терминальные плоскости совпадают при `z = 0`. |
-| `geometry_init.rim_radial_extent` | Радиальный полуразмер эллипса, задающего ободок **начального** состояния. Он задаёт радиальный вылет от горла до соединения с плоской частью, но не меняет целевые высоты внешних колец. | `3 nm`; при текущем полурасстоянии `1.5 nm` начальный профиль — полуэллипс. |
-| `mesh_resolution.flat_meridional_intervals` | Число радиальных отрезков **на каждом** плоском участке меридиана от `r = geometry.pore_radius + geometry_init.rim_radial_extent` до `r = geometry.outer_radius`, со сгущением к ободку (см. выше). | `20` на верхнем и нижнем участке: от `≈0.29 nm` у стыка до `≈2.2 nm` у рамки. |
-| `mesh_resolution.rim_meridional_intervals` | Число равных отрезков по углу `φ ∈ [0,π]` вдоль изогнутого участка того же меридиана. Должно быть чётным, чтобы петля горла при `φ = π/2` состояла из узлов. | `32`: шаг `π/32`. |
-| `mesh_resolution.azimuthal_intervals` | Число отрезков полного оборота `θ ∈ [0,2π)` на каждом кольце. Узел при `2π` не дублируется: он совпадает с узлом при `0`. | `96`: шаг `2π/96 = 3.75°`. |
+| `geometry.pore_radius` | Radius of the target **neutral surface** in the throat plane `z = 0`; not the radius of the terminal surface. Fixed by the boundary condition at the throat. | `2 nm` |
+| `geometry.outer_radius` | Radius of each of the two fixed outer rings. | `24 nm` |
+| `geometry.far_field_half_spacing` | Half the distance between the outer rings: their target planes `z = ±far_field_half_spacing`. For a closed far field it is set to `h0`, so that the terminal surfaces meet at `z = 0`. | `1.5 nm`, distance between the neutral surfaces `3 nm`; the terminal planes coincide at `z = 0`. |
+| `geometry_init.rim_radial_extent` | Radial semi-axis of the ellipse that defines the rim of the **initial** state. It sets the radial reach from the throat to the junction with the flat part, but does not change the target heights of the outer rings. | `3 nm`; with the current half-spacing `1.5 nm` the initial profile is a semi-ellipse. |
+| `mesh_resolution.flat_meridional_intervals` | Number of radial segments **on each** flat part of the meridian from `r = geometry.pore_radius + geometry_init.rim_radial_extent` to `r = geometry.outer_radius`, refined toward the rim (see above). | `20` on the upper and lower part: from `≈0.29 nm` at the junction to `≈2.2 nm` at the frame. |
+| `mesh_resolution.rim_meridional_intervals` | Number of equal segments in the angle `φ ∈ [0,π]` along the curved part of the same meridian. Must be even so that the throat loop at `φ = π/2` consists of nodes. | `32`: step `π/32`. |
+| `mesh_resolution.azimuthal_intervals` | Number of segments in the full turn `θ ∈ [0,2π)` on each ring. The node at `2π` is not duplicated: it coincides with the node at `0`. | `96`: step `2π/96 = 3.75°`. |
 
-Числа в `mesh_resolution` меняют разрешение сетки, а не заданную непрерывную
-начальную форму. При этих значениях получается 73 кольца по 96 вершин,
-то есть 7008 вершин и 13 824 треугольника при разбиении каждого
-четырёхугольника на два треугольника. `geometry_init.rim_radial_extent`
-влияет только на начальную форму; целевые радиус и высота внешних колец
-задаются `geometry` отдельно.
+The numbers in `mesh_resolution` change the mesh resolution, not the given
+continuous initial shape. With these values one obtains 73 rings of 96
+vertices, i.e. 7008 vertices and 13 824 triangles when each quadrilateral is
+split into two triangles. `geometry_init.rim_radial_extent`
+affects only the initial shape; the target radius and height of the outer
+rings are set separately in `geometry`.
 
-Группы `outer_top` и `outer_bottom` — две настоящие граничные петли.
-`throat` — внутренняя петля вершин и рёбер, **не** граница поверхности.
-Координаты обоих внешних колец фиксируются по стартовому состоянию.
-Директоры верхнего кольца закреплены в `(0,0,-1)`, нижнего в `(0,0,1)`.
-На каждом узле горла точно удерживаются цилиндрический радиус `2 nm` и
-осевая координата `0 nm`; азимутальная координата остаётся свободной.
-Закреплённые внешние кольца устраняют три глобальные поступательные и три
-вращательные нулевые моды. Если в другом расчёте одна из двух внешних
-петель оставлена свободной, на ней действуют естественные граничные условия;
-другие закрепления всё равно должны убрать шесть жёстких мод. Давления (объёмной работы
-`P·V`) в текущей модели нет.
+The groups `outer_top` and `outer_bottom` are two true boundary loops.
+`throat` is an interior loop of vertices and edges, **not** a boundary of the
+surface. The coordinates of both outer rings are fixed at the starting state.
+The directors of the upper ring are fixed at `(0,0,-1)`, of the lower at
+`(0,0,1)`. At each throat node the cylindrical radius `2 nm` and the axial
+coordinate `0 nm` are held exactly; the azimuthal coordinate remains free.
+The fixed outer rings remove the three global translational and three
+rotational zero modes. If in another calculation one of the two outer loops is
+left free, natural boundary conditions act on it; the other constraints must
+still remove the six rigid modes. There is no pressure (volume work
+`P·V`) in the current model.
 
-## Трубка (`generate_tube`)
+## Tube (`generate_tube`)
 
-Цилиндрический бислой вдоль оси `z`: два соосных монослойных листка без
-поры, внешний с директором `−e_r` и внутренний с `+e_r`. Это две
-несвязные компоненты сетки, у каждой по два граничных кольца при
-`z = ±tube_length/2`: группы `outer_leaflet_bottom`, `outer_leaflet_top`,
-`inner_leaflet_bottom`, `inner_leaflet_top`. Группы `throat` нет.
+A cylindrical bilayer along the `z` axis: two coaxial monolayer sheets without
+a pore, the outer one with director `−e_r` and the inner one with `+e_r`.
+These are two disconnected mesh components, each with two boundary rings at
+`z = ±tube_length/2`: the groups `outer_leaflet_bottom`, `outer_leaflet_top`,
+`inner_leaflet_bottom`, `inner_leaflet_top`. There is no `throat` group.
 
-| Параметр | Что задаёт | Эталон (`examples/reference_tube.json`) |
+| Parameter | What it sets | Reference (`examples/reference_tube.json`) |
 | --- | --- | --- |
-| `geometry.tube_radius` | Радиус `R` начальной средней поверхности `M0` (цилиндр). Радиусы нейтральных поверхностей `r_out`, `r_in` выбираются так, чтобы начальные концы хвостов обоих листков лежали на `r = R`: `r ∓ h = R`, `h = h0(1−α_∞) ± h0²/(2r)`. Должен превышать `2 h0`. | `10 nm` |
-| `geometry.tube_length` | Длина `L` трубки. | `30 nm` |
-| `mesh_resolution.axial_intervals` | Число равных отрезков по `z`; диагонали четырёхугольников чередуются по рядам (без винтовой асимметрии). | `30` |
-| `mesh_resolution.azimuthal_intervals` | Число отрезков оборота, одинаковое для обоих листков. Шаг концов хвостов `2πR/azimuthal_intervals` не должен быть мельче `midplane_spacing`. | `48` |
+| `geometry.tube_radius` | Radius `R` of the initial mid surface `M0` (a cylinder). The radii of the neutral surfaces `r_out`, `r_in` are chosen so that the initial tail ends of both sheets lie at `r = R`: `r ∓ h = R`, `h = h0(1−α_∞) ± h0²/(2r)`. Must exceed `2 h0`. | `10 nm` |
+| `geometry.tube_length` | Length `L` of the tube. | `30 nm` |
+| `mesh_resolution.axial_intervals` | Number of equal segments in `z`; the diagonals of the quadrilaterals alternate by rows (no helical asymmetry). | `30` |
+| `mesh_resolution.azimuthal_intervals` | Number of segments in a turn, the same for both sheets. The tail-end step `2πR/azimuthal_intervals` must not be finer than `midplane_spacing`. | `48` |
 
-`M0` — цилиндр радиуса `R` с внешними нормалями, на `midplane_spacing`
-длиннее трубки с каждого торца, с треугольной решёткой шага
-`midplane_spacing`. Её узлы двигаются по радиусу, так что `M` остаётся
-графиком над `M0` при любом изменении радиуса меньше `R`. Команда
-`membrane midplane` (подгонка плоскости) к трубке не применяется.
+`M0` is a cylinder of radius `R` with outward normals, longer than the tube by
+`midplane_spacing` at each end, with a triangular lattice of step
+`midplane_spacing`. Its nodes move radially, so `M` remains a graph over `M0`
+for any change of radius smaller than `R`. The command
+`membrane midplane` (plane fitting) does not apply to the tube.
 
-На торцах в эталоне каждое кольцо скользит по своим радиальным лучам
-(`radial_slide`: `z` и угол фиксированы, радиус свободен), а директоры
-строго радиальны (`fix_director_radial`: наружу у внутреннего листка,
-внутрь у внешнего). Фиксированный угол убирает вращение вокруг `z`;
-сдвиги вдоль `z` и поперёк оси убираются фиксированными `z` и углами.
+At the ends, in the reference each ring slides along its radial rays
+(`radial_slide`: `z` and the angle are fixed, the radius is free), and the
+directors are strictly radial (`fix_director_radial`: outward for the inner
+sheet, inward for the outer one). The fixed angle removes the rotation about
+`z`; shifts along `z` and across the axis are removed by the fixed `z` and
+angles.
 
-У трубки нет плоского аналога с той же рамкой, поэтому `A_flat = 0`:
-энергии растяжения и натяжения абсолютные (`F_σ = σ_m a0 N`). Тогда
-`F_phys` сравнима между трубками разного радиуса и с трубкой с порой той
-же длины. Энергия splay начального цилиндра равна `2πBL/R` с точностью
-сетки: изгибная жёсткость бислоя `2B`, вклады `J0` двух листков
-сокращаются.
+The tube has no flat analogue with the same frame, so `A_flat = 0`: the
+stretching and tension energies are absolute (`F_σ = σ_m a0 N`). Then
+`F_phys` is comparable between tubes of different radii and with a tube with a
+pore of the same length. The splay energy of the initial cylinder equals
+`2πBL/R` up to the mesh accuracy: the bending stiffness of the bilayer is
+`2B`, and the `J0` contributions of the two sheets cancel.
 
-### Трубка с порой
+### Tube with a pore
 
-Необязательный блок `geometry.pore: {radius, rim_extent}` прорезает в стенке
-трубки пору с центром на оси `+x` при `z = 0`. Оба листка тогда соединены
-ободком, и сетка состоит из одной компоненты.
+The optional block `geometry.pore: {radius, rim_extent}` cuts a pore in the
+tube wall, centered on the `+x` axis at `z = 0`. Both sheets are then joined
+by the rim, and the mesh consists of one component.
 
-Радиус поры задаётся проекционно. Горло — петля, на которой нейтральная
-поверхность пересекает среднюю цилиндрическую поверхность радиуса `R_t`, а
-`pore.radius` — расстояние точек горла от оси поры. Горло лежит на
-пересечении двух цилиндров:
+The pore radius is defined by projection. The throat is the loop on which the
+neutral surface crosses the mid cylindrical surface of radius `R_t`, and
+`pore.radius` is the distance of the throat points from the pore axis. The
+throat lies on the intersection of two cylinders:
 `(x, y, z) = (√(R_t² − r_p² cos²ψ), r_p cos ψ, r_p sin ψ)`.
-Граничное условие `fix_cylinder_intersection` (`center`, `tube_axis`,
-`pore_axis`) держит его там точно; радиусы берутся из начального положения
-горла, у каждого узла свободен только угол `ψ`. Другие определения радиуса
-(геодезическое, по периметру) отличаются на `O((r_p/R_t)²)`: при `r_p = 1.5`,
-`R_t ≈ 7.5 nm` — меньше 1%. `R_t` не оптимизируется: если горло может
-скользить вдоль оси поры, оно уезжает к одному из листков и шейка за ним
-сужается (неустойчивость); средняя поверхность `M` в просвете поры не несёт
-хвостов и горло удержать не может.
+The boundary condition `fix_cylinder_intersection` (`center`, `tube_axis`,
+`pore_axis`) holds it there exactly; the radii are taken from the initial
+position of the throat, and for each node only the angle `ψ` is free. Other
+definitions of the radius (geodesic, by perimeter) differ by `O((r_p/R_t)²)`:
+for `r_p = 1.5`, `R_t ≈ 7.5 nm` this is less than 1%. `R_t` is not optimized:
+if the throat can slide along the pore axis, it moves toward one of the sheets
+and the neck behind it narrows (an instability); the mid surface `M` in the
+pore opening carries no tails and cannot hold the throat.
 
-Начальная геометрия берётся из сошедшейся трубы без поры:
-`initialization.base_run` — каталог её прогона (относительно конфигурации, с той
-же `tube_length`). Из последнего состояния берутся средние по центральной
-половине трубы радиусы `r_out`, `r_in` листков и `R_t` концов хвостов; если
-средний радиус листка меняется по длине больше чем на `0.15 nm`, `init`
-отказывает. Без `base_run` нужен `geometry.tube_radius` (радиусы — как у трубы
-без поры). Края трубки в эталоне закреплены полностью (`fix_position` +
-`fix_director_radial`), как рамка плоской поры. Энергия поры —
-`F_phys` минус `F_phys` трубы без поры, построенной тем же генератором с
-теми же краями (`examples/reference_tube_fixed.json`).
+The initial geometry is taken from a converged tube without a pore:
+`initialization.base_run` is the directory of its run (relative to the
+configuration, with the same `tube_length`). From the last state one takes the
+radii `r_out`, `r_in` of the sheets and `R_t` of the tail ends, averaged over
+the central half of the tube; if the mean radius of a sheet varies along the
+length by more than `0.15 nm`, `init` refuses. Without `base_run`,
+`geometry.tube_radius` is required (radii as for a tube without a pore). The
+tube ends in the reference are fully fixed (`fix_position` +
+`fix_director_radial`), like the frame of the flat pore. The pore energy is
+`F_phys` minus `F_phys` of the tube without a pore built by the same
+generator with the same ends (`examples/reference_tube_fixed.json`).
 
-Сетка строится на развёртке цилиндра `(p = R_t θ, z)` для каждого листка:
-прямоугольная сетка трубки без квадрата из `pore_patch_intervals` (чётное
-`m`) ячеек вокруг поры и заплатка из колец: окружность стыка с ободком
-`ρ = pore.radius + pore.rim_extent` и полярные кольца по `8m` узлов, одно
-кольцо сгущения 2:1 и кольца, линейно переходящие от окружности к квадрату
-(квадратным становится только последнее кольцо, лежащее на линиях сетки).
-Ободок — полуэллипс из `rim_meridional_intervals` (чётное) колец по `8m`
-узлов, как в `generate_pore`. Число липидов: группы `lipid_region_outer` и
-`lipid_region_inner` (`face_region`) — листок вместе со своей половиной
-ободка до горла; у каждой свой `s` при общем `σ_m`.
+The mesh is built on the unrolled cylinder `(p = R_t θ, z)` for each sheet:
+the rectangular tube mesh without a square of `pore_patch_intervals` (even
+`m`) cells around the pore, and a patch of rings: the circle of the junction
+with the rim `ρ = pore.radius + pore.rim_extent` and polar rings of `8m`
+nodes, one 2:1 refinement ring, and rings that transition linearly from the
+circle to the square (only the last ring, lying on the mesh lines, becomes
+square). The rim is a semi-ellipse of `rim_meridional_intervals` (even) rings
+of `8m` nodes, as in `generate_pore`. Lipid number: the groups
+`lipid_region_outer` and `lipid_region_inner` (`face_region`) are a sheet
+together with its half of the rim up to the throat; each has its own `s` at a
+common `σ_m`.
 
-## Файлы версии 3
+## Version 3 files
 
-Все пути в конфигурации и манифесте относительны к каталогу содержащего их
-файла. Абсолютные пути и выход за этот каталог через `..` запрещены.
-Модуль записи создаёт файлы атомарно, чтобы неполный checkpoint не появился
-в манифесте. Идентификаторы — строки из латинских букв, цифр, `_`, `.` и `-`,
-начинающиеся с буквы. Они не зависят от порядка массивов и не меняются между
-состояниями. Повтор любого ID в своём пространстве имён — ошибка.
+All paths in the configuration and the manifest are relative to the directory
+of the file that contains them. Absolute paths and leaving this directory via
+`..` are forbidden. The writer module creates files atomically, so that an
+incomplete checkpoint does not appear in the manifest. Identifiers are strings
+of Latin letters, digits, `_`, `.` and `-`, starting with a letter. They do
+not depend on the order of arrays and do not change between states. A repeat
+of any ID in its namespace is an error.
 
-| Файл | `format` | Содержимое |
+| File | `format` | Contents |
 | --- | --- | --- |
-| Исходная конфигурация | `membrane.config` | `version: 3`, единицы, материал, целевая `geometry`, начальная `geometry_init`, `mesh_resolution`, режим инициализации, численные параметры, граничные условия, допуски, каталог результата. |
-| `mesh.json` | `membrane.mesh` | `mesh_id`, ID вершин, ориентированные треугольники с ID и группы с ID. Координаты в этом файле не хранятся. |
-| `states/<state_id>.json` | `membrane.state` | `mesh_id`, `state_id`, для **каждой** вершины `id`, `X`, единичный `n` и (у checkpoint) множитель контакта `contact_lambda` (kT/nm³); на уровне состояния (у checkpoint) `lipid_scale` `s` и смещения средней поверхности `midplane_w` (nm, по одному на узел `M`); вычисленные узловые и треугольные поля, включая производную деформацию площади `alpha` (`> −1`, лумпированную в узлы и по граням). Тот же формат используется для импортированного начального состояния и checkpoint; при отсутствии `lipid_scale`/`midplane_w` берутся `s = 1`, `w = 0`. |
-| `reference.json` | `membrane.reference` | Неизменяемая `A_flat` и ID исходного состояния. |
-| `trajectory.json` | `membrane.trajectory` | Упорядоченные ссылки на состояния, стадии, итерации, энергии, диагностики (включая `contact_rho`, `contact_gap_max`, `lipid_scale`), итоговый статус и причину остановки; ссылка `midplane_file`. |
-| `midplane.json` | `membrane.midplane` | `mesh_id` и опорная средняя поверхность `M0`: `vertices` (список `[x,y,z]`) и согласованно ориентированные невырожденные `triangles` (тройки индексов). Для `generate_pore` строится кольцо в плоскости `z = 0` с шагом `numerics.midplane_spacing`; при импорте задаётся `initialization.midplane_file` (например, построенный командой `membrane midplane`, см. ниже). |
+| Source configuration | `membrane.config` | `version: 3`, units, material, target `geometry`, initial `geometry_init`, `mesh_resolution`, initialization mode, numerical parameters, boundary conditions, tolerances, result directory. |
+| `mesh.json` | `membrane.mesh` | `mesh_id`, vertex IDs, oriented triangles with IDs and groups with IDs. Coordinates are not stored in this file. |
+| `states/<state_id>.json` | `membrane.state` | `mesh_id`, `state_id`, for **each** vertex `id`, `X`, unit `n` and (for a checkpoint) the contact multiplier `contact_lambda` (kT/nm³); at the state level (for a checkpoint) `lipid_scale` `s` and the mid-surface displacements `midplane_w` (nm, one per `M` node); computed nodal and triangle fields, including the derived area strain `alpha` (`> −1`, lumped into nodes and by faces). The same format is used for an imported initial state and a checkpoint; if `lipid_scale`/`midplane_w` are absent, `s = 1`, `w = 0` are taken. |
+| `reference.json` | `membrane.reference` | The immutable `A_flat` and the ID of the source state. |
+| `trajectory.json` | `membrane.trajectory` | Ordered references to states, stages, iterations, energies, diagnostics (including `contact_rho`, `contact_gap_max`, `lipid_scale`), final status and stop reason; the `midplane_file` reference. |
+| `midplane.json` | `membrane.midplane` | `mesh_id` and the reference mid surface `M0`: `vertices` (list of `[x,y,z]`) and consistently oriented non-degenerate `triangles` (index triples). For `generate_pore` a ring in the plane `z = 0` with step `numerics.midplane_spacing` is built; on import `initialization.midplane_file` is given (for example, built by the `membrane midplane` command, see below). |
 
-Каталог результата содержит нормализованную копию входного `config.json`, `mesh.json`,
-`reference.json`, `midplane.json`, `trajectory.json` и `states/initial.json`;
-последующие состояния пишутся в `states/`. Поле `config_file` манифеста
-указывает на копию конфигурации, чтобы просмотр и resume использовали те же
-параметры. В этой копии `output_directory` равен `"."`, а в режиме импорта
-пути `mesh_file`, `state_file`, `midplane_file` заменены на копии внутри
-каталога (`mesh.json`, `states/initial.json`, `midplane.json`).
+The result directory contains a normalized copy of the input `config.json`,
+`mesh.json`, `reference.json`, `midplane.json`, `trajectory.json` and
+`states/initial.json`; subsequent states are written to `states/`. The
+manifest field `config_file` points to the copy of the configuration, so that
+viewing and resume use the same parameters. In this copy `output_directory`
+equals `"."`, and in import mode the paths `mesh_file`, `state_file`,
+`midplane_file` are replaced by copies inside the directory (`mesh.json`,
+`states/initial.json`, `midplane.json`).
 
-Средняя поверхность `M` хранится как опорная `M0` (`midplane.json`) и
-высоты `w` в каждом состоянии: `M_k = P0_k + w_k ν0_k`, где `ν0_k` —
-фиксированная нормаль `M0` в узле. Узлы двигаются только вдоль этих
-нормалей, поэтому треугольники `M` не вырождаются в плоскости, а `M`
-остаётся графиком над `M0`. `M` не обязана быть плоской. Сетка `M` не
-должна быть мельче сетки концов хвостов (шаг ≈ `h0`).
+The mid surface `M` is stored as the reference `M0` (`midplane.json`) and the
+heights `w` in each state: `M_k = P0_k + w_k ν0_k`, where `ν0_k` is the fixed
+normal of `M0` at the node. The nodes move only along these normals, so the
+triangles of `M` do not degenerate in the plane and `M` remains a graph over
+`M0`. `M` need not be flat. The mesh of `M` must not be finer than the
+tail-end mesh (step ≈ `h0`).
 
-Команда `membrane midplane CONFIG --out FILE [--state STATE]` строит `M0`
-по концам хвостов `Y` состояния из конфигурации (или явно заданного
-`STATE`): треугольная решётка с шагом `numerics.midplane_spacing` на
-плоскости наилучшего приближения `Y` (PCA), высоты узлов — локальное
-взвешенное среднее высот `Y`, гармоническое заполнение там, где концов
-хвостов нет. Команда отказывает, если хоть один конец хвоста
-проецируется вне построенной поверхности. Геометрии, не являющиеся
-графиком над одной плоскостью (сильно изогнутые бислои, везикулы),
-требуют собственной `M0`.
+The command `membrane midplane CONFIG --out FILE [--state STATE]` builds `M0`
+from the tail ends `Y` of the state from the configuration (or of an
+explicitly given `STATE`): a triangular lattice with step
+`numerics.midplane_spacing` on the best-fit plane of `Y` (PCA), the node
+heights being the local weighted average of the heights of `Y`, with harmonic
+filling where there are no tail ends. The command refuses if any tail end
+projects outside the constructed surface. Geometries that are not a graph over
+a single plane (strongly curved bilayers, vesicles) require their own `M0`.
 
-Для генерируемой поры `A_flat` — сумма векторных площадей двух внешних
-граничных контуров, то есть площадь плоских листков с **той же
-многоугольной** рамкой (не `2π R²`: дефицит площади вписанного
-многоугольника дал бы ложный вклад `σ_m ΔA`). Для импортированной геометрии
-`initialization.A_flat` задаётся явно и не выводится из площади текущей
-сеточной поверхности. Для трубки `A_flat = 0` (см. «Трубка»).
+For a generated pore `A_flat` is the sum of the vector areas of the two outer
+boundary contours, i.e. the area of the flat sheets with the **same
+polygonal** frame (not `2π R²`: the area deficit of the inscribed polygon
+would give a spurious contribution `σ_m ΔA`). For imported geometry
+`initialization.A_flat` is given explicitly and is not derived from the area
+of the current mesh surface. For a tube `A_flat = 0` (see "Tube").
 
-Импортированное состояние может содержать только `X` и `n`: `alpha` — вычисляемое
-поле, как и остальные; все вычисленные поля при `init` пересчитываются. Созданные программой состояния сохраняют
-для каждого узла `J_n_lump`, `alpha`, `h`, `Y`, `tilt_norm`, а для каждого
-треугольника — `area`, `N`, `J_n`, `alpha`, `quality`. Если вычисленное поле присутствует в импорте, оно
-сверяется с результатом пересчёта; программа не принимает его как источник
-истины. Отсутствующее поле визуализатор отмечает как отсутствующее, не
-заменяя нулём. `mesh_id` во всех файлах одного расчёта должен совпадать.
+An imported state may contain only `X` and `n`: `alpha` is a computed field,
+like the others; all computed fields are recomputed at `init`. States created by the program store
+for each node `J_n_lump`, `alpha`, `h`, `Y`, `tilt_norm`, and for each
+triangle `area`, `N`, `J_n`, `alpha`, `quality`. If a computed field is present in an import, it is
+checked against the result of the recomputation; the program does not accept
+it as a source of truth. The visualizer marks an absent field as absent,
+without replacing it by zero. `mesh_id` must be the same in all files of one
+calculation.
 
-Манифест может существовать сразу после `init`: первая запись имеет
+The manifest may exist right after `init`: the first record has
 `stage: "initial"`, `iteration: 0`, `energy: null`, `status:
-"initialized"`. В диагностике `null` означает «не вычислено», а нуль —
-измеренный нуль. После запуска решателя каждое значение `energy` содержит
-`membrane_excess`, `stretch`, `tension`, `contact`, `midplane`, `mesh` и
-их сумму `total` в kT. Физическая энергия
+"initialized"`. In the diagnostics `null` means "not computed", and zero is a
+measured zero. After the solver is run each `energy` value contains
+`membrane_excess`, `stretch`, `tension`, `contact`, `midplane`, `mesh` and
+their sum `total` in kT. The physical energy is
 `F_phys = membrane_excess + stretch + tension + tail_bend`
-(`tail_bend` — энергия изгиба хвостов curved-закона, 0 для linear);
-`contact` (множитель и штраф контакта), `midplane` (`E_M`) и `mesh`
-(`E_mesh`) — численные вклады, в неё не входящие. Статусы: `initialized`, `running`, `converged`,
-`failed`, `interrupted`. Терминальные статусы требуют непустого
-`stop_reason`; `converged` допустим только при выполнении всех критериев
-ниже. При `running`/`initialized` причина равна `null`.
+(`tail_bend` is the tail bending energy of the curved law, 0 for linear);
+`contact` (the contact multiplier and penalty), `midplane` (`E_M`) and `mesh`
+(`E_mesh`) are numerical contributions not included in it. The statuses are: `initialized`, `running`, `converged`,
+`failed`, `interrupted`. Terminal statuses require a non-empty
+`stop_reason`; `converged` is admissible only when all the criteria below are
+met. For `running`/`initialized` the reason is `null`.
 
-## Граничные правила
+## Boundary rules
 
-Условия применяются к вершинам группы; для `boundary` и `interior_loop`
-группа дополнительно перечисляет рёбра. Группы могут пересекаться, если их
-условия совместимы. Ось цилиндрического условия — единичный вектор `a`,
-центр — `c`; `r = |(X−c) − a(a·(X−c))|`, осевая координата — `a·(X−c)`.
+Conditions are applied to the vertices of a group; for `boundary` and
+`interior_loop` the group additionally lists edges. Groups may overlap if
+their conditions are compatible. The axis of a cylindrical condition is the
+unit vector `a`, the center is `c`; `r = |(X−c) − a(a·(X−c))|`, the axial
+coordinate is `a·(X−c)`.
 
-| `type` | Условие или энергия |
+| `type` | Condition or energy |
 | --- | --- |
-| `fix_position` | Жёстко фиксирует перечисленные декартовы компоненты каждого `X_i`; `value: "initial"` берёт их из исходного состояния. |
-| `fix_director` | Жёстко задаёт единичный вектор `n_i`. |
-| `fix_cylindrical` | Жёстко задаёт `r_i = radius` и осевую координату `axial_coordinate` на петле. |
-| `radial_slide` | Узел двигается только по своему начальному радиальному лучу от оси: осевая координата и угол фиксированы, `r_i` свободен (одна степень свободы на узел). Несовместимо с `fix_position` и `fix_cylindrical` на том же узле. |
-| `fix_cylinder_intersection` | Горло поры в стенке трубки: узел лежит на пересечении цилиндра трубки (ось `tube_axis`) и цилиндра поры (ось `pore_axis` ⟂ `tube_axis`, через `center`), со стороны `+pore_axis`. Оба радиуса берутся из начального положения узлов группы и должны совпадать у всех узлов; свободен только угол вокруг оси поры. |
-| `fix_director_radial` | Жёстко задаёт `n_i = ±e_r` (`orientation`: `outward` или `inward`), без осевой и угловой компонент. Узел обязан иметь `radial_slide` или полностью закреплённое положение, иначе `e_r` менялся бы вместе с `X_i`. |
+| `fix_position` | Rigidly fixes the listed Cartesian components of each `X_i`; `value: "initial"` takes them from the source state. |
+| `fix_director` | Rigidly sets the unit vector `n_i`. |
+| `fix_cylindrical` | Rigidly sets `r_i = radius` and the axial coordinate `axial_coordinate` on the loop. |
+| `radial_slide` | The node moves only along its initial radial ray from the axis: the axial coordinate and the angle are fixed, `r_i` is free (one degree of freedom per node). Incompatible with `fix_position` and `fix_cylindrical` on the same node. |
+| `fix_cylinder_intersection` | The throat of a pore in the tube wall: the node lies on the intersection of the tube cylinder (axis `tube_axis`) and the pore cylinder (axis `pore_axis` ⟂ `tube_axis`, through `center`), on the `+pore_axis` side. Both radii are taken from the initial position of the group nodes and must coincide for all nodes; only the angle about the pore axis is free. |
+| `fix_director_radial` | Rigidly sets `n_i = ±e_r` (`orientation`: `outward` or `inward`), without axial and angular components. The node must have `radial_slide` or a fully fixed position, otherwise `e_r` would change together with `X_i`. |
 
-## Локальный контакт и регуляризации
+## Local contact and regularizations
 
-Смыкание поры — локальный контакт концов хвостов `Y_i = X_i + h_i n_i` с
-общей средней поверхностью `M` (раздел «Средняя поверхность и локальный
-контакт» в [численной схеме](bilayer_numerical_scheme.tex)): каждая точка
-`Y_i` обоих монослоёв должна лежать на `M` (без пустот и перекрытия
-хвостов). Знаковый зазор `g_i` измеряется до плоскости грани `M`,
-содержащей проекцию `Y_i` на `M0`, а условие `g_i = 0` накладывается
-узловым аугментированным лагранжианом `Σ_i W_i (λ_i g_i + ρ/2 g_i²)`,
-`W_i` — лумпированная опорная площадь узла. Соответствие между узлами
-двух монослоёв не вводится. После внутреннего решения
-`λ_i ← λ_i + ρ g_i`, но только если решение приняло хотя бы один шаг,
-допуск `contact_gap` ещё не выполнен и это не последнее внутреннее
-решение стадии; поэтому сохранённое состояние стационарно при записанных
-с ним множителях. `λ_i` физически — давление между монослоями.
+Pore closure is a local contact of the tail ends `Y_i = X_i + h_i n_i` with a
+common mid surface `M` (the section "Middle surface and local
+contact of the tail ends" in the [numerical scheme](bilayer_numerical_scheme.tex)): each point
+`Y_i` of both monolayers must lie on `M` (no voids and no overlap of the
+tails). The signed gap `g_i` is measured to the plane of the face of `M`
+that contains the projection of `Y_i` onto `M0`, and the condition `g_i = 0`
+is imposed by the nodal augmented Lagrangian `Σ_i W_i (λ_i g_i + ρ/2 g_i²)`,
+`W_i` being the lumped reference area of the node. No correspondence between
+the nodes of the two monolayers is introduced. After the inner solve,
+`λ_i ← λ_i + ρ g_i`, but only if the solve accepted at least one step, the
+`contact_gap` tolerance is not yet met and this is not the last inner solve of
+the stage; therefore the saved state is stationary for the multipliers
+recorded with it. Physically `λ_i` is the pressure between the monolayers.
 
-Две численные регуляризации не входят в `F_phys`:
+Two numerical regularizations are not part of `F_phys`:
 
-- `E_mesh` — конформное (MIPS) искажение формы каждого треугольника
-  относительно стартового, `γ Σ_T A_T(X⁰)(tr C/(2 det F) − 1)` (вес — стартовая площадь грани) с
-  `γ = 0.1 k_t w_mesh numerics.mesh_regularization_scale`. Оно равно нулю
-  для любого подобия треугольника (не зависит от площади и положения) и
-  растёт как `~1/quality` при вырождении, то есть служит гладким барьером.
-- `E_M` — изгиб средней поверхности `κ_M/2 Σ_k A_k (Δw)_k²` с котангенсным
-  лапласианом, применяемый **только** к узлам `M`, несущим меньше одного
-  монослоя концов хвостов (за гидрофобным краем поры и за рамкой). Набор
-  узлов пересчитывается в начале каждой внешней итерации и неизменен
-  внутри внутреннего решения. На этих узлах используется естественный
-  (Неймана) лапласиан, поэтому несущая часть `M` не получает смещения.
-  `κ_M = numerics.midplane_bending` — виртуальный регуляризационный
-  параметр, а не физический модуль.
+- `E_mesh` is the conformal (MIPS) distortion of the shape of each triangle
+  relative to the starting one, `γ Σ_T A_T(X⁰)(tr C/(2 det F) − 1)` (the weight is the starting area of the face) with
+  `γ = 0.1 k_t w_mesh numerics.mesh_regularization_scale`. It is zero
+  for any similarity of the triangle (independent of area and position) and
+  grows as `~1/quality` upon degeneration, i.e. it serves as a smooth barrier.
+- `E_M` is the bending of the mid surface `κ_M/2 Σ_k A_k (Δw)_k²` with the
+  cotangent Laplacian, applied **only** to the `M` nodes that carry less than
+  one monolayer of tail ends (beyond the hydrophobic edge of the pore and
+  beyond the frame). The set of nodes is recomputed at the beginning of each
+  outer iteration and is unchanged within the inner solve. On these nodes the
+  natural (Neumann) Laplacian is used, so the load-bearing part of `M` receives
+  no bias. `κ_M = numerics.midplane_bending` is a virtual regularization
+  parameter, not a physical modulus.
 
-## Проверка до расчёта и критерии остановки
+## Pre-run checks and stopping criteria
 
-До генерации/импорта выполняется проверка JSON Schema; неизвестная версия,
-отсутствующее поле, лишнее поле, строка вместо числа, неизвестная единица,
-`NaN`/`Infinity` и несовместимый диапазон отвергаются. Затем выполняются
-связанные проверки:
+Before generation/import the JSON Schema check is performed; an unknown
+version, a missing field, an extra field, a string instead of a number, an
+unknown unit, `NaN`/`Infinity` and an incompatible range are rejected. Then
+the consistency checks are performed:
 
-1. Все пути и `mesh_id` согласованы; ID уникальны и ссылки разрешаются.
-   Треугольники содержат три разных узла, образуют одну связную
-   ориентированную поверхность с двумя внешними петлями. Соседние
-   треугольники используют общее ребро в противоположных направлениях.
-   `boundary` помечает только настоящие свободные рёбра, `interior_loop`
-   только внутренние; в эталоне имена и состав трёх петель обязательны.
-2. Начальные директоры единичны в пределах ошибки чтения и согласованы с
-   закреплениями. Нормали треугольников смотрят внутрь гидрофобной области.
-   Площади положительны; `h_i > h_min`, а не `h_i ≥ 0`.
-3. Средняя поверхность `midplane.json` имеет тот же `mesh_id`, индексы
-   треугольников ссылаются на существующие узлы, треугольники
-   невырождены, согласованно ориентированы и не повторяются.
-4. Проверяются несовместимые жёсткие условия в общей вершине, двойное
-   удержание радиуса, некорректные единичные оси/директоры, условия на
-   отсутствующие группы, `h_min ≥ h0` и отсутствие
-   закрепления шести жёстких мод.
-   В обоих режимах внешние кольца должны соответствовать
-   `geometry.outer_radius` и `geometry.far_field_half_spacing`; горло должно
-   соответствовать `geometry.pore_radius`. Для `generate_pore` начальный
-   профиль строится по `geometry_init.rim_radial_extent`; также проверяется
+1. All paths and `mesh_id` are consistent; IDs are unique and references
+   resolve. Triangles contain three distinct nodes and form one connected
+   oriented surface with two outer loops. Neighboring triangles use the
+   common edge in opposite directions. `boundary` marks only true free edges,
+   `interior_loop` only interior ones; in the reference the names and
+   composition of the three loops are mandatory.
+2. The initial directors are unit to within the reading error and are
+   consistent with the constraints. The triangle normals point into the
+   hydrophobic region. Areas are positive; `h_i > h_min`, and not `h_i ≥ 0`.
+3. The mid surface `midplane.json` has the same `mesh_id`, the triangle
+   indices refer to existing nodes, the triangles are non-degenerate,
+   consistently oriented and not repeated.
+4. The following are checked: incompatible hard conditions at a shared vertex,
+   double holding of the radius, incorrect unit axes/directors, conditions on
+   missing groups, `h_min ≥ h0`, and the absence of
+   constraints on the six rigid modes.
+   In both modes the outer rings must correspond to
+   `geometry.outer_radius` and `geometry.far_field_half_spacing`; the throat must
+   correspond to `geometry.pore_radius`. For `generate_pore` the initial
+   profile is built from `geometry_init.rim_radial_extent`; also checked is
    `geometry.outer_radius > geometry.pore_radius + geometry_init.rim_radial_extent`.
-   Для `import` требуемые граничные группы и значения сверяются с импортированной
-   сеткой и состоянием.
+   For `import` the required boundary groups and values are checked against
+   the imported mesh and state.
 
-`quality = 4√3 A/(l₁²+l₂²+l₃²)` для каждого нейтрального треугольника:
-оно равно 1 у равностороннего и стремится к 0 при вырождении. Условия
-приемлемого результата задаются независимыми полями `tolerances`:
+`quality = 4√3 A/(l₁²+l₂²+l₃²)` for each neutral triangle:
+it equals 1 for an equilateral one and tends to 0 upon degeneration. The
+conditions of an acceptable result are set by the independent `tolerances`
+fields:
 
-| Поле допуска | Диагностика и критерий |
+| Tolerance field | Diagnostic and criterion |
 | --- | --- |
-| `force` (kT/nm) | Максимальная норма редуцированного градиента по свободным координатам ≤ допуск. |
-| `director_torque` (kT) | Максимальная норма градиента, касательного к сфере единичного директора, ≤ допуск. |
-| `director_unit` (1) | `max_i ||n_i|−1| ≤` допуск. |
-| `boundary_position` (nm) | Максимальная невязка фиксированных координат ≤ допуск. |
-| `boundary_director_angle` (rad) | Максимальный угол с заданным директором ≤ допуск. |
-| `boundary_radius` (nm) | Максимальная невязка радиуса и осевой координаты `fix_cylindrical` ≤ допуск. |
-| `thickness_margin` (nm) | `min_i(h_i−h_min) ≥` положительный запас. |
-| `min_triangle_quality` (1) | `min_T quality_T ≥` порог. |
-| `contact_gap` (nm) | `max_i |g_i| ≤` допуск контакта концов хвостов со средней поверхностью. |
+| `force` (kT/nm) | Maximum norm of the reduced gradient over the free coordinates ≤ tolerance. |
+| `director_torque` (kT) | Maximum norm of the gradient tangent to the sphere of the unit director ≤ tolerance. |
+| `director_unit` (1) | `max_i ||n_i|−1| ≤` tolerance. |
+| `boundary_position` (nm) | Maximum residual of the fixed coordinates ≤ tolerance. |
+| `boundary_director_angle` (rad) | Maximum angle with the prescribed director ≤ tolerance. |
+| `boundary_radius` (nm) | Maximum residual of the radius and of the axial coordinate of `fix_cylindrical` ≤ tolerance. |
+| `thickness_margin` (nm) | `min_i(h_i−h_min) ≥` positive margin. |
+| `min_triangle_quality` (1) | `min_T quality_T ≥` threshold. |
+| `contact_gap` (nm) | `max_i |g_i| ≤` tolerance of the contact of the tail ends with the mid surface. |
 
-Диагностики без допуска (только запись в каждом checkpoint):
-`tail_fold_count`, `tail_fold_area` — складки концов хвостов одного
-монослоя: число треугольников, у которых ориентированная площадь
-терминального треугольника `Y`, спроецированная на нормаль средней
-поверхности `M` (направленную как нейтральная грань, `Midplane.leaflet_normals`),
-меньше `−0.1 A_T`, и суммарная отрицательная площадь в nm²; `lipid_scale` и
+Diagnostics without a tolerance (recorded only, in each checkpoint):
+`tail_fold_count`, `tail_fold_area` are folds of the tail ends of one
+monolayer: the number of triangles for which the oriented area of the
+terminal triangle `Y`, projected onto the normal of the mid surface `M`
+(directed like the neutral face, `Midplane.leaflet_normals`), is
+less than `−0.1 A_T`, and the total negative area in nm²; `lipid_scale` and
 `contact_rho`.
 
-В эталонной конфигурации допуски равны: `force` `0.03 kT/nm`,
+In the reference configuration the tolerances are: `force` `0.03 kT/nm`,
 `director_torque` `0.03 kT`, `contact_gap` `0.01 nm`,
 `thickness_margin` `10⁻⁴ nm`, `min_triangle_quality` `0.05`.
 
-На **каждом пробном шаге** проверяются `h_i > h_min`,
-`quality_T ≥ min_triangle_quality` и ненулевая длина директора;
-кроме того, смещение каждого узла ограничено долей `0.1` длины его
-кратчайшего стартового ребра (CFL-ограничение шага), чтобы поверхность не
-могла «проскочить» сквозь себя за один шаг. Недопустимый пробный шаг
-уменьшается line search. После каждого внутреннего решения проверяется
-самопересечение **нейтральной** поверхности `X`: `self_intersections` —
-число поперечных пересечений пар треугольников, геодезическое расстояние
-между которыми по стартовой сетке больше `ell_excl` (копланарные
-совпадения и касания не считаются); `intersection_depth_max` — максимальная
-локальная поперечная глубина такого пересечения в nm. Если глубина выросла
-сверх стартовой больше чем на `numerics.delta`, расчёт останавливается с
-причиной `self_intersection_detected` и статусом `failed`. Проверка ведётся
-по `X`, а не по концам хвостов: в сомкнутой поре концы хвостов двух
-монослоёв по построению встречаются на `M`. Остановка с невыполненными
-допусками имеет статус `failed`.
+At **each trial step** `h_i > h_min`, `quality_T ≥ min_triangle_quality` and a
+nonzero director length are checked;
+moreover, the displacement of each node is limited to a fraction `0.1` of the
+length of its shortest starting edge (a CFL limit on the step), so that the
+surface cannot "jump" through itself in one step. An inadmissible trial step
+is reduced by the line search. After each inner solve the self-intersection of
+the **neutral** surface `X` is checked: `self_intersections` is the
+number of transverse intersections of pairs of triangles whose geodesic
+distance on the starting mesh is larger than `ell_excl` (coplanar
+coincidences and touchings are not counted); `intersection_depth_max` is the maximum
+local transverse depth of such an intersection in nm. If the depth has grown
+beyond the starting one by more than `numerics.delta`, the calculation stops
+with the reason `self_intersection_detected` and status `failed`. The check is
+made on `X`, not on the tail ends: in a closed pore the tail ends of the two
+monolayers by construction meet on `M`. A stop with unmet
+tolerances has status `failed`.
 
-## Решатель
+## Solver
 
-Команды `membrane solve <каталог>` и `membrane resume <каталог>` работают
-с уже созданным каталогом `init`. Параметр `--max-iterations-per-stage`
-ограничивает число шагов L-BFGS одного внутреннего решения (по умолчанию
-100). Последовательность стадий — `STAGES` в `src/membrane/optimizer.py`:
+The commands `membrane solve <directory>` and `membrane resume <directory>`
+work with an already created `init` directory. The parameter
+`--max-iterations-per-stage` limits the number of L-BFGS steps of one inner
+solve (100 by default). The sequence of stages is `STAGES` in
+`src/membrane/optimizer.py`:
 `contact` (`w_mesh=1`, `ρ=contact_rho0`), `tighten` (`w_mesh=1`,
-`ρ=contact_rho`), `mesh_relax` (`w_mesh=1`, `ρ=contact_rho`); каждая
-стадия — внешний цикл контакта до `contact_max_outer` итераций; в эталоне
-`contact_rho0 = 10`, `contact_rho = 100 kT/nm⁴`, `contact_max_outer = 6`.
-Внешний цикл стадии заканчивается раньше, если выполнены все допуски или
-внутреннее решение не приняло ни одного шага. Внутреннее решение — L-BFGS
-(история 10 пар) с поиском шага Армихо по всем переменным `X`, `n`, `w`,
-`s`; оно останавливается при выполнении допусков `force` и
-`director_torque` или по лимиту итераций. Остановка внутреннего решения не
-прерывает расчёт: состояние и множители передаются следующей стадии, а
-итоговый статус определяется по последнему checkpoint. После каждой стадии
-сохраняется состояние (с `contact_lambda`, `midplane_w`, `lipid_scale`) и
-запись траектории.
-Фактический вес регуляризации на стадии равен
-`γ = 0.1 k_t w_mesh numerics.mesh_regularization_scale` (конформная энергия формы треугольников, см. численную схему); множитель не меняет
-ни толщину, ни физические члены энергии. Изменение этого веса позволяет
-проверить, не определяется ли полученная форма численной калибровкой сетки.
+`ρ=contact_rho`), `mesh_relax` (`w_mesh=1`, `ρ=contact_rho`); each
+stage is an outer contact loop of up to `contact_max_outer` iterations; in the
+reference `contact_rho0 = 10`, `contact_rho = 100 kT/nm⁴`,
+`contact_max_outer = 6`.
+The outer loop of a stage ends earlier if all tolerances are met or the inner
+solve has accepted no step. The inner solve is L-BFGS
+(history of 10 pairs) with an Armijo line search over all variables `X`, `n`,
+`w`, `s`; it stops when the `force` and `director_torque` tolerances are met
+or at the iteration limit. A stop of the inner solve does not interrupt the
+calculation: the state and the multipliers are passed to the next stage, and
+the final status is determined from the last checkpoint. After each stage the
+state (with `contact_lambda`, `midplane_w`, `lipid_scale`) and a trajectory
+record are saved.
+The actual regularization weight at a stage equals
+`γ = 0.1 k_t w_mesh numerics.mesh_regularization_scale` (the conformal energy of the triangle shape, see the numerical scheme); the multiplier changes
+neither the thickness nor the physical energy terms. Changing this weight
+makes it possible to check whether the obtained shape is determined by the
+numerical calibration of the mesh.
 
-`resume` читает и заново проверяет последнее сохранённое состояние вместе с
-`reference.json`; повреждённое вычисленное поле отвергается. Штатный расчёт
-не переписывает опорный файл, но формат версии 3 не содержит его контрольной
-суммы и не доказывает отсутствие внешнего изменения.
-После `running` или `interrupted` продолжение начинается со стадии,
-следующей за последним записанным checkpoint: незаписанные итерации
-прерванной стадии не считаются выполненными. После `failed` повторяется
-последняя записанная стадия, чтобы дать ей больший бюджет итераций.
-Финальная стадия при необходимости повторяется. История L-BFGS
-сбрасывается в начале каждой стадии, а директоры перенормируются, поэтому
-продолжение с checkpoint повторяет непрерывный путь (с точностью до
-округления).
+`resume` reads and rechecks the last saved state together with
+`reference.json`; a corrupted computed field is rejected. A normal calculation
+does not rewrite the reference file, but the version 3 format does not contain
+its checksum and does not prove the absence of an external modification.
+After `running` or `interrupted` the continuation starts with the stage
+following the last recorded checkpoint: unrecorded iterations of the
+interrupted stage are not considered performed. After `failed` the last
+recorded stage is repeated to give it a larger iteration budget.
+The final stage is repeated if necessary. The L-BFGS history is reset at the
+beginning of each stage, and the directors are renormalized, so a continuation
+from a checkpoint repeats the continuous path (up to rounding).
 
-Опциональный флаг `--trace-iterations` добавляет файл
-`optimizer_trace.jsonl`. Каждая строка — отдельный JSON-объект с полем
-`event`: `run_start`, `stage_start`, `iteration` (после каждого принятого
-шага), `line_search_failed`, `contact_outer` (после каждой внешней
-итерации: `outer_iteration`, `contact_rho`, `contact_gap_max`,
-`energy_physical`), `stage_end`, `run_end`. Запись `iteration` содержит
-номер итерации на стадии, длину шага line search `alpha`, тип направления
-(`lbfgs` или `steepest`), число проверок line search, норму шага,
-максимальное смещение узла, максимальный поворот директора, изменение
-энергии, целевую энергию `energy_total`, физическую энергию
-`energy_physical`, `force_max`, `director_torque_max`, `contact_rho`,
-`contact_gap_max`, `lipid_scale` и KKT-остатки. Записи при возобновлении
-добавляются, поэтому номера итераций внутри стадии отсчитываются заново
-после каждого маркера `run_start`. В эталоне с линейным законом толщины
-`energy_physical` равна `membrane_excess + stretch + tension`.
+The optional flag `--trace-iterations` adds the file
+`optimizer_trace.jsonl`. Each line is a separate JSON object with the field
+`event`: `run_start`, `stage_start`, `iteration` (after each accepted
+step), `line_search_failed`, `contact_outer` (after each outer
+iteration: `outer_iteration`, `contact_rho`, `contact_gap_max`,
+`energy_physical`), `stage_end`, `run_end`. The `iteration` record contains
+the iteration number within the stage, the line-search step length `alpha`,
+the direction type (`lbfgs` or `steepest`), the number of line-search
+evaluations, the step norm, the maximum node displacement, the maximum
+director rotation, the energy change, the objective energy `energy_total`, the
+physical energy `energy_physical`, `force_max`, `director_torque_max`,
+`contact_rho`, `contact_gap_max`, `lipid_scale` and the KKT residuals. Records
+are appended on resume, so the iteration numbers within a stage are counted
+anew after each `run_start` marker. In the reference with the linear
+thickness law `energy_physical` equals `membrane_excess + stretch + tension`.
 
-`trajectory.status` — строгий критерий: все допуски `tolerances` на
-последнем checkpoint стадии `mesh_relax`. `trajectory.kkt` записывается
-в конце запуска: остатки `force_max` и `director_torque_max`, пересчитанные
-по градиенту в финальном состоянии, и статус `converged`/`failed` по тем
-же допускам; `not_evaluated` означает, что стадия `mesh_relax` ещё не
-достигнута. При `failed` к `stop_reason` добавляется список невыполненных
-допусков (`unmet: ...`).
+`trajectory.status` is a strict criterion: all `tolerances` on the
+last checkpoint of the `mesh_relax` stage. `trajectory.kkt` is written
+at the end of a run: the residuals `force_max` and `director_torque_max`,
+recomputed from the gradient in the final state, and the status
+`converged`/`failed` by the same tolerances; `not_evaluated` means that the
+`mesh_relax` stage has not yet been reached. For `failed` the list of unmet
+tolerances (`unmet: ...`) is appended to `stop_reason`.
 
-Эталонная пора `r_p = 2 nm` с конфигурацией
-[reference_pore.json](../examples/reference_pore.json) на сетке 20/32/96
-сходится (`converged`) примерно за 50 s; `F_phys ≈ 73 kT`, предел при
-сгущении сетки `≈ 72.6 kT`, линейное натяжение края `≈ 39 pN` (до
-исправления знака `J0` 2026-10-28 — 15.6 kT и 14 pN). Методика,
-сеточная сходимость и проверки чувствительности к регуляризациям — в
-[журнале оптимизации](../development/optimization_log.md).
+The reference pore `r_p = 2 nm` with the configuration
+[reference_pore.json](../examples/reference_pore.json) on the 20/32/96 mesh
+converges (`converged`) in about 50 s; `F_phys ≈ 73 kT`, the limit under mesh
+refinement `≈ 72.6 kT`, the edge line tension `≈ 39 pN` (before the
+`J0` sign fix of 2026-10-28 it was 15.6 kT and 14 pN). The methodology,
+mesh convergence and sensitivity checks with respect to the regularizations
+are in the [optimization log](../development/optimization_log.md).

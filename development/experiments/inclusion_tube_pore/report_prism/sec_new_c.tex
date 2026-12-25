@@ -1,19 +1,20 @@
-\section{Трубка с порой в стенке}\label{sec:tube}
-Постановка прежних пилотов: бездефектная трубка со свободными радиусами концов, $\sigma_m=B/R^2$ (для $R=5$~нм $R_{\rm act}\approx4.55$~нм), пора радиуса $r_p$ в стенке, свободный радиус трубки на горле $R_t$,
-кромка $1.5$ или $3$~нм. Базовая трубка без поры считается тем же законом; $\Delta F=F_{\rm pore}-F_{\rm tube}$. Допуск $0.003$, холодный старт. Закон \texttt{prism}: $k_v=0$ ($R=5$), $k_v=30$ ($R=9$) и $k_v=100$ ($R=5$ и $R=9$). Из шести расчётов с $k_v=100$ завершены два ($R=5$, $r_p=3$, кромка $1.5$; $R=9$, $r_p=1.5$);
-четыре ($R=5$: $r_p=2$ с кромкой $1.5$ и $3$, $r_p=3$ с кромкой $3$; $R=9$: $r_p=2$) на момент составления отчёта идут более двух часов без завершения и в таблицу не входят.
+% English translation of sec_new_c_ru.tex (Russian original is the master; translated 2026-12-25).
+\section{Tube with a pore in the wall}\label{sec:tube}
+The setup of the earlier pilots: a defect-free tube with free end radii, $\sigma_m=B/R^2$ (for $R=5$~nm $R_{\rm act}\approx4.55$~nm), a pore of radius $r_p$ in the wall, the free tube radius at the throat $R_t$,
+edge $1.5$ or $3$~nm. The base tube without a pore is computed with the same law; $\Delta F=F_{\rm pore}-F_{\rm tube}$. Tolerance $0.003$, cold start. The \texttt{prism} law: $k_v=0$ ($R=5$), $k_v=30$ ($R=9$) and $k_v=100$ ($R=5$ and $R=9$). Of the six runs with $k_v=100$, two are finished ($R=5$, $r_p=3$, edge $1.5$; $R=9$, $r_p=1.5$);
+four ($R=5$: $r_p=2$ with edge $1.5$ and $3$, $r_p=3$ with edge $3$; $R=9$: $r_p=2$) have been running for more than two hours at the time of writing without finishing and are not included in the table.
 \begin{table}[H]\centering\small
 \resizebox{\textwidth}{!}{\input{tables/tab_tube.tex}}
-\caption{Трубка с порой, DOPC. $\Delta F$ в скобках~--- состояние не принято (справочно). Базовые трубки без поры: $F=1170.6$ (\texttt{linear}, $R=5$), $1173.9$ (\texttt{prism}), $643.5$ (\texttt{linear}, $R=9$), $643.4$ (\texttt{prism}); базовые трубки \texttt{prism} без регуляризации и с $k_v=30,100$ совпадают в пределах $0.5$~kT.}\label{tab:tube}
+\caption{Tube with a pore, DOPC. $\Delta F$ in parentheses~--- the state is not accepted (for reference). Base tubes without a pore: $F=1170.6$ (\texttt{linear}, $R=5$), $1173.9$ (\texttt{prism}), $643.5$ (\texttt{linear}, $R=9$), $643.4$ (\texttt{prism}); the base \texttt{prism} tubes without regularization and with $k_v=30,100$ agree within $0.5$~kT.}\label{tab:tube}
 \end{table}
-\paragraph{Что видно.}
+\paragraph{Observations.}
 \begin{itemize}
-\item \texttt{linear} на $R=5$~нм не сходится ни в одном из четырёх вариантов (зазор контакта до $0.17$~нм, сотни свёрнутых граней). Это согласуется с прежним пилотом. На $R=9$~нм \texttt{linear} принят по мягкому критерию (зазор $0.005$~нм, сила $0.015$) при $r_p=1.5$ и $2$~нм:
-$\Delta F=25.5$ и $36.2$~kT (строгий статус <<failed>>: остановка линейного поиска в \texttt{mesh\_relax}).
-\item \texttt{prism} на трубке с порой \emph{не сошёлся} ни в одном из восьми завершённых расчётов ($R=5$: $k_v=0$ четыре, $k_v=100$ один; $R=9$: $k_v=30$ два, $k_v=100$ один). Остаточные величины: зазор контакта $0.13$--$0.53$~нм (допуск $0.05$), невязка объёма узла $0.02$--$0.13$~нм (допуск $0.01$),
-минимальный якобиан призмы $0.04$--$0.06$ при $j_{\min}=0.1$, $350$--$1150$ вывернутых или свёрнутых граней. Останов: <<Trial thickness violates $h_{\min}$>>. Это те же симптомы, что у \texttt{curved} в \texttt{tube\_pore\_closure\_problem.md}: на горле, где седловая форма
-пересекает цилиндр, одновременно не выполняются точный объём колонки, замыкание на $M$ и ограничение якобиана.
-\item Регуляризация $k_v$ ($30$ и $100$ в трёх завершённых расчётах) этого не меняет; в двух состояниях с $k_v=100$ максимальное отклонение объёма грани $9$ и $14\,\%$, то есть оно велико именно в неудачных расчётах. Вероятно, причина отказа не шахматная мода, а геометрия замыкания, унаследованная \texttt{prism} от \texttt{curved} (общие $\mathbf Y$, $M$ и призмы); это объяснение согласуется с симптомами, но отдельно не проверено (например, ослаблением замыкания).
+\item \texttt{linear} at $R=5$~nm does not converge in any of the four variants (contact gap up to $0.17$~nm, hundreds of folded faces). This agrees with the earlier pilot. At $R=9$~nm \texttt{linear} is accepted by the soft criterion (gap $0.005$~nm, force $0.015$) at $r_p=1.5$ and $2$~nm:
+$\Delta F=25.5$ and $36.2$~kT (strict status ``failed'': the line search stops in \texttt{mesh\_relax}).
+\item \texttt{prism} on the tube with a pore \emph{did not converge} in any of the eight completed runs ($R=5$: $k_v=0$ four, $k_v=100$ one; $R=9$: $k_v=30$ two, $k_v=100$ one). Residual quantities: contact gap $0.13$--$0.53$~nm (tolerance $0.05$), node volume residual $0.02$--$0.13$~nm (tolerance $0.01$),
+minimal prism Jacobian $0.04$--$0.06$ at $j_{\min}=0.1$, $350$--$1150$ inverted or folded faces. Stop: ``Trial thickness violates $h_{\min}$''. These are the same symptoms as for \texttt{curved} in \texttt{tube\_pore\_closure\_problem.md}: at the throat, where the saddle shape
+intersects the cylinder, the exact column volume, the closure on $M$ and the Jacobian constraint are not satisfied simultaneously.
+\item The regularization $k_v$ ($30$ and $100$ in three completed runs) does not change this; in two states with $k_v=100$ the maximal deviation of the face volume is $9$ and $14\,\%$, i.e.\ it is large precisely in the failed runs. Probably the cause of the failure is not the checkerboard mode but the closure geometry inherited by \texttt{prism} from \texttt{curved} (common $\mathbf Y$, $M$ and prisms); this explanation agrees with the symptoms but has not been checked separately (e.g.\ by weakening the closure).
 \end{itemize}
-\paragraph{Вывод.} Закон \texttt{prism} решает проблему дефицита объёма на плоской поре (раздел~\ref{sec:flat}), но не решает проблему трубки с порой: пока она остаётся открытой, как и для \texttt{curved}. Варианты решения (ослабление замыкания у горла, зона пула объёмов, смещение $M$, см. \texttt{development/tube\_pore\_closure\_problem.md})
-не пробовались. Для задачи про трубку остаётся запасной путь~--- \texttt{linear} при $R\approx9$~нм, но на нём дефицит объёма остаётся ($\approx30\,\%$ на горле плоской поры).
+\paragraph{Conclusion.} The \texttt{prism} law solves the volume-deficit problem on the flat pore (Section~\ref{sec:flat}) but does not solve the problem of the tube with a pore: as for \texttt{curved}, it remains open. Possible solutions (weakening the closure at the throat, a volume-pool zone, shifting $M$, see \texttt{development/tube\_pore\_closure\_problem.md})
+have not been tried. For the tube problem the fallback is \texttt{linear} at $R\approx9$~nm, but there the volume deficit remains ($\approx30\,\%$ at the throat of the flat pore).

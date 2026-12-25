@@ -42,7 +42,7 @@ P = {(r["r"], r["dh"]): r["F_phys"] for r in scan if r["accepted"]}
 R = [5.0, 4.0, 3.0, 2.5, 2.0, 1.5, 1.25, 1.0, 0.75, 0.5]
 DH = [-0.6, -0.4, -0.2, 0.0, 0.2, 0.4, 0.6]
 with open(T / "tab_scan.tex", "w") as o:
-    o.write("\\begin{tabular}{r" + "r" * len(DH) + "}\n\\toprule\n$r_{\\rm inc}$, нм & " + " & ".join(f"${d:+.1f}$" for d in DH) + " \\\\\n\\midrule\n")
+    o.write("\\begin{tabular}{r" + "r" * len(DH) + "}\n\\toprule\n$r_{\\rm inc}$, nm & " + " & ".join(f"${d:+.1f}$" for d in DH) + " \\\\\n\\midrule\n")
     for r in R:
         o.write(f"{r:g} & " + " & ".join(f2(P.get((r, d))) for d in DH) + " \\\\\n")
     o.write("\\bottomrule\n\\end{tabular}\n")
@@ -68,7 +68,7 @@ for law in ("linear", "curved", "prism"):
                     fh.write(f"{r} {f:.4f}\n")
 # effective line tension, r in [3, 5]
 with open(T / "tab_slope.tex", "w") as o:
-    o.write("\\begin{tabular}{r" + "r" * len(DH) + "}\n\\toprule\n закон & " + " & ".join(f"${d:+.1f}$" for d in DH) + " \\\\\n\\midrule\n")
+    o.write("\\begin{tabular}{r" + "r" * len(DH) + "}\n\\toprule\n law & " + " & ".join(f"${d:+.1f}$" for d in DH) + " \\\\\n\\midrule\n")
     for law in ("linear", "curved", "prism"):
         cells = []
         for d in DH:
@@ -92,10 +92,10 @@ incl = export("incl", "incl_check", ["dh", "name", "kv", "mesh", "decay"])
 base = {0.4: 0.0020614858915743994, 0.6: 3.1178282351748305}
 rows = {(r["dh"], r["name"]): r for r in incl if r["accepted"]}
 with open(T / "tab_incl.tex", "w") as o:
-    o.write("\\begin{tabular}{lrrrr}\n\\toprule\n вариант & $F(+0.4)$ & $\\max|V_T/V_{\\rm nom}-1|$ & $F(+0.6)$ & $\\max|V_T/V_{\\rm nom}-1|$ \\\\\n\\midrule\n")
-    names = [("base", "базовый ($na{=}96$, $R_{\\rm out}{=}25$, $k_v{=}100$)"), ("na64", "$na=64$"), ("na128", "$na=128$"), ("na160", "$na=160$"),
-             ("radial", "шаг у стенки $0.05$--$0.5$"), ("rout18", "$R_{\\rm out}=18$"), ("rout40", "$R_{\\rm out}=40$"),
-             ("kv30", "$k_v=30$"), ("kv300", "$k_v=300$"), ("lam0.7", "старт $\\lambda=0.7$"), ("lam3.0", "старт $\\lambda=3.0$")]
+    o.write("\\begin{tabular}{lrrrr}\n\\toprule\n variant & $F(+0.4)$ & $\\max|V_T/V_{\\rm nom}-1|$ & $F(+0.6)$ & $\\max|V_T/V_{\\rm nom}-1|$ \\\\\n\\midrule\n")
+    names = [("base", "base ($na{=}96$, $R_{\\rm out}{=}25$, $k_v{=}100$)"), ("na64", "$na=64$"), ("na128", "$na=128$"), ("na160", "$na=160$"),
+             ("radial", "wall step $0.05$--$0.5$"), ("rout18", "$R_{\\rm out}=18$"), ("rout40", "$R_{\\rm out}=40$"),
+             ("kv30", "$k_v=30$"), ("kv300", "$k_v=300$"), ("lam0.7", "start $\\lambda=0.7$"), ("lam3.0", "start $\\lambda=3.0$")]
     vals = {0.4: [], 0.6: []}
     for key, lab in names:
         cells = []
@@ -106,12 +106,12 @@ with open(T / "tab_incl.tex", "w") as o:
                 vals[d].append(r["F_phys"])
         o.write(f"{lab} & " + " & ".join(cells) + " \\\\\n")
     o.write("\\midrule\n")
-    for lab, fn in (("минимум", np.min), ("максимум", np.max), ("разброс (макс$-$мин)", lambda v: np.max(v) - np.min(v))):
+    for lab, fn in (("minimum", np.min), ("maximum", np.max), ("spread (max$-$min)", lambda v: np.max(v) - np.min(v))):
         o.write(f"{lab} & {f2(fn(vals[0.4]), 3)} & & {f2(fn(vals[0.6]), 2)} & \\\\\n")
     o.write("\\bottomrule\n\\end{tabular}\n")
     o.write("% control points\n")
 with open(T / "tab_incl_ctrl.tex", "w") as o:
-    o.write("\\begin{tabular}{lrr}\n\\toprule\n $\\Delta H$, нм & база ($na{=}96$, $R_{\\rm out}{=}25$) & $na{=}128$ / $R_{\\rm out}{=}40$ \\\\\n\\midrule\n")
+    o.write("\\begin{tabular}{lrr}\n\\toprule\n $\\Delta H$, nm & base ($na{=}96$, $R_{\\rm out}{=}25$) & $na{=}128$ / $R_{\\rm out}{=}40$ \\\\\n\\midrule\n")
     o.write(f"$0.0$ & $-1.580$ & ${rows[(0.0,'na128')]['F_phys']:.3f}$ / ${rows[(0.0,'rout40')]['F_phys']:.3f}$ \\\\\n")
     o.write(f"$-0.6$ & $9.663$ & ${rows[(-0.6,'na128')]['F_phys']:.3f}$ / ${rows[(-0.6,'rout40')]['F_phys']:.3f}$ \\\\\n")
     o.write("\\bottomrule\n\\end{tabular}\n")
@@ -119,12 +119,12 @@ with open(T / "tab_incl_ctrl.tex", "w") as o:
 # ---------------------------------------------------------------- flat pore
 flat = export("flat", "flat", ["law", "rp", "kb", "kv"])
 with open(T / "tab_flat.tex", "w") as o:
-    o.write("\\begin{tabular}{llrrrrrr}\n\\toprule\n закон & $r_p$, нм & $F$, kT & принят & $\\max|V_T/V_{\\rm nom}-1|$ & $E_{k_v}$, kT & время, с & примечание \\\\\n\\midrule\n")
+    o.write("\\begin{tabular}{llrrrrrr}\n\\toprule\n law & $r_p$, nm & $F$, kT & accepted & $\\max|V_T/V_{\\rm nom}-1|$ & $E_{k_v}$, kT & time, s & note \\\\\n\\midrule\n")
     for r in sorted(flat, key=lambda r: (r["rp"], r["law"], r.get("kb") or 0, r.get("kv") if r.get("kv") is not None else -1)):
         lab = r["law"] + (f" $k_b{{=}}{r['kb']:g}$" if r.get("kb") else "") + (f" $k_v{{=}}{r['kv']:g}$" if r.get("kv") is not None else "")
         fb = (PC / "flat" / (r["tag"] + "_fb" ) / "row.json").exists()
-        note = ("по контакту не сошёлся" if not r["accepted"] else "") + ("; " if fb and not r["accepted"] else "") + ("после повтора (focus\\_min 0.01)" if fb else "")
-        o.write(f"\\texttt{{{lab.split()[0]}}} {' '.join(lab.split()[1:])} & {r['rp']:g} & {f2(r['F_phys'])} & {'да' if r['accepted'] else 'нет'} & "
+        note = ("did not converge on contact" if not r["accepted"] else "") + ("; " if fb and not r["accepted"] else "") + ("after retry (focus\\_min 0.01)" if fb else "")
+        o.write(f"\\texttt{{{lab.split()[0]}}} {' '.join(lab.split()[1:])} & {r['rp']:g} & {f2(r['F_phys'])} & {'yes' if r['accepted'] else 'no'} & "
                 f"{f2(r.get('fv_dev'), 3)} & {f2(r.get('E_fv'), 2)} & {r['time_s'] or 0:.0f} & {note} \\\\\n")
     o.write("\\bottomrule\n\\end{tabular}\n")
 
@@ -132,12 +132,12 @@ with open(T / "tab_flat.tex", "w") as o:
 tube = export("tube", "tube", ["law", "kv", "R", "rp", "ext"]) + export("tube9", "tube9", ["law", "kv", "R", "rp", "ext"])
 base = {(r["law"], r.get("kv"), r["R"]): r["F_phys"] for r in tube if r.get("rp") is None and r["accepted"]}
 with open(T / "tab_tube.tex", "w") as o:
-    o.write("\\begin{tabular}{lrrrrrrl}\n\\toprule\n закон & $R$, нм & $r_p$, нм & кромка, нм & $\\Delta F$, kT & принят & $\\max|V_T/V_{\\rm nom}-1|$ & причина отказа \\\\\n\\midrule\n")
+    o.write("\\begin{tabular}{lrrrrrrl}\n\\toprule\n law & $R$, nm & $r_p$, nm & edge, nm & $\\Delta F$, kT & accepted & $\\max|V_T/V_{\\rm nom}-1|$ & failure reason \\\\\n\\midrule\n")
     for r in sorted((r for r in tube if r.get("rp") is not None), key=lambda r: (r["R"], r["law"], r.get("kv") or 0, r["rp"], r.get("ext", 1.5))):
         lab = f"\\texttt{{{r['law']}}}" + (f" $k_v{{=}}{r['kv']:g}$" if r.get("kv") else "")
         b = base.get((r["law"], r.get("kv"), r["R"]))
         dF = None if b is None or r["F_phys"] is None else r["F_phys"] - b
         why = str(r.get("reason") or "").replace("failed: ", "").replace("_", " ")[:48]
-        o.write(f"{lab} & {r['R']:g} & {r['rp']:g} & {r.get('ext', 1.5):g} & {f2(dF) if r['accepted'] or dF is None else '(' + f2(dF) + ')'} & {'да' if r['accepted'] else 'нет'} & {f2(r.get('fv_dev'), 3)} & {why} \\\\\n")
+        o.write(f"{lab} & {r['R']:g} & {r['rp']:g} & {r.get('ext', 1.5):g} & {f2(dF) if r['accepted'] or dF is None else '(' + f2(dF) + ')'} & {'yes' if r['accepted'] else 'no'} & {f2(r.get('fv_dev'), 3)} & {why} \\\\\n")
     o.write("\\bottomrule\n\\end{tabular}\n")
 print("flat", len(flat), "tube", len(tube))

@@ -75,14 +75,14 @@ for dh in DH:
 
 def table_grid(name, cell):
     with open(HERE / "tables" / name, "w") as o:
-        o.write("\\begin{tabular}{@{}r" + "@{\\hspace{4pt}}r" * len(DH) + "@{}}\n\\toprule\n$r_{\\rm inc}$, нм & " + " & ".join(f"${d}$" for d in DH) + " \\\\\n\\midrule\n")
+        o.write("\\begin{tabular}{@{}r" + "@{\\hspace{4pt}}r" * len(DH) + "@{}}\n\\toprule\n$r_{\\rm inc}$, nm & " + " & ".join(f"${d}$" for d in DH) + " \\\\\n\\midrule\n")
         for r in R:
             o.write(f"{r} & " + " & ".join(cell(dh, r) for dh in DH) + " \\\\\n")
         o.write("\\bottomrule\n\\end{tabular}\n")
 
 with open(HERE / "tables" / "tab_comp.tex", "w") as o:
-    o.write("\\begin{tabular}{rrrrrrrr}\n\\toprule\n$\\Delta H$, нм & \\multicolumn{3}{c}{\\texttt{linear}} & \\multicolumn{4}{c}{\\texttt{curved}} \\\\\n"
-            "\\cmidrule(lr){2-4}\\cmidrule(lr){5-8}\n & $F_{\\rm phys}$ & сплей+наклон & растяж. & $F_{\\rm phys}$ & сплей+наклон & растяж. & изгиб хв. \\\\\n\\midrule\n")
+    o.write("\\begin{tabular}{rrrrrrrr}\n\\toprule\n$\\Delta H$, nm & \\multicolumn{3}{c}{\\texttt{linear}} & \\multicolumn{4}{c}{\\texttt{curved}} \\\\\n"
+            "\\cmidrule(lr){2-4}\\cmidrule(lr){5-8}\n & $F_{\\rm phys}$ & splay+tilt & stretch. & $F_{\\rm phys}$ & splay+tilt & stretch. & tail bend. \\\\\n\\midrule\n")
     for dh in DH:
         r = "2.0"
         o.write(f"${dh}$ & {f('linear',dh,r):.2f} & {f('linear',dh,r,'membrane_excess'):.2f} & {f('linear',dh,r,'stretch'):.3f} & "
@@ -102,15 +102,15 @@ for law in ("linear", "curved"):
 # ---- dH = 0: balance of the energy in the 1D model (vertical table)
 dc = {float(x["r_inc"]): x for x in csv.DictReader(open(HERE / "data" / "dh0_decomposition_1d.csv"))}
 with open(HERE / "tables" / "tab_dh0_v.tex", "w") as o:
-    o.write("\\begin{tabular}{lrr}\n\\toprule\n слагаемое, kT & $r_{\\rm inc}=2$~нм & $r_{\\rm inc}=5$~нм \\\\\n\\midrule\n")
-    rows_v = [("изгиб, квадратичный член $\\tfrac{B}{2}\\!\\int\\! J_{\\mathbf n}^2\\,dA_0$", "bend_quad"),
-              ("изгиб, линейный член $-BJ_0\\!\\int\\! J_{\\mathbf n}\\,dA_0$", "bend_linear"),
-              ("наклон", "tilt"), ("растяжение", "stretch")]
+    o.write("\\begin{tabular}{lrr}\n\\toprule\n term, kT & $r_{\\rm inc}=2$~nm & $r_{\\rm inc}=5$~nm \\\\\n\\midrule\n")
+    rows_v = [("bending, quadratic term $\\tfrac{B}{2}\\!\\int\\! J_{\\mathbf n}^2\\,dA_0$", "bend_quad"),
+              ("bending, linear term $-BJ_0\\!\\int\\! J_{\\mathbf n}\\,dA_0$", "bend_linear"),
+              ("tilt", "tilt"), ("stretching", "stretch")]
     for name, k in rows_v:
         o.write(f"{name} & {float(dc[2.0][k]):+.2f} & {float(dc[5.0][k]):+.2f} \\\\\n")
-    o.write("\\midrule\n\\textbf{итого} $F$ & " + f"$\\mathbf{{{float(dc[2.0]['F']):+.2f}}}$ & $\\mathbf{{{float(dc[5.0]['F']):+.2f}}}$ \\\\\n\\midrule\n")
-    o.write(f"директор на стенке $n_\\rho(r_{{\\rm inc}})$ & {float(dc[2.0]['n_wall']):+.3f} & {float(dc[5.0]['n_wall']):+.3f} \\\\\n")
-    o.write(f"оценка линейного члена $-2BJ_0\\cdot2\\pi r_{{\\rm inc}}\\,n_\\rho$ & {float(dc[2.0]['wall_flux_estimate']):+.2f} & {float(dc[5.0]['wall_flux_estimate']):+.2f} \\\\\n")
+    o.write("\\midrule\n\\textbf{total} $F$ & " + f"$\\mathbf{{{float(dc[2.0]['F']):+.2f}}}$ & $\\mathbf{{{float(dc[5.0]['F']):+.2f}}}$ \\\\\n\\midrule\n")
+    o.write(f"director at the wall $n_\\rho(r_{{\\rm inc}})$ & {float(dc[2.0]['n_wall']):+.3f} & {float(dc[5.0]['n_wall']):+.3f} \\\\\n")
+    o.write(f"estimate of the linear term $-2BJ_0\\cdot2\\pi r_{{\\rm inc}}\\,n_\\rho$ & {float(dc[2.0]['wall_flux_estimate']):+.2f} & {float(dc[5.0]['wall_flux_estimate']):+.2f} \\\\\n")
     o.write("\\bottomrule\n\\end{tabular}\n")
 conv = list(csv.DictReader(open(D / "inclusion_DOPC_convergence.csv")))
 print("conv max", max(abs(float(x["diff"])) for x in conv if x["diff"]))

@@ -12,14 +12,14 @@ ROOT = HERE.parents[2]
 DATA = HERE / "data"
 OUT = ROOT / "docs" / "akimov_figs"
 OUT.mkdir(parents=True, exist_ok=True)
-NAME = {"ref-0.1": "эталон $J_0=-0.1$", "ref": "эталон $J_0=0$", "ref+0.1": "эталон $J_0=+0.1$",
+NAME = {"ref-0.1": "reference $J_0=-0.1$", "ref": "reference $J_0=0$", "ref+0.1": "reference $J_0=+0.1$",
         "DOPC": "DOPC", "POPC": "POPC", "DMPC": "DMPC"}
 
 def tab_checks():
     rows = json.load(open(DATA / "results.json"))
     scan = {(r["lipid"], r["law"], r["r"]): r for r in rows if r["tag"].startswith("scan_")}
     byt = {r["tag"]: r for r in rows}
-    C = ["\\begin{tabular}{llrrrrr}", "\\toprule", "точка & закон & база & сетка $\\times2$ & сетка $\\times0.5$ & внеш. 12 нм & rim 2 / 4.5 нм \\\\ \\midrule"]
+    C = ["\\begin{tabular}{llrrrrr}", "\\toprule", "point & law & base & mesh $\\times2$ & mesh $\\times0.5$ & outer 12 nm & rim 2 / 4.5 nm \\\\ \\midrule"]
     for lip, r in (("ref", 1.25), ("ref", 2.0), ("DMPC", 2.0), ("DOPC", 1.5)):
         for law in ("linear", "curved"):
             b = scan.get((lip, law, r)) or byt.get(f"s0_ref_{law}_1.5")
@@ -36,7 +36,7 @@ def tab_strip_energy():
     summ = {r["lipid"]: r for r in json.load(open(DATA / "strip_summary.json"))["rows"]}
     pslope = json.load(open(DATA / "paper_slope_all.json"))
     L = ["\\begin{tabular}{lrrrrrrr}", "\\toprule",
-         "набор & статья (фиг.) & модель статьи, наклон & полоса, \\texttt{linear} & полоса, \\texttt{curved} & осес., \\texttt{linear} & осес., \\texttt{curved} & разброс \\texttt{linear}\\textsuperscript{*} \\\\ \\midrule"]
+         "set & paper (fig.) & paper model, slope & strip, \\texttt{linear} & strip, \\texttt{curved} & axisym., \\texttt{linear} & axisym., \\texttt{curved} & spread \\texttt{linear}\\textsuperscript{*} \\\\ \\midrule"]
     for lip in NAME:
         s = summ[lip]; starts = s["strip_linear_all_starts"]
         L.append(f"{NAME[lip]} & {s['paper_fig_pN']:.1f} & {pslope[lip]['gamma_pN']:.1f} & {s['strip_linear_pN']:.1f} & "
@@ -50,11 +50,11 @@ def tab_axi_energy():
     sel = [1.0, 1.5, 2.0, 3.0]
     # the report's table has no curved row for DMPC (open question in the reproduction notes); kept as it is
     NO_CURVED = {"DMPC"}
-    T = ["\\begin{tabular}{llrrrr}", "\\toprule", "набор & модель & " + " & ".join(f"$r={r:g}$" for r in sel) + " \\\\ \\midrule"]
+    T = ["\\begin{tabular}{llrrrr}", "\\toprule", "set & model & " + " & ".join(f"$r={r:g}$" for r in sel) + " \\\\ \\midrule"]
     for i, lip in enumerate(NAME):
-        T.append(f"{NAME[lip]} & статья (оцифровка) & " + " & ".join(
+        T.append(f"{NAME[lip]} & paper (digitized) & " + " & ".join(
             "--" if S.paper(lip, r) is None else f"{S.paper(lip, r):.1f}" for r in sel) + " \\\\")
-        T.append(" & модель статьи ($R_v=r+h$) & " + " & ".join(f"{A['L_rvh'][f'{lip}|{r}']:.1f}" for r in sel) + " \\\\")
+        T.append(" & paper model ($R_v=r+h$) & " + " & ".join(f"{A['L_rvh'][f'{lip}|{r}']:.1f}" for r in sel) + " \\\\")
         T.append(" & \\texttt{linear}, 1D & " + " & ".join(f"{A['lin1d'][f'{lip}|{r}']:.1f}" for r in sel) + " \\\\")
         if lip not in NO_CURVED:
             T.append(" & \\texttt{curved}, 1D & " + " & ".join(f"{A['cur1d'][f'{lip}|{r}']:.1f}" for r in sel) + " \\\\")

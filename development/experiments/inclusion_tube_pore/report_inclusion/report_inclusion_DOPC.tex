@@ -1,4 +1,5 @@
 % !TEX program = xelatex
+% English translation of report_inclusion_DOPC_ru.tex (Russian original is the master; translated 2026-12-25).
 \documentclass[11pt,a4paper]{article}
 \usepackage{fontspec}
 \setmainfont{Droid Serif}
@@ -9,9 +10,9 @@
 \geometry{margin=2.0cm}
 \emergencystretch=4em
 \tolerance=1500
-\title{Цилиндрическое включение в плоском бислое: энергия $\Delta E(r_{\rm inc},\Delta H)$\\
-для DOPC в четырёх вариантах расчёта}
-\author{Задача 1: проверка закона изогнутых хвостов на белковом включении}
+\title{Cylindrical inclusion in a flat bilayer: energy $\Delta E(r_{\rm inc},\Delta H)$\\
+for DOPC in four calculation variants}
+\author{Task 1: testing the curved-tail law on a protein inclusion}
 \date{\textbf{2026-12-20 23:20}}
 
 % colours for the seven mismatch values and styles of the four models
@@ -28,140 +29,140 @@
 \begin{document}
 \maketitle
 
-\section{Цель, обозначения и четыре варианта расчёта}
-Рассчитана энергия деформации плоского бислоя вокруг жёсткого цилиндрического включения (белка) радиуса $r_{\rm inc}$ и
-гидрофобной высоты $H=2h_{\rm eq}+\Delta H$. Здесь $h_0=1.45$~нм~--- толщина гидрофобной части монослоя в ненапряжённом
-состоянии, $h_{\rm eq}$~--- равновесная толщина гидрофобной части монослоя плоской мембраны (при натяжении $\sigma_m=0$
-она равна $h_0$, раздел~\ref{sec:heq}), $\Delta H$~--- рассогласование: при $\Delta H>0$ белок толще мембраны. Натяжение
-$\sigma_m$~--- химический потенциал липида: мембрана обменивается липидами с резервуаром; здесь везде $\sigma_m=0$. Вдали от белка мембрана плоская.
+\section{Aim, notation and the four calculation variants}
+The deformation energy of a flat bilayer around a rigid cylindrical inclusion (protein) of radius $r_{\rm inc}$ and
+hydrophobic height $H=2h_{\rm eq}+\Delta H$ has been computed. Here $h_0=1.45$~nm is the hydrophobic thickness of a monolayer in the unstressed
+state, $h_{\rm eq}$ is the equilibrium hydrophobic thickness of a monolayer of the flat membrane (at tension $\sigma_m=0$
+it equals $h_0$, Section~\ref{sec:heq}), and $\Delta H$ is the mismatch: for $\Delta H>0$ the protein is thicker than the membrane. The tension
+$\sigma_m$ is the chemical potential of a lipid: the membrane exchanges lipids with a reservoir; here $\sigma_m=0$ throughout. Far from the protein the membrane is flat.
 
-\paragraph{Обозначения.} Каждый монослой описывается своей нейтральной поверхностью (поверхностью, на которой изгиб не
-меняет площадь, приходящуюся на липид). $\rho$~--- расстояние до оси белка; $\alpha=(a-a_0)/a_0$~--- относительное изменение
-площади на липид ($a$~--- текущая, $a_0$~--- недеформированная площадь на липид; $\alpha<0$~--- сжатие); $\mathbf n$~---
-директор (единичный вектор вдоль липида от головы к хвосту); $\mathbf N$~--- единичная нормаль к нейтральной поверхности,
-направленная внутрь гидрофобной области; $J_{\mathbf n}=-\nabla_s\!\cdot\!\mathbf n$~--- дивергенция директора вдоль поверхности
-со знаком (сплей; положительна для изгиба мицеллярного типа); $\mathbf X$~--- точка нейтральной поверхности; $h$~--- длина хвоста
-(гидрофобная толщина монослоя); $\mathbf Y=\mathbf X+h\mathbf n$~--- конец хвоста при хвосте вдоль директора; $\theta$~--- угол
-между директором и вертикалью $z$ (для верхнего монослоя вертикаль к хвостам направлена вниз); $M$~--- межмонослойная поверхность, на которой
-лежат концы хвостов обоих монослоёв (здесь плоскость $z=0$). Закон несжимаемости липидного объёма в линейном приближении даёт
-толщину
+\paragraph{Notation.} Each monolayer is described by its own neutral surface (the surface on which bending does not
+change the area per lipid). $\rho$ is the distance to the protein axis; $\alpha=(a-a_0)/a_0$ is the relative change of the
+area per lipid ($a$ is the current and $a_0$ the unstrained area per lipid; $\alpha<0$ means compression); $\mathbf n$ is the
+director (unit vector along the lipid from head to tail); $\mathbf N$ is the unit normal to the neutral surface,
+directed into the hydrophobic region; $J_{\mathbf n}=-\nabla_s\!\cdot\!\mathbf n$ is the signed surface divergence
+of the director (splay; positive for a micelle-like bend); $\mathbf X$ is a point of the neutral surface; $h$ is the tail length
+(hydrophobic thickness of the monolayer); $\mathbf Y=\mathbf X+h\mathbf n$ is the tail end for a tail along the director; $\theta$ is the angle
+between the director and the vertical $z$ (for the upper monolayer the vertical towards the tails points down); $M$ is the inter-monolayer surface on which
+the tail ends of both monolayers lie (here the plane $z=0$). The lipid-volume incompressibility law in the linear approximation gives the
+thickness
 \[
 h_s=h_0-h_0\alpha+\tfrac{h_0^2}{2}J_{\mathbf n}\qquad(J_{\mathbf n}=-\operatorname{div}\mathbf n).
 \]
 
-\paragraph{Четыре варианта расчёта.}
+\paragraph{Four calculation variants.}
 \begin{itemize}
-  \item \texttt{linear}: трёхмерный расчёт на сетке; хвост идёт строго вдоль директора, $\mathbf Y=\mathbf X+h_s\mathbf n$, концы хвостов лежат на $M$;
-  \item \texttt{curved}: трёхмерный расчёт; концы хвостов $\mathbf Y_i$ в узлах $i$~--- независимые переменные на $M$. Объём призмы над узлом
-  равен липидному объёму (связь). Отклонение хвоста от директора штрафуется энергией $\tfrac{k_b}{2}W_i|\mathbf e_i-\mathbf n_i|^2$, где
-  $\mathbf e_i=(\mathbf Y_i-\mathbf X_i)/|\mathbf Y_i-\mathbf X_i|$~--- единичный вектор вдоль хвоста, $W_i$~--- базовая (недеформированная) площадь,
-  приходящаяся на узел, $k_b=13$~kT/нм$^2$~--- жёсткость изгиба хвоста;
-  \item \emph{статья}: одномерная модель, горизонтальная область двухобластной модели Akimov et al. (Sci.~Rep.~7, 12152 (2017), Eqs.~4--5),
-  перенесённая на геометрию белка (раздел~\ref{sec:paper}). Неизвестные~--- радиальная компонента директора $n(\rho)$ и $\alpha(\rho)$. Высота
-  нейтральной поверхности над межмонослойной плоскостью принята равной толщине: $H=h_s$, где $h_s$ из формулы выше и $\operatorname{div}\mathbf n=n'+n/\rho$.
-  Вертикальная область статьи (свободный ободок поры) не используется: стенка белка задаёт граничное условие на $H$;
-  \item \emph{статья+cos}: та же одномерная модель, но высота равна вертикальной проекции хвоста, идущего вдоль директора:
-  $H=h_s\cos\theta=h_s\sqrt{1-n^2}$ ($\sin\theta=n$). В трёхмерных расчётах хвост так и идёт, поэтому этот вариант отличается от \emph{статьи}
-  единственным множителем $\cos\theta$; он введён, чтобы выяснить, откуда берётся расхождение между \emph{статьёй} и \texttt{linear}
-  (раздел~\ref{sec:cmp}). Этот вариант не из статьи.
+  \item \texttt{linear}: three-dimensional mesh calculation; the tail runs strictly along the director, $\mathbf Y=\mathbf X+h_s\mathbf n$, the tail ends lie on $M$;
+  \item \texttt{curved}: three-dimensional calculation; the tail ends $\mathbf Y_i$ at nodes $i$ are independent variables on $M$. The volume of the prism above a node
+  equals the lipid volume (constraint). The deviation of the tail from the director is penalized by the energy $\tfrac{k_b}{2}W_i|\mathbf e_i-\mathbf n_i|^2$, where
+  $\mathbf e_i=(\mathbf Y_i-\mathbf X_i)/|\mathbf Y_i-\mathbf X_i|$ is the unit vector along the tail, $W_i$ is the base (unstrained) area
+  per node, and $k_b=13$~kT/nm$^2$ is the tail bending stiffness;
+  \item \emph{paper}: one-dimensional model, the horizontal region of the two-region model of Akimov et al. (Sci.~Rep.~7, 12152 (2017), Eqs.~4--5),
+  transferred to the protein geometry (Section~\ref{sec:paper}). The unknowns are the radial component of the director $n(\rho)$ and $\alpha(\rho)$. The height
+  of the neutral surface above the inter-monolayer plane is set equal to the thickness: $H=h_s$, with $h_s$ from the formula above and $\operatorname{div}\mathbf n=n'+n/\rho$.
+  The vertical region of the paper (the free rim of the pore) is not used: the protein wall sets the boundary condition on $H$;
+  \item \emph{paper+cos}: the same one-dimensional model, but the height equals the vertical projection of the tail running along the director:
+  $H=h_s\cos\theta=h_s\sqrt{1-n^2}$ ($\sin\theta=n$). In the three-dimensional calculations the tail does run this way, so this variant differs from \emph{paper}
+  only by the factor $\cos\theta$; it was introduced to find out where the discrepancy between \emph{paper} and \texttt{linear} comes from
+  (Section~\ref{sec:cmp}). This variant is not from the paper.
 \end{itemize}
-Сетка параметров: $\Delta H\in\{-0.6,-0.4,-0.2,0,+0.2,+0.4,+0.6\}$~нм, $r_{\rm inc}\in\{5,4,3,2.5,2,1.5,1.25,1,0.75,0.5\}$~нм, итого
-$140$ точек на каждый вариант. Теоретических значений для сравнения пока нет, поэтому сравниваются варианты между собой.
+Parameter grid: $\Delta H\in\{-0.6,-0.4,-0.2,0,+0.2,+0.4,+0.6\}$~nm, $r_{\rm inc}\in\{5,4,3,2.5,2,1.5,1.25,1,0.75,0.5\}$~nm, in total
+$140$ points per variant. There are no theoretical values to compare with yet, so the variants are compared with each other.
 
-\section{Модель}
-\paragraph{Функционал.} Все плотности деформаций интегрируются по базовой (недеформированной, липидной) площади $dA_0=dA/(1+\alpha)$, а не по
-текущей площади $dA$. Для одного монослоя
+\section{Model}
+\paragraph{Functional.} All deformation densities are integrated over the base (unstrained, lipid) area $dA_0=dA/(1+\alpha)$, not over the
+current area $dA$. For one monolayer
 \[
 F=\int dA_0\Big[\tfrac{B}{2}\big((J_{\mathbf n}-J_0)^2-J_0^2\big)+\tfrac{k_t}{2}|\mathbf n-\mathbf N|^2
 +\tfrac{K_a}{2}\alpha^2\Big]+F_{\rm tail}+F_\sigma ,
 \]
-где $B$~--- модуль изгиба (сплея) монослоя, $J_0$~--- спонтанная кривизна, $k_t$~--- модуль наклона (отклонения директора от нормали),
-$K_a$~--- модуль растяжения монослоя, $F_{\rm tail}=\sum_i\tfrac{k_b}{2}W_i|\mathbf e_i-\mathbf n_i|^2$ (только в \texttt{curved}),
-$F_\sigma=\sigma_m a_0(N-N_{\rm flat})$~--- вклад натяжения (число липидов $N$ отсчитывается от плоского состояния; при $\sigma_m=0$ он равен нулю).
-Энергия бислоя~--- сумма по двум монослоям. Энергия, о которой идёт речь ниже, $F_{\rm phys}$ (в тексте просто $F$)~--- сумма изгиба и наклона, растяжения, натяжения и изгиба хвоста.
-Параметры DOPC по Akimov et al. (Sci.~Rep.~7, 12152 (2017)), температура $T=293$~K, $kT=4.045\cdot10^{-21}$~Дж:
+where $B$ is the (splay) bending modulus of the monolayer, $J_0$ is the spontaneous curvature, $k_t$ is the tilt modulus (director deviation from the normal),
+$K_a$ is the stretching modulus of the monolayer, $F_{\rm tail}=\sum_i\tfrac{k_b}{2}W_i|\mathbf e_i-\mathbf n_i|^2$ (in \texttt{curved} only),
+and $F_\sigma=\sigma_m a_0(N-N_{\rm flat})$ is the tension contribution (the lipid number $N$ is counted from the flat state; at $\sigma_m=0$ it vanishes).
+The bilayer energy is the sum over the two monolayers. The energy discussed below, $F_{\rm phys}$ (simply $F$ in the text), is the sum of bending and tilt, stretching, tension and tail bending.
+DOPC parameters after Akimov et al. (Sci.~Rep.~7, 12152 (2017)), temperature $T=293$~K, $kT=4.045\cdot10^{-21}$~J:
 \begin{table}[H]\centering\small
 \begin{tabular}{llr}
 \toprule
-величина & обозначение & значение \\
+quantity & symbol & value \\
 \midrule
-модуль изгиба монослоя & $B$ & $10.3$ kT \\
-спонтанная кривизна & $J_0$ & $-0.091$ нм$^{-1}$ \\
-гидрофобная толщина монослоя & $h_0$ & $1.45$ нм \\
-модуль растяжения монослоя & $K_a$ & $32.88$ kT/нм$^2$ ($133$ мН/м) \\
-модуль наклона & $k_t$ & $9.888$ kT/нм$^2$ ($40$ мН/м) \\
-жёсткость изгиба хвоста (\texttt{curved}) & $k_b$ & $13$ kT/нм$^2$ \\
-натяжение & $\sigma_m$ & $0$ \\
+monolayer bending modulus & $B$ & $10.3$ kT \\
+spontaneous curvature & $J_0$ & $-0.091$ nm$^{-1}$ \\
+monolayer hydrophobic thickness & $h_0$ & $1.45$ nm \\
+monolayer stretching modulus & $K_a$ & $32.88$ kT/nm$^2$ ($133$ mN/m) \\
+tilt modulus & $k_t$ & $9.888$ kT/nm$^2$ ($40$ mN/m) \\
+tail bending stiffness (\texttt{curved}) & $k_b$ & $13$ kT/nm$^2$ \\
+tension & $\sigma_m$ & $0$ \\
 \bottomrule
 \end{tabular}
-\caption{Параметры модели. Пересчёт: $1$~мН/м $=0.2472$~kT/нм$^2$.}
+\caption{Model parameters. Conversion: $1$~mN/m $=0.2472$~kT/nm$^2$.}
 \end{table}
 
-\paragraph{Референс.} Вычитаемый член $-\tfrac{B}{2}J_0^2\,dA_0$ стоит внутри плотности изгиба. Он делает энергию плоского монослоя ($J_{\mathbf n}=0$)
-нулевой при любом $\alpha$, поэтому деформация дальнего поля $\alpha_\infty$ определяется только $\sigma_m$ ($K_a\alpha_\infty(1+\alpha_\infty/2)=\sigma_m$) и
-никакого скрытого натяжения, связанного с $J_0$, нет. Все энергии отсчитаны от плоской мембраны без возмущений.
+\paragraph{Reference.} The subtracted term $-\tfrac{B}{2}J_0^2\,dA_0$ sits inside the bending density. It makes the energy of a flat monolayer ($J_{\mathbf n}=0$)
+zero for any $\alpha$, so the far-field strain $\alpha_\infty$ is determined by $\sigma_m$ alone ($K_a\alpha_\infty(1+\alpha_\infty/2)=\sigma_m$) and
+there is no hidden tension associated with $J_0$. All energies are counted from the unperturbed flat membrane.
 
-\paragraph{Отсчёт $\Delta H$.}\label{sec:heq} $\Delta H$ отсчитывается от $2h_{\rm eq}$, где $h_{\rm eq}$~--- равновесная толщина монослоя плоской мембраны при данном $\sigma_m$ с учётом
-$\alpha_\infty$: $h_{\rm eq}=h_0(1-\alpha_\infty)$ для \texttt{linear} и $h_{\rm eq}=h_0/(1+\alpha_\infty)$ для \texttt{curved} (точный объём призмы).
-При $\sigma_m=0$ $\alpha_\infty=0$ и $h_{\rm eq}=h_0$, поэтому в этом отчёте $H=2h_0+\Delta H$.
+\paragraph{Reference for $\Delta H$.}\label{sec:heq} $\Delta H$ is counted from $2h_{\rm eq}$, where $h_{\rm eq}$ is the equilibrium monolayer thickness of the flat membrane at the given $\sigma_m$, taking
+$\alpha_\infty$ into account: $h_{\rm eq}=h_0(1-\alpha_\infty)$ for \texttt{linear} and $h_{\rm eq}=h_0/(1+\alpha_\infty)$ for \texttt{curved} (exact prism volume).
+At $\sigma_m=0$ one has $\alpha_\infty=0$ and $h_{\rm eq}=h_0$, so in this report $H=2h_0+\Delta H$.
 
-\section{Постановка задачи}
-\paragraph{Геометрия.} Каждый монослой~--- кольцевая поверхность между стенкой белка $\rho=r_{\rm inc}$ и внешней границей $\rho=R_{\rm out}=25$~нм.
-Верхний монослой лежит при $z>0$, нижний~--- его зеркальное отражение; директор указывает к хвостам. Монослои~--- две отдельные компоненты сетки с
-собственным числом липидов (оба обмениваются липидами с одним резервуаром). В трёхмерных расчётах используется осесимметричная сетка со сгущением к стенке.
+\section{Problem statement}
+\paragraph{Geometry.} Each monolayer is an annular surface between the protein wall $\rho=r_{\rm inc}$ and the outer boundary $\rho=R_{\rm out}=25$~nm.
+The upper monolayer lies at $z>0$, the lower one is its mirror image; the director points towards the tails. The monolayers are two separate mesh components, each with its
+own lipid number (both exchange lipids with the same reservoir). The three-dimensional calculations use an axisymmetric mesh refined towards the wall.
 
-\paragraph{Граничные условия.}
+\paragraph{Boundary conditions.}
 \begin{table}[H]\centering\small
 \begin{tabular}{@{}p{3.6cm}p{6.6cm}p{4cm}@{}}
 \toprule
-граница & нейтральная поверхность & директор \\
+boundary & neutral surface & director \\
 \midrule
-стенка белка, $\rho=r_{\rm inc}$ & закреплена: $z=\pm H/2$, $\rho=r_{\rm inc}$ & \textbf{условие не ставилось} \\
-внешняя граница, $\rho=R_{\rm out}$ & закреплена: $z=\pm h_0$ & закреплён: $(0,0,\mp1)$ \\
+protein wall, $\rho=r_{\rm inc}$ & fixed: $z=\pm H/2$, $\rho=r_{\rm inc}$ & \textbf{no condition imposed} \\
+outer boundary, $\rho=R_{\rm out}$ & fixed: $z=\pm h_0$ & fixed: $(0,0,\mp1)$ \\
 \bottomrule
 \end{tabular}
-\caption{Граничные условия.}
+\caption{Boundary conditions.}
 \end{table}
-На директор на стенке белка никакого условия не накладывалось: он определяется минимизацией энергии (естественное граничное условие).
-Белок задаётся только положением нейтральной поверхности на стенке; других условий, в частности стенки для концов хвостов, нет.
-Внешняя граница~--- невозмущённая плоская мембрана при $\sigma_m=0$ (высота $\pm h_0$ от межмонослойной плоскости). Одномерные варианты используют те же условия.
+No condition was imposed on the director at the protein wall: it is determined by energy minimization (natural boundary condition).
+The protein enters only through the position of the neutral surface at the wall; there are no other conditions, in particular no wall for the tail ends.
+The outer boundary is the unperturbed flat membrane at $\sigma_m=0$ (height $\pm h_0$ from the inter-monolayer plane). The one-dimensional variants use the same conditions.
 
-\section{Одномерная модель статьи}\label{sec:paper}
-Для $\rho\ge r_{\rm inc}$ неизвестны $n(\rho)$ и $\alpha(\rho)$. Высота нейтральной поверхности над межмонослойной плоскостью $H(\rho)=h_s$ (\emph{статья}) или
-$H(\rho)=h_s\sqrt{1-n^2}$ (\emph{статья+cos}), $h_s=h_0-h_0\alpha-\tfrac{h_0^2}{2}(n'+n/\rho)$; наклон директора относительно поверхности $t=n-H'$.
-Плотность на единицу базовой площади для одного монослоя (два монослоя дают множитель $2$):
+\section{One-dimensional model of the paper}\label{sec:paper}
+For $\rho\ge r_{\rm inc}$ the unknowns are $n(\rho)$ and $\alpha(\rho)$. The height of the neutral surface above the inter-monolayer plane is $H(\rho)=h_s$ (\emph{paper}) or
+$H(\rho)=h_s\sqrt{1-n^2}$ (\emph{paper+cos}), $h_s=h_0-h_0\alpha-\tfrac{h_0^2}{2}(n'+n/\rho)$; the tilt of the director relative to the surface is $t=n-H'$.
+The density per unit base area for one monolayer (two monolayers give a factor $2$):
 \[
 \tfrac{B}{2}\big[(n'+n/\rho+J_0)^2-J_0^2\big]+\tfrac{k_t}{2}t^2+\tfrac{K_a}{2}\alpha^2 .
 \]
-Интегрирование~--- по базовой площади, как во всей работе: $dA_0=2\pi\rho\,d\rho/(1+\alpha)$. Множитель $1/(1+\alpha)$~--- не другая мера, а
-запись той же $dA_0$ через радиус: сетка одномерной модели идёт по текущему $\rho$, а фиксирована базовая площадь липидов, и
-$2\pi\rho\,d\rho=dA=(1+\alpha)\,dA_0$ по определению $\alpha$. В статье плотность интегрируется с $2\pi\rho\,d\rho$ (текущая площадь); здесь везде $dA_0$.
-Граничные условия: на стенке $H(r_{\rm inc})=H_w/2$ (директор свободен), на внешней границе $n=\alpha=0$.
-Отличие одномерной модели от трёхмерных~--- малые наклоны ($t^2$ вместо $|\mathbf n-\mathbf N|^2$) и одномерная геометрия.
+The integration is over the base area, as throughout this work: $dA_0=2\pi\rho\,d\rho/(1+\alpha)$. The factor $1/(1+\alpha)$ is not a different measure but
+the same $dA_0$ written through the radius: the mesh of the one-dimensional model runs over the current $\rho$, whereas the base lipid area is fixed, and
+$2\pi\rho\,d\rho=dA=(1+\alpha)\,dA_0$ by the definition of $\alpha$. In the paper the density is integrated with $2\pi\rho\,d\rho$ (current area); here $dA_0$ is used everywhere.
+Boundary conditions: at the wall $H(r_{\rm inc})=H_w/2$ (the director is free), at the outer boundary $n=\alpha=0$.
+The one-dimensional model differs from the three-dimensional ones by small slopes ($t^2$ instead of $|\mathbf n-\mathbf N|^2$) and by the one-dimensional geometry.
 
-\section{Результаты}\label{sec:res}
-\subsection{Энергия как функция радиуса белка}
+\section{Results}\label{sec:res}
+\subsection{Energy as a function of the protein radius}
 \begin{figure}[H]\centering
 \begin{tikzpicture}
 \begin{groupplot}[group style={group size=3 by 1,horizontal sep=1.4cm},width=0.34\textwidth,height=0.4\textwidth,
-  xlabel={$r_{\rm inc}$, нм},xmin=0,xmax=5.3,grid=both,grid style={gray!25},tick label style={font=\small},title style={font=\small}]
-\nextgroupplot[title={$\Delta H=-0.4$~нм},ylabel={$F$, kT},legend style={font=\tiny}]
+  xlabel={$r_{\rm inc}$, nm},xmin=0,xmax=5.3,grid=both,grid style={gray!25},tick label style={font=\small},title style={font=\small}]
+\nextgroupplot[title={$\Delta H=-0.4$~nm},ylabel={$F$, kT},legend style={font=\tiny}]
 \mchain{linear_dh-0.4}{ml}\mchain{curved_dh-0.4}{mc}\mchain{paper_dh-0.4}{mp}\mchain{papercos_dh-0.4}{mpc}
-\legend{\texttt{linear},\texttt{curved},статья,статья+cos}
-\nextgroupplot[title={$\Delta H=+0.2$~нм}]
+\legend{\texttt{linear},\texttt{curved},paper,paper+cos}
+\nextgroupplot[title={$\Delta H=+0.2$~nm}]
 \mchain{linear_dh0.2}{ml}\mchain{curved_dh0.2}{mc}\mchain{paper_dh0.2}{mp}\mchain{papercos_dh0.2}{mpc}
-\nextgroupplot[title={$\Delta H=+0.6$~нм}]
+\nextgroupplot[title={$\Delta H=+0.6$~nm}]
 \mchain{linear_dh0.6}{ml}\mchain{curved_dh0.6}{mc}\mchain{paper_dh0.6}{mp}\mchain{papercos_dh0.6}{mpc}
 \end{groupplot}
 \end{tikzpicture}
-\caption{Энергия $F(r_{\rm inc})$ четырёх вариантов расчёта при трёх рассогласованиях. При отрицательном $\Delta H$ все варианты близки;
-при $\Delta H>0$ \texttt{curved} уходит вниз, а \emph{статья} расходится с \texttt{linear} (раздел~\ref{sec:cmp}).}
+\caption{Energy $F(r_{\rm inc})$ of the four calculation variants at three mismatches. For negative $\Delta H$ all variants are close;
+for $\Delta H>0$ \texttt{curved} goes down, while \emph{paper} departs from \texttt{linear} (Section~\ref{sec:cmp}).}
 \end{figure}
 
-\subsection{Зависимость от рассогласования $\Delta H$}
+\subsection{Dependence on the mismatch $\Delta H$}
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\begin{axis}[width=0.72\textwidth,height=0.5\textwidth,xlabel={$\Delta H$, нм},ylabel={$F$, kT},grid=both,grid style={gray!25},
+\begin{axis}[width=0.72\textwidth,height=0.5\textwidth,xlabel={$\Delta H$, nm},ylabel={$F$, kT},grid=both,grid style={gray!25},
   legend style={font=\tiny,at={(1.02,1)},anchor=north west}]
 \addplot[color=c1,thick,mark=*,mark size=1.3pt] table[x=dh,y=F]{data/dh_linear_r5.0.dat};
 \addplot[color=c1,thick,dashed,mark=square*,mark size=1.3pt] table[x=dh,y=F]{data/dh_curved_r5.0.dat};
@@ -175,43 +176,43 @@ $2\pi\rho\,d\rho=dA=(1+\alpha)\,dA_0$ по определению $\alpha$. В �
 \addplot[color=c7,thick,dashed,mark=square*,mark size=1.3pt] table[x=dh,y=F]{data/dh_curved_r0.5.dat};
 \addplot[color=c7,thick,dotted,mark=triangle*,mark size=1.5pt] table[x=dh,y=F]{data/dh_paper_r0.5.dat};
 \addplot[color=c7,thick,dash dot,mark=diamond*,mark size=1.5pt] table[x=dh,y=F]{data/dh_papercos_r0.5.dat};
-\legend{linear $5$,curved $5$,статья $5$,статья+cos $5$,linear $2$,curved $2$,статья $2$,статья+cos $2$,linear $0.5$,curved $0.5$,статья $0.5$,статья+cos $0.5$}
+\legend{linear $5$,curved $5$,paper $5$,paper+cos $5$,linear $2$,curved $2$,paper $2$,paper+cos $2$,linear $0.5$,curved $0.5$,paper $0.5$,paper+cos $0.5$}
 \end{axis}
 \end{tikzpicture}
-\caption{$F(\Delta H)$ при $r_{\rm inc}=5$ (синий), $2$ (жёлтый), $0.5$~нм (красный). Стили: \texttt{linear}~--- сплошная, \texttt{curved}~--- штриховая,
-\emph{статья}~--- пунктир, \emph{статья+cos}~--- штрихпунктир.}
+\caption{$F(\Delta H)$ at $r_{\rm inc}=5$ (blue), $2$ (yellow), $0.5$~nm (red). Styles: \texttt{linear} solid, \texttt{curved} dashed,
+\emph{paper} dotted, \emph{paper+cos} dash-dotted.}
 \end{figure}
-Минимум по $\Delta H$ у всех вариантов лежит при $\Delta H\gtrsim0$ и смещён в положительную сторону. При $\Delta H=0$ энергия отрицательна
-($-0.5\ldots-4.0$~kT), причина~--- в разделе~\ref{sec:dh0}. При $\Delta H>0$ энергия \texttt{curved} падает, а \texttt{linear} и \emph{статья} растут.
-Минимум \texttt{curved} при $r_{\rm inc}\le2.5$~нм лежит около $\Delta H\approx+0.4$ (при $0.5$~нм~--- $+0.6$), минимум \texttt{linear} смещён к $0\ldots+0.2$~нм.
+The minimum over $\Delta H$ of all variants lies at $\Delta H\gtrsim0$ and is shifted to the positive side. At $\Delta H=0$ the energy is negative
+($-0.5\ldots-4.0$~kT); the reason is given in Section~\ref{sec:dh0}. For $\Delta H>0$ the energy of \texttt{curved} decreases, while \texttt{linear} and \emph{paper} grow.
+The minimum of \texttt{curved} at $r_{\rm inc}\le2.5$~nm lies near $\Delta H\approx+0.4$ (at $0.5$~nm, $+0.6$), the minimum of \texttt{linear} is shifted to $0\ldots+0.2$~nm.
 
-\subsection{Происхождение энергии при $\Delta H=0$}\label{sec:dh0}
-При $\Delta H=0$ нейтральная поверхность совпадает с плоской мембраной, но $F\ne0$ ($-1.5\ldots-4.0$~kT). Энергия целиком связана со свободным директором на стенке:
-если закрепить директор вертикально ($\mathbf n=\mp\hat z$), то при $\Delta H=0$ получается $F=0$ в обоих законах (проверено при $r_{\rm inc}=2$ и $5$~нм).
+\subsection{Origin of the energy at $\Delta H=0$}\label{sec:dh0}
+At $\Delta H=0$ the neutral surface coincides with the flat membrane, but $F\ne0$ ($-1.5\ldots-4.0$~kT). The energy is entirely due to the free director at the wall:
+if the director is fixed vertically ($\mathbf n=\mp\hat z$), then at $\Delta H=0$ one gets $F=0$ in both laws (checked at $r_{\rm inc}=2$ and $5$~nm).
 
-Механизм виден из разложения $\tfrac{B}{2}[(J_{\mathbf n}-J_0)^2-J_0^2]=\tfrac{B}{2}J_{\mathbf n}^2-BJ_0J_{\mathbf n}$. Линейный по $J_{\mathbf n}$ член $-BJ_0\int J_{\mathbf n}\,dA_0$~---
-граничный: $\int J_{\mathbf n}\,dA=2\pi r_{\rm inc}\,n_\rho(r_{\rm inc})$ (на внешней границе директор вертикален), то есть поток директора через стенку. Плоское состояние
-($n_\rho=0$) не стационарно: при $J_0\ne0$ наклон директора на стенке даёт выигрыш, который ограничивают квадратичные члены (изгиб $J_{\mathbf n}^2$ и наклон).
-Баланс в одномерной модели \emph{статья+cos} ($\Delta H=0$):
+The mechanism is seen from the decomposition $\tfrac{B}{2}[(J_{\mathbf n}-J_0)^2-J_0^2]=\tfrac{B}{2}J_{\mathbf n}^2-BJ_0J_{\mathbf n}$. The term linear in $J_{\mathbf n}$, $-BJ_0\int J_{\mathbf n}\,dA_0$, is
+a boundary term: $\int J_{\mathbf n}\,dA=2\pi r_{\rm inc}\,n_\rho(r_{\rm inc})$ (the director is vertical at the outer boundary), i.e.\ the flux of the director through the wall. The flat state
+($n_\rho=0$) is not stationary: for $J_0\ne0$ tilting the director at the wall gives a gain, which is limited by the quadratic terms (bending $J_{\mathbf n}^2$ and tilt).
+The balance in the one-dimensional model \emph{paper+cos} ($\Delta H=0$):
 \begin{table}[H]\centering\small
 \input{tables/tab_dh0_v.tex}
-\caption{Баланс энергии при $\Delta H=0$ (оба монослоя). Линейный член отрицателен и по величине совпадает с оценкой через поток директора
-($-2.98$ против $-3.16$~kT и $-6.70$ против $-6.87$~kT); его частично компенсируют квадратичный изгиб, наклон и растяжение.}\label{tab:dh0}
+\caption{Energy balance at $\Delta H=0$ (both monolayers). The linear term is negative and matches in magnitude the estimate through the director flux
+($-2.98$ versus $-3.16$~kT and $-6.70$ versus $-6.87$~kT); it is partly compensated by quadratic bending, tilt and stretching.}\label{tab:dh0}
 \end{table}
-Таким образом, $F(\Delta H=0)\ne0$~--- не артефакт метода, а следствие того, что директор на стенке свободен.
+Thus $F(\Delta H=0)\ne0$ is not an artefact of the method but a consequence of the free director at the wall.
 
-\subsection{Разложение энергии, $r_{\rm inc}=2$~нм}
+\subsection{Energy decomposition, $r_{\rm inc}=2$~nm}
 \begin{table}[H]\centering\small
 \input{tables/tab_comp.tex}
-\caption{Компоненты $F$, kT, $r_{\rm inc}=2$~нм, оба монослоя. Изгиб $\int dA_0\,\tfrac{B}{2}[(J_{\mathbf n}-J_0)^2-J_0^2]$ разделён на квадратичную часть
-$\tfrac{B}{2}\int J_{\mathbf n}^2dA_0$ и линейную $-BJ_0\int J_{\mathbf n}dA_0$ (последняя~--- поток директора через стенку, раздел~\ref{sec:dh0}). Энергии пересчитаны по
-сохранённым состояниям повторных расчётов и совпадают со сканом.}\label{tab:comp}
+\caption{Components of $F$, kT, $r_{\rm inc}=2$~nm, both monolayers. The bending term $\int dA_0\,\tfrac{B}{2}[(J_{\mathbf n}-J_0)^2-J_0^2]$ is split into the quadratic part
+$\tfrac{B}{2}\int J_{\mathbf n}^2dA_0$ and the linear part $-BJ_0\int J_{\mathbf n}dA_0$ (the latter is the director flux through the wall, Section~\ref{sec:dh0}). The energies were recomputed from the
+saved states of the repeated runs and agree with the scan.}\label{tab:comp}
 \end{table}
 
-\subsection{Разность \texttt{curved} и \texttt{linear}}
+\subsection{Difference between \texttt{curved} and \texttt{linear}}
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\begin{axis}[width=0.78\textwidth,height=0.46\textwidth,xlabel={$r_{\rm inc}$, нм},ylabel={$F^{\rm curved}-F^{\rm linear}$, kT},xmin=0,xmax=5.3,
+\begin{axis}[width=0.78\textwidth,height=0.46\textwidth,xlabel={$r_{\rm inc}$, nm},ylabel={$F^{\rm curved}-F^{\rm linear}$, kT},xmin=0,xmax=5.3,
   grid=both,grid style={gray!25},legend style={font=\scriptsize,at={(1.02,1)},anchor=north west}]
 \addplot[color=c1,thick,mark=*,mark size=1.4pt] table[x=r,y=d]{data/diff_dh-0.6.dat};
 \addplot[color=c2,thick,mark=square*,mark size=1.4pt] table[x=r,y=d]{data/diff_dh-0.4.dat};
@@ -223,127 +224,127 @@ $\tfrac{B}{2}\int J_{\mathbf n}^2dA_0$ и линейную $-BJ_0\int J_{\mathbf
 \legend{$-0.6$,$-0.4$,$-0.2$,$0$,$+0.2$,$+0.4$,$+0.6$}
 \end{axis}
 \end{tikzpicture}
-\caption{$F^{\rm curved}-F^{\rm linear}$, $\Delta H$ в нм в легенде.}
+\caption{$F^{\rm curved}-F^{\rm linear}$, $\Delta H$ in nm in the legend.}
 \end{figure}
-Разность достигает $-18.8$~kT при $\Delta H=+0.6$~нм и $r_{\rm inc}=5$~нм ($F^{\rm linear}=15.6$, $F^{\rm curved}=-3.2$~kT), тогда как энергия изгиба хвоста в этой
-точке $3.7$~kT (максимум по всему скану). При $r_{\rm inc}=2$~нм разность достигает $-7.9$~kT, а изгиб хвоста не превышает $1.5$~kT. Основная часть разности
-определяется не самим штрафом $k_b$; механизм разобран в следующем разделе.
+The difference reaches $-18.8$~kT at $\Delta H=+0.6$~nm and $r_{\rm inc}=5$~nm ($F^{\rm linear}=15.6$, $F^{\rm curved}=-3.2$~kT), whereas the tail bending energy at this
+point is $3.7$~kT (the maximum over the whole scan). At $r_{\rm inc}=2$~nm the difference reaches $-7.9$~kT, while the tail bending does not exceed $1.5$~kT. The main part of the difference
+is not determined by the $k_b$ penalty itself; the mechanism is analysed in the next section.
 
-\subsection{Механизм разности \texttt{curved}$-$\texttt{linear}, $r_{\rm inc}=2$~нм}\label{sec:mech}
-Для анализа точки $r_{\rm inc}=2$~нм пересчитаны с сохранением состояний (все семь $\Delta H$, оба закона, параметры скана; энергии совпадают со сканом)
-и дополнены расчётами \texttt{curved} с другими $k_b$. Ниже $\mathbf e$~--- единичный вектор вдоль хвоста (от $\mathbf X$ к концу хвоста $\mathbf Y$),
-$J_{\mathbf e}=-\nabla_s\!\cdot\mathbf e$~--- дивергенция направлений хвостов (тот же дискретный оператор, что и для $J_{\mathbf n}$), $Y_\rho$~--- расстояние конца хвоста
-от оси белка. В \texttt{linear} $\mathbf e=\mathbf n$.
+\subsection{Mechanism of the \texttt{curved}$-$\texttt{linear} difference, $r_{\rm inc}=2$~nm}\label{sec:mech}
+For the analysis of the point $r_{\rm inc}=2$~nm, the runs were repeated with saved states (all seven $\Delta H$, both laws, scan parameters; the energies agree with the scan)
+and supplemented by \texttt{curved} calculations with other $k_b$. Below, $\mathbf e$ is the unit vector along the tail (from $\mathbf X$ to the tail end $\mathbf Y$),
+$J_{\mathbf e}=-\nabla_s\!\cdot\mathbf e$ is the divergence of the tail directions (the same discrete operator as for $J_{\mathbf n}$), and $Y_\rho$ is the distance of the tail end
+from the protein axis. In \texttt{linear} $\mathbf e=\mathbf n$.
 
-\paragraph{Какие вклады дают выигрыш.} Из таблицы~\ref{tab:comp} (нижний блок): при $\Delta H=+0.4$~нм разность $-3.81$~kT складывается из линейного члена изгиба
-($-2.52$), растяжения ($-1.50$) и наклона ($-0.69$), частично компенсированных изгибом хвоста ($+0.76$) и квадратичным изгибом ($+0.15$). При $\Delta H=+0.6$~нм
-($-7.88$~kT): линейный изгиб $-3.83$, растяжение $-2.87$, наклон $-1.89$, квадратичный изгиб $-0.79$, изгиб хвоста $+1.50$.
-Выигрыш набирается у стенки: на рис.~\ref{fig:cumdiff} разность, накопленная от стенки до $\rho$, при $\Delta H=+0.4$ достигает $97\,\%$ полной уже при $\rho=3$~нм,
-то есть в пределах $1$~нм от белка.
+\paragraph{Which contributions give the gain.} From Table~\ref{tab:comp} (lower block): at $\Delta H=+0.4$~nm the difference $-3.81$~kT is made up of the linear bending term
+($-2.52$), stretching ($-1.50$) and tilt ($-0.69$), partly compensated by tail bending ($+0.76$) and quadratic bending ($+0.15$). At $\Delta H=+0.6$~nm
+($-7.88$~kT): linear bending $-3.83$, stretching $-2.87$, tilt $-1.89$, quadratic bending $-0.79$, tail bending $+1.50$.
+The gain is accumulated at the wall: in Fig.~\ref{fig:cumdiff} the difference accumulated from the wall to $\rho$ at $\Delta H=+0.4$ reaches $97\,\%$ of the total already at $\rho=3$~nm,
+i.e.\ within $1$~nm of the protein.
 \begin{figure}[H]\centering
 \begin{tikzpicture}
 \begin{groupplot}[group style={group size=2 by 1,horizontal sep=1.6cm},width=0.47\textwidth,height=0.4\textwidth,xmin=2,xmax=8,
-  xlabel={$\rho$, нм},grid=both,grid style={gray!25},tick label style={font=\scriptsize},label style={font=\small},title style={font=\small},
+  xlabel={$\rho$, nm},grid=both,grid style={gray!25},tick label style={font=\scriptsize},label style={font=\small},title style={font=\small},
   legend style={font=\tiny,at={(0.98,0.02)},anchor=south east}]
-\nextgroupplot[title={$\Delta H=-0.4$~нм},ylabel={накопленная разность, kT}]
+\nextgroupplot[title={$\Delta H=-0.4$~nm},ylabel={cumulative difference, kT}]
 \addplot[black,very thick] table[x=rho,y=total]{data/r2_cumdiff_dh-0.4.dat};
 \addplot[c1,thick] table[x=rho,y=splay_q]{data/r2_cumdiff_dh-0.4.dat};
 \addplot[c2,thick,dashed] table[x=rho,y=splay_l]{data/r2_cumdiff_dh-0.4.dat};
 \addplot[c3,thick,dash dot] table[x=rho,y=tilt]{data/r2_cumdiff_dh-0.4.dat};
 \addplot[c7,thick,dotted] table[x=rho,y=stretch]{data/r2_cumdiff_dh-0.4.dat};
 \addplot[c5,thick,densely dashed] table[x=rho,y=tail_bend]{data/r2_cumdiff_dh-0.4.dat};
-\nextgroupplot[title={$\Delta H=+0.4$~нм}]
+\nextgroupplot[title={$\Delta H=+0.4$~nm}]
 \addplot[black,very thick] table[x=rho,y=total]{data/r2_cumdiff_dh0.4.dat};
 \addplot[c1,thick] table[x=rho,y=splay_q]{data/r2_cumdiff_dh0.4.dat};
 \addplot[c2,thick,dashed] table[x=rho,y=splay_l]{data/r2_cumdiff_dh0.4.dat};
 \addplot[c3,thick,dash dot] table[x=rho,y=tilt]{data/r2_cumdiff_dh0.4.dat};
 \addplot[c7,thick,dotted] table[x=rho,y=stretch]{data/r2_cumdiff_dh0.4.dat};
 \addplot[c5,thick,densely dashed] table[x=rho,y=tail_bend]{data/r2_cumdiff_dh0.4.dat};
-\legend{всего,изгиб квадр.,изгиб линейн.,наклон,растяжение,изгиб хвоста}
+\legend{total,bending quad.,bending lin.,tilt,stretching,tail bending}
 \end{groupplot}
 \end{tikzpicture}
-\caption{Разность $F^{\rm curved}-F^{\rm linear}$ по компонентам, накопленная от стенки до радиуса $\rho$ (оба монослоя, $r_{\rm inc}=2$~нм).
-Мелкие колебания линейного изгиба~--- от сопоставления колец двух разных сеток.}\label{fig:cumdiff}
+\caption{The difference $F^{\rm curved}-F^{\rm linear}$ by component, accumulated from the wall to the radius $\rho$ (both monolayers, $r_{\rm inc}=2$~nm).
+The small oscillations of the linear bending come from matching the rings of two different meshes.}\label{fig:cumdiff}
 \end{figure}
 
-\paragraph{Механизм.} Состояние у стенки (верхний монослой, первое кольцо узлов):
+\paragraph{Mechanism.} The state at the wall (upper monolayer, first ring of nodes):
 \begin{table}[H]\centering\small\setlength{\tabcolsep}{4pt}
 \input{tables/tab_wall.tex}
-\caption{Состояние на стенке, $r_{\rm inc}=2$~нм: радиальная компонента директора $n_\rho$ ($n_\rho<0$~--- наклон к оси белка), $J_{\mathbf n}$ и $J_{\mathbf e}$ в нм$^{-1}$,
-угол между хвостом и директором, $Y_\rho$ в нм.}\label{tab:wall}
+\caption{State at the wall, $r_{\rm inc}=2$~nm: radial component of the director $n_\rho$ ($n_\rho<0$ means tilt towards the protein axis), $J_{\mathbf n}$ and $J_{\mathbf e}$ in nm$^{-1}$,
+angle between the tail and the director, $Y_\rho$ in nm.}\label{tab:wall}
 \end{table}
 \begin{enumerate}
-\item В \texttt{linear} толщина у стенки однозначно задана директором и растяжением, $h=h_0-h_0\alpha+\tfrac{h_0^2}{2}J_{\mathbf n}$. Чтобы утолщить монослой
-до $H/2$, приходится и растягивать его в толщину ($\alpha$ до $-0.09$ при $\Delta H=+0.6$), и изгибать директор против спонтанной кривизны ($J_{\mathbf n}$ до $+0.18$ при
-$J_0=-0.091$~нм$^{-1}$). При $\Delta H<0$~--- наоборот ($\alpha$ до $+0.06$, $J_{\mathbf n}$ до $-0.20$).
-\item В \texttt{curved} толщина задаётся объёмом призмы между нейтральной поверхностью и концами хвостов, то есть направлениями хвостов $\mathbf e$, а не директором.
-Энергия изгиба $B$ начисляется на $J_{\mathbf n}$. Связь между $\mathbf e$ и $\mathbf n$~--- только локальный штраф $\tfrac{k_b}{2}|\mathbf e-\mathbf n|^2$, без
-градиентного члена. Поэтому малое (до $10^\circ$) отклонение хвостов от директора, быстро меняющееся на масштабе $\sim1$~нм у стенки, даёт большую разность дивергенций:
-у стенки $J_{\mathbf e}$ меняется от $-0.47$ до $+0.18$~нм$^{-1}$ и обеспечивает всё изменение толщины, тогда как директор остаётся при $J_{\mathbf n}\approx J_0$
-($-0.080\ldots-0.093$~нм$^{-1}$) при всех $\Delta H$, а $|\alpha|\le0.013$.
-\item Освободившись от обязанности задавать толщину, директор на стенке сильнее наклоняется к оси белка ($n_\rho=-0.31$ против $-0.16$ в \texttt{linear} при
-$\Delta H=+0.6$). Это увеличивает выигрыш от линейного члена $-BJ_0\int J_{\mathbf n}dA_0=-BJ_0\cdot2\pi r_{\rm inc}n_\rho$ на монослой (раздел~\ref{sec:dh0}).
-При $\Delta H>0$ этот наклон к тому же почти совпадает с наклоном нормали к поверхности, которая опускается от стенки, поэтому наклон (tilt) не дорожает.
+\item In \texttt{linear} the thickness at the wall is uniquely set by the director and the stretching, $h=h_0-h_0\alpha+\tfrac{h_0^2}{2}J_{\mathbf n}$. To thicken the monolayer
+to $H/2$ one has both to stretch it in thickness ($\alpha$ down to $-0.09$ at $\Delta H=+0.6$) and to bend the director against the spontaneous curvature ($J_{\mathbf n}$ up to $+0.18$ at
+$J_0=-0.091$~nm$^{-1}$). For $\Delta H<0$ it is the other way round ($\alpha$ up to $+0.06$, $J_{\mathbf n}$ down to $-0.20$).
+\item In \texttt{curved} the thickness is set by the volume of the prism between the neutral surface and the tail ends, i.e.\ by the tail directions $\mathbf e$, not by the director.
+The bending energy $B$ is charged on $J_{\mathbf n}$. The coupling between $\mathbf e$ and $\mathbf n$ is only the local penalty $\tfrac{k_b}{2}|\mathbf e-\mathbf n|^2$, without
+a gradient term. Therefore a small (up to $10^\circ$) deviation of the tails from the director, varying rapidly on the scale $\sim1$~nm at the wall, produces a large difference of divergences:
+at the wall $J_{\mathbf e}$ changes from $-0.47$ to $+0.18$~nm$^{-1}$ and provides the whole change of thickness, whereas the director stays at $J_{\mathbf n}\approx J_0$
+($-0.080\ldots-0.093$~nm$^{-1}$) for all $\Delta H$, and $|\alpha|\le0.013$.
+\item Released from the duty of setting the thickness, the director at the wall tilts more strongly towards the protein axis ($n_\rho=-0.31$ versus $-0.16$ in \texttt{linear} at
+$\Delta H=+0.6$). This increases the gain from the linear term $-BJ_0\int J_{\mathbf n}dA_0=-BJ_0\cdot2\pi r_{\rm inc}n_\rho$ per monolayer (Section~\ref{sec:dh0}).
+For $\Delta H>0$ this tilt, moreover, almost coincides with the slope of the normal to the surface that descends from the wall, so the tilt energy does not grow.
 \end{enumerate}
-Итог: в \texttt{curved} толщина у стенки фактически меняется за счёт <<изгиба хвостов>>, который не оплачивается модулем $B$, а только $k_b$. Отсюда пропадают растяжение
-и квадратичный изгиб, а линейный член изгиба растёт.
+Summary: in \texttt{curved} the thickness at the wall is in effect changed by ``tail bending'', which is paid for not by the modulus $B$ but only by $k_b$. Hence stretching
+and quadratic bending disappear, while the linear bending term grows.
 
-\paragraph{Зависимость от $k_b$.} Расчёты \texttt{curved} при $\Delta H=\pm0.6$~нм с другими $k_b$:
+\paragraph{Dependence on $k_b$.} \texttt{curved} calculations at $\Delta H=\pm0.6$~nm with other $k_b$:
 \begin{table}[H]\centering\small\setlength{\tabcolsep}{4pt}
 \input{tables/tab_kb.tex}
-\caption{Зависимость от жёсткости изгиба хвоста $k_b$ (kT/нм$^2$), $r_{\rm inc}=2$~нм. Энергии в kT, <<изгиб>>~--- полный изгиб директора; величины на стенке как в
-табл.~\ref{tab:wall}. Строка \texttt{linear} для сравнения.}\label{tab:kb}
+\caption{Dependence on the tail bending stiffness $k_b$ (kT/nm$^2$), $r_{\rm inc}=2$~nm. Energies in kT, ``bending'' is the full director bending; wall quantities as in
+Table~\ref{tab:wall}. The \texttt{linear} row is given for comparison.}\label{tab:kb}
 \end{table}
-С ростом $k_b$ хвосты прижимаются к директору (угол у стенки от $11.6^\circ$ до $0.6^\circ$), но $F$ сходится медленно: при $\Delta H=+0.6$~нм
-$-3.16$, $-2.14$, $-1.05$, $+1.08$, $+2.51$~kT для $k_b=6.5\ldots1300$. Даже при $k_b=1300$ ($\mathbf e\approx\mathbf n$) \texttt{curved} не совпадает с \texttt{linear}:
-$2.51$ против $5.74$~kT при $\Delta H=+0.6$ и $9.42$ против $7.85$~kT при $\Delta H=-0.6$, и директор у стенки другой ($J_{\mathbf n}=-0.05$ против $+0.18$ при $\Delta H=+0.6$).
-Предел $k_b\to\infty$ не равен \texttt{linear}, потому что закон объёма другой: точный объём призмы против линеаризованной толщины
-$h_0-h_0\alpha+\tfrac{h_0^2}{2}J_{\mathbf n}$; у стенки, где градиенты велики, они заметно расходятся. Знак согласуется с плоской оценкой:
-при утолщении ($\Delta H>0$) точный закон требует меньшего сжатия ($h=h_0/(1+\alpha)$ против $h_0(1-\alpha)$), при утончении~--- большего растяжения.
+As $k_b$ grows the tails are pressed to the director (the angle at the wall from $11.6^\circ$ to $0.6^\circ$), but $F$ converges slowly: at $\Delta H=+0.6$~nm
+$-3.16$, $-2.14$, $-1.05$, $+1.08$, $+2.51$~kT for $k_b=6.5\ldots1300$. Even at $k_b=1300$ ($\mathbf e\approx\mathbf n$) \texttt{curved} does not coincide with \texttt{linear}:
+$2.51$ versus $5.74$~kT at $\Delta H=+0.6$ and $9.42$ versus $7.85$~kT at $\Delta H=-0.6$, and the director at the wall is different ($J_{\mathbf n}=-0.05$ versus $+0.18$ at $\Delta H=+0.6$).
+The limit $k_b\to\infty$ is not equal to \texttt{linear} because the volume law is different: the exact prism volume versus the linearized thickness
+$h_0-h_0\alpha+\tfrac{h_0^2}{2}J_{\mathbf n}$; at the wall, where the gradients are large, they differ appreciably. The sign agrees with the planar estimate:
+for thickening ($\Delta H>0$) the exact law requires less compression ($h=h_0/(1+\alpha)$ versus $h_0(1-\alpha)$), for thinning, more stretching.
 
-Таким образом, разность \texttt{curved}$-$\texttt{linear} при $r_{\rm inc}=2$~нм состоит из двух частей:
+Thus the \texttt{curved}$-$\texttt{linear} difference at $r_{\rm inc}=2$~nm consists of two parts:
 \begin{table}[H]\centering\small
 \begin{tabular}{rrrr}
 \toprule
-$\Delta H$, нм & закон объёма & свобода хвостов & всего \\
+$\Delta H$, nm & volume law & tail freedom & total \\
 \midrule
 $+0.6$ & $-3.23$ & $-4.65$ & $-7.88$ \\
 $-0.6$ & $+1.57$ & $-2.76$ & $-1.19$ \\
 \bottomrule
 \end{tabular}
-\caption{Разделение разности $F^{\rm curved}-F^{\rm linear}$, kT, $r_{\rm inc}=2$~нм: закон объёма~--- $F(k_b{=}1300)-F^{\rm linear}$, свобода хвостов~--- $F(k_b{=}13)-F(k_b{=}1300)$. $k_b=1300$~kT/нм$^2$ используется как приближение предела $k_b\to\infty$.}\label{tab:split}
+\caption{Decomposition of the difference $F^{\rm curved}-F^{\rm linear}$, kT, $r_{\rm inc}=2$~nm: volume law is $F(k_b{=}1300)-F^{\rm linear}$, tail freedom is $F(k_b{=}13)-F(k_b{=}1300)$. $k_b=1300$~kT/nm$^2$ is used as an approximation of the limit $k_b\to\infty$.}\label{tab:split}
 \end{table}
-Свобода хвостов всегда понижает энергию (на $2.8\ldots4.7$~kT). Закон объёма понижает её при $\Delta H>0$ и повышает при $\Delta H<0$, отсюда асимметрия разности по знаку $\Delta H$.
+Tail freedom always lowers the energy (by $2.8\ldots4.7$~kT). The volume law lowers it for $\Delta H>0$ and raises it for $\Delta H<0$, hence the asymmetry of the difference in the sign of $\Delta H$.
 
-\paragraph{Физична ли отрицательная энергия \texttt{curved} при $\Delta H>0$.}
+\paragraph{Is the negative energy of \texttt{curved} at $\Delta H>0$ physical?}
 \begin{itemize}
-\item \emph{Численный артефакт исключён}: все $20$ расчётов этого раздела ($14$ основных и $6$ с другими $k_b$) сошлись (статус <<сошлось>>); сходимость по сетке и внешнему радиусу в соседних точках
-не хуже $0.13$~kT (приложение~C); многостартовая проверка ветвей решения давала разброс не более $0.08$~kT. Толщина положительна, концы хвостов вдоль каждого
-луча упорядочены по радиусу (хвосты не пересекаются).
-\item \emph{Артефакт формулировки модели вероятен.} Энергия изгиба монослоя описывает изменение формы липида (сечения вдоль цепи), а в \texttt{curved} форма объёма
-липида задаётся хвостами $\mathbf e$, тогда как модуль $B$ начисляется на директор. Если вычислить изгиб на тех же состояниях по $J_{\mathbf e}$ вместо $J_{\mathbf n}$
-(без переминимизации), он равен $+0.77$ вместо $-5.42$~kT при $\Delta H=+0.6$ и $+8.24$ вместо $+2.53$~kT при $\Delta H=-0.6$: $F^{\rm curved}$ при $\Delta H=+0.6$
-стал бы положительным ($\approx+4$~kT). Сильная зависимость от $k_b$ (табл.~\ref{tab:kb}) показывает, что результат \texttt{curved} определяется этим параметром,
-который не измерен независимо. Вывод: отрицательная энергия \texttt{curved} при $\Delta H>0$ на большую часть (табл.~\ref{tab:split}) следствие того, что изгиб хвостов не оплачивается
-модулем $B$, а не установленный физический эффект. Оставшаяся часть ($-3.2$~kT при $\Delta H=+0.6$) связана с законом объёма; какой закон точнее у стенки, где
-градиенты велики и линеаризация сомнительна, без теории сказать нельзя. Устранить это можно, начисляя изгиб на $J_{\mathbf e}$ или добавив градиентный член для $\mathbf e-\mathbf n$; это решение за
-постановкой задачи, в отчёте не сделано.
-\item \emph{Общая для обоих законов особенность: концы хвостов заходят под белок.} На стенке $Y_\rho=1.71\ldots1.98$~нм $<r_{\rm inc}=2$~нм (табл.~\ref{tab:wall}): хвосты наклонены
-к оси, и часть липидного объёма лежит внутри цилиндра белка. Площадь, занятая концами хвостов на средней плоскости, больше площади кольца голов на
-$0.2\ldots3.4$~нм$^2$ на монослой, а объём между нейтральной поверхностью и средней плоскостью над кольцом меньше липидного на $0.9\ldots4.1$~нм$^3$. Ограничения
-$Y_\rho\ge r_{\rm inc}$ в постановке нет. Именно этот наклон к белку ($n_\rho<0$) даёт отрицательную энергию при $\Delta H=0$ (раздел~\ref{sec:dh0}). Если белок~---
-непроницаемый цилиндр, условие $Y_\rho\ge r_{\rm inc}$ запретило бы наклон хвостов к оси на стенке и изменило бы $F$ при всех $\Delta H$ в обоих законах.
-\item \emph{Зависимость от радиуса.} При $r_{\rm inc}=3\ldots5$~нм $F$ линейна по $r_{\rm inc}$ (эффективное линейное натяжение): наклон $dF/dr_{\rm inc}$ равен
-$-0.34$~kT/нм (\texttt{curved}, $\Delta H=+0.6$), $-0.85$ (\texttt{curved}, $+0.4$), $-0.74$ и $-0.64$ (\texttt{curved} и \texttt{linear}, $\Delta H=0$), $+3.30$
-(\texttt{linear}, $+0.6$). Отрицательное линейное натяжение согласуется с граничным происхождением выигрыша ($\propto2\pi r_{\rm inc}n_\rho$).
+\item \emph{A numerical artefact is excluded}: all $20$ calculations of this section ($14$ main ones and $6$ with other $k_b$) converged (status ``converged''); the convergence with respect to mesh and outer radius at neighbouring points
+is better than $0.13$~kT (Appendix~C); a multistart check of solution branches gave a spread of at most $0.08$~kT. The thickness is positive, the tail ends along each
+ray are ordered in radius (the tails do not cross).
+\item \emph{An artefact of the model formulation is likely.} The monolayer bending energy describes the change of the lipid shape (cross sections along the chain), whereas in \texttt{curved} the shape of the lipid
+volume is set by the tails $\mathbf e$, while the modulus $B$ is charged on the director. If the bending is evaluated on the same states with $J_{\mathbf e}$ instead of $J_{\mathbf n}$
+(without reminimization), it equals $+0.77$ instead of $-5.42$~kT at $\Delta H=+0.6$ and $+8.24$ instead of $+2.53$~kT at $\Delta H=-0.6$: $F^{\rm curved}$ at $\Delta H=+0.6$
+would become positive ($\approx+4$~kT). The strong dependence on $k_b$ (Table~\ref{tab:kb}) shows that the \texttt{curved} result is determined by this parameter,
+which has not been measured independently. Conclusion: the negative energy of \texttt{curved} at $\Delta H>0$ is for the most part (Table~\ref{tab:split}) a consequence of tail bending not being paid for
+by the modulus $B$, not an established physical effect. The remaining part ($-3.2$~kT at $\Delta H=+0.6$) is related to the volume law; which law is more accurate at the wall, where
+the gradients are large and the linearization is doubtful, cannot be said without a theory. This can be removed by charging the bending on $J_{\mathbf e}$ or by adding a gradient term for $\mathbf e-\mathbf n$; this decision belongs to the
+problem formulation and has not been made in this report.
+\item \emph{A feature common to both laws: the tail ends reach under the protein.} At the wall $Y_\rho=1.71\ldots1.98$~nm $<r_{\rm inc}=2$~nm (Table~\ref{tab:wall}): the tails are tilted
+towards the axis, and part of the lipid volume lies inside the protein cylinder. The area occupied by the tail ends on the mid plane exceeds the area of the head ring by
+$0.2\ldots3.4$~nm$^2$ per monolayer, and the volume between the neutral surface and the mid plane above the ring is smaller than the lipid volume by $0.9\ldots4.1$~nm$^3$. The constraint
+$Y_\rho\ge r_{\rm inc}$ is absent from the formulation. It is precisely this tilt towards the protein ($n_\rho<0$) that gives the negative energy at $\Delta H=0$ (Section~\ref{sec:dh0}). If the protein is an
+impermeable cylinder, the condition $Y_\rho\ge r_{\rm inc}$ would forbid the tilt of the tails towards the axis at the wall and would change $F$ for all $\Delta H$ in both laws.
+\item \emph{Dependence on the radius.} At $r_{\rm inc}=3\ldots5$~nm $F$ is linear in $r_{\rm inc}$ (effective line tension): the slope $dF/dr_{\rm inc}$ equals
+$-0.34$~kT/nm (\texttt{curved}, $\Delta H=+0.6$), $-0.85$ (\texttt{curved}, $+0.4$), $-0.74$ and $-0.64$ (\texttt{curved} and \texttt{linear}, $\Delta H=0$), $+3.30$
+(\texttt{linear}, $+0.6$). The negative line tension is consistent with the boundary origin of the gain ($\propto2\pi r_{\rm inc}n_\rho$).
 \end{itemize}
 
-\subsection{Сравнение с одномерной моделью статьи}\label{sec:cmp}
+\subsection{Comparison with the one-dimensional model of the paper}\label{sec:cmp}
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\begin{groupplot}[group style={group size=2 by 1,horizontal sep=1.8cm},width=0.46\textwidth,height=0.46\textwidth,xlabel={$r_{\rm inc}$, нм},xmin=0,xmax=5.3,
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=1.8cm},width=0.46\textwidth,height=0.46\textwidth,xlabel={$r_{\rm inc}$, nm},xmin=0,xmax=5.3,
   grid=both,grid style={gray!25},tick label style={font=\small},legend style={font=\scriptsize,at={(1.03,1)},anchor=north west}]
-\nextgroupplot[title={$F^{\rm linear}-F^{\rm статья}$},ylabel={kT},ymin=-1,ymax=5.5]
+\nextgroupplot[title={$F^{\rm linear}-F^{\rm paper}$},ylabel={kT},ymin=-1,ymax=5.5]
 \addplot[color=c1,thick,mark=*,mark size=1.2pt] table[x=r,y=d]{data/diffp_dh-0.6.dat};
 \addplot[color=c2,thick,mark=square*,mark size=1.2pt] table[x=r,y=d]{data/diffp_dh-0.4.dat};
 \addplot[color=c3,thick,mark=triangle*,mark size=1.2pt] table[x=r,y=d]{data/diffp_dh-0.2.dat};
@@ -351,7 +352,7 @@ $-0.34$~kT/нм (\texttt{curved}, $\Delta H=+0.6$), $-0.85$ (\texttt{curved}, $+
 \addplot[color=c5,thick,mark=pentagon*,mark size=1.2pt] table[x=r,y=d]{data/diffp_dh0.2.dat};
 \addplot[color=c6,thick,mark=o,mark size=1.2pt] table[x=r,y=d]{data/diffp_dh0.4.dat};
 \addplot[color=c7,thick,mark=x,mark size=1.2pt] table[x=r,y=d]{data/diffp_dh0.6.dat};
-\nextgroupplot[title={$F^{\rm linear}-F^{\rm статья+cos}$},ymin=-1,ymax=5.5]
+\nextgroupplot[title={$F^{\rm linear}-F^{\rm paper+cos}$},ymin=-1,ymax=5.5]
 \addplot[color=c1,thick,mark=*,mark size=1.2pt] table[x=r,y=d]{data/diffpc_dh-0.6.dat};
 \addplot[color=c2,thick,mark=square*,mark size=1.2pt] table[x=r,y=d]{data/diffpc_dh-0.4.dat};
 \addplot[color=c3,thick,mark=triangle*,mark size=1.2pt] table[x=r,y=d]{data/diffpc_dh-0.2.dat};
@@ -362,30 +363,30 @@ $-0.34$~kT/нм (\texttt{curved}, $\Delta H=+0.6$), $-0.85$ (\texttt{curved}, $+
 \legend{$-0.6$,$-0.4$,$-0.2$,$0$,$+0.2$,$+0.4$,$+0.6$}
 \end{groupplot}
 \end{tikzpicture}
-\caption{Расхождение трёхмерной \texttt{linear} с одномерной моделью, $\Delta H$ в нм в легенде. Слева исходная модель статьи ($H=h_s$), справа с проекцией хвоста
-($H=h_s\cos\theta$). Шкала $y$ общая.}
+\caption{Discrepancy of the three-dimensional \texttt{linear} from the one-dimensional model, $\Delta H$ in nm in the legend. Left: original model of the paper ($H=h_s$), right: with the tail projection
+($H=h_s\cos\theta$). The $y$ scale is common.}
 \end{figure}
-Исходная модель статьи совпадает с \texttt{linear} при $\Delta H\le0$ (расхождение до $0.40$~kT), но при $\Delta H>0$ расхождение растёт с $\Delta H$ и $r_{\rm inc}$:
-$+5.2$~kT при $r_{\rm inc}=5$~нм, $\Delta H=+0.6$~нм и $+1.1$~kT при $r_{\rm inc}=2$~нм, $\Delta H=+0.4$~нм.
+The original model of the paper coincides with \texttt{linear} at $\Delta H\le0$ (discrepancy up to $0.40$~kT), but for $\Delta H>0$ the discrepancy grows with $\Delta H$ and $r_{\rm inc}$:
+$+5.2$~kT at $r_{\rm inc}=5$~nm, $\Delta H=+0.6$~nm and $+1.1$~kT at $r_{\rm inc}=2$~nm, $\Delta H=+0.4$~nm.
 
-\textbf{Причина.} В трёхмерной модели хвост идёт вдоль директора до средней плоскости, поэтому нейтральная поверхность лежит на высоте $z=h\cos\theta$, а не $h$.
-При $\Delta H=+0.4$, $r_{\rm inc}=2$~нм у стенки трёхмерное решение даёт $h=1.669$, $z=1.650$~нм, $|n_\rho|=0.16$ (разность $0.019$~нм). Чтобы удержать
-$z=H_w/2$, трёхмерная модель сильнее изгибает монослой ($J_{\mathbf n}=0.108$ против $0.089$~нм$^{-1}$ в исходной одномерной модели), что дороже по энергии изгиба.
-При $\Delta H<0$ директор почти вертикален (у стенки $n_\rho\approx-0.06$ при $\Delta H=-0.4$), $\cos\theta\approx1$ и поправка пренебрежимо мала; отсюда асимметрия
-по знаку $\Delta H$.
+\textbf{Cause.} In the three-dimensional model the tail runs along the director to the mid plane, so the neutral surface lies at height $z=h\cos\theta$, not $h$.
+At $\Delta H=+0.4$, $r_{\rm inc}=2$~nm the three-dimensional solution at the wall gives $h=1.669$, $z=1.650$~nm, $|n_\rho|=0.16$ (difference $0.019$~nm). To keep
+$z=H_w/2$, the three-dimensional model bends the monolayer more strongly ($J_{\mathbf n}=0.108$ versus $0.089$~nm$^{-1}$ in the original one-dimensional model), which is costlier in bending energy.
+For $\Delta H<0$ the director is almost vertical (at the wall $n_\rho\approx-0.06$ at $\Delta H=-0.4$), $\cos\theta\approx1$, and the correction is negligible; hence the asymmetry
+in the sign of $\Delta H$.
 
-\textbf{Проверка.} Вариант \emph{статья+cos} воспроизводит \texttt{linear} во всём скане: расхождение не более $0.36$~kT (максимум при $r_{\rm inc}=5$~нм, $\Delta H=+0.6$~нм),
-при $\Delta H\le+0.4$ не более $0.12$~kT. Например, при $r_{\rm inc}=2$~нм, $\Delta H=+0.4$: \texttt{linear} $0.97$, \emph{статья+cos} $0.90$, \emph{статья} $-0.16$~kT. Остаточное расхождение
-$0.05$~kT сопоставимо с ошибкой дискретизации одномерной модели (Приложение~B).
+\textbf{Check.} The variant \emph{paper+cos} reproduces \texttt{linear} over the whole scan: the discrepancy is at most $0.36$~kT (maximum at $r_{\rm inc}=5$~nm, $\Delta H=+0.6$~nm),
+at most $0.12$~kT for $\Delta H\le+0.4$. For example, at $r_{\rm inc}=2$~nm, $\Delta H=+0.4$: \texttt{linear} $0.97$, \emph{paper+cos} $0.90$, \emph{paper} $-0.16$~kT. The residual discrepancy
+$0.05$~kT is comparable with the discretization error of the one-dimensional model (Appendix~B).
 
-\subsection{Профили, $r_{\rm inc}=2$~нм}
-Профили верхнего монослоя вдоль азимута $0$ для четырёх вариантов расчёта: отклонение высоты нейтральной поверхности от невозмущённой $z-h_0$, деформация площади $\alpha$
-и сплей $J_{\mathbf n}$. Для трёхмерных вариантов $\alpha$ и $J_{\mathbf n}$~--- узловые значения.
+\subsection{Profiles, $r_{\rm inc}=2$~nm}
+Profiles of the upper monolayer along azimuth $0$ for the four calculation variants: deviation of the height of the neutral surface from the unperturbed one $z-h_0$, area strain $\alpha$,
+and splay $J_{\mathbf n}$. For the three-dimensional variants $\alpha$ and $J_{\mathbf n}$ are nodal values.
 \begin{figure}[H]\centering
 \begin{tikzpicture}
 \begin{groupplot}[group style={group size=3 by 1,horizontal sep=1.7cm},width=0.33\textwidth,height=0.38\textwidth,xmin=2,xmax=9,
-  xlabel={$\rho$, нм},grid=both,grid style={gray!25},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\tiny,legend columns=2}]
-\nextgroupplot[ylabel={$z-h_0$, нм}]
+  xlabel={$\rho$, nm},grid=both,grid style={gray!25},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\tiny,legend columns=2}]
+\nextgroupplot[ylabel={$z-h_0$, nm}]
 \addplot[color=c1,thick] table[x=rho,y expr=\thisrow{z}-1.45]{data/profile4_linear_dh-0.4.dat};
 \addplot[color=c7,thick,dashed] table[x=rho,y expr=\thisrow{z}-1.45]{data/profile4_curved_dh-0.4.dat};
 \addplot[color=c4,thick,dotted] table[x=rho,y expr=\thisrow{z}-1.45]{data/profile4_paper_dh-0.4.dat};
@@ -395,21 +396,21 @@ $0.05$~kT сопоставимо с ошибкой дискретизации о
 \addplot[color=c7,thick,dashed] table[x=rho,y=alpha]{data/profile4_curved_dh-0.4.dat};
 \addplot[color=c4,thick,dotted] table[x=rho,y=alpha]{data/profile4_paper_dh-0.4.dat};
 \addplot[color=c3,thick,dash dot] table[x=rho,y=alpha]{data/profile4_papercos_dh-0.4.dat};
-\nextgroupplot[ylabel={$J_{\mathbf n}$, нм$^{-1}$}]
+\nextgroupplot[ylabel={$J_{\mathbf n}$, nm$^{-1}$}]
 \addplot[color=c1,thick] table[x=rho,y=J]{data/profile4_linear_dh-0.4.dat};
 \addplot[color=c7,thick,dashed] table[x=rho,y=J]{data/profile4_curved_dh-0.4.dat};
 \addplot[color=c4,thick,dotted] table[x=rho,y=J]{data/profile4_paper_dh-0.4.dat};
 \addplot[color=c3,thick,dash dot] table[x=rho,y=J]{data/profile4_papercos_dh-0.4.dat};
-\legend{\texttt{linear},\texttt{curved},статья,статья+cos}
+\legend{\texttt{linear},\texttt{curved},paper,paper+cos}
 \end{groupplot}
 \end{tikzpicture}
-\caption{Профили при $r_{\rm inc}=2$~нм, $\Delta H=-0.4$~нм (белок тоньше мембраны).}
+\caption{Profiles at $r_{\rm inc}=2$~nm, $\Delta H=-0.4$~nm (protein thinner than the membrane).}
 \end{figure}
 \begin{figure}[H]\centering
 \begin{tikzpicture}
 \begin{groupplot}[group style={group size=3 by 1,horizontal sep=1.7cm},width=0.33\textwidth,height=0.38\textwidth,xmin=2,xmax=9,
-  xlabel={$\rho$, нм},grid=both,grid style={gray!25},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\tiny,legend columns=2}]
-\nextgroupplot[ylabel={$z-h_0$, нм}]
+  xlabel={$\rho$, nm},grid=both,grid style={gray!25},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\tiny,legend columns=2}]
+\nextgroupplot[ylabel={$z-h_0$, nm}]
 \addplot[color=c1,thick] table[x=rho,y expr=\thisrow{z}-1.45]{data/profile4_linear_dh0.4.dat};
 \addplot[color=c7,thick,dashed] table[x=rho,y expr=\thisrow{z}-1.45]{data/profile4_curved_dh0.4.dat};
 \addplot[color=c4,thick,dotted] table[x=rho,y expr=\thisrow{z}-1.45]{data/profile4_paper_dh0.4.dat};
@@ -419,28 +420,28 @@ $0.05$~kT сопоставимо с ошибкой дискретизации о
 \addplot[color=c7,thick,dashed] table[x=rho,y=alpha]{data/profile4_curved_dh0.4.dat};
 \addplot[color=c4,thick,dotted] table[x=rho,y=alpha]{data/profile4_paper_dh0.4.dat};
 \addplot[color=c3,thick,dash dot] table[x=rho,y=alpha]{data/profile4_papercos_dh0.4.dat};
-\nextgroupplot[ylabel={$J_{\mathbf n}$, нм$^{-1}$}]
+\nextgroupplot[ylabel={$J_{\mathbf n}$, nm$^{-1}$}]
 \addplot[color=c1,thick] table[x=rho,y=J]{data/profile4_linear_dh0.4.dat};
 \addplot[color=c7,thick,dashed] table[x=rho,y=J]{data/profile4_curved_dh0.4.dat};
 \addplot[color=c4,thick,dotted] table[x=rho,y=J]{data/profile4_paper_dh0.4.dat};
 \addplot[color=c3,thick,dash dot] table[x=rho,y=J]{data/profile4_papercos_dh0.4.dat};
-\legend{\texttt{linear},\texttt{curved},статья,статья+cos}
+\legend{\texttt{linear},\texttt{curved},paper,paper+cos}
 \end{groupplot}
 \end{tikzpicture}
-\caption{Профили при $r_{\rm inc}=2$~нм, $\Delta H=+0.4$~нм (белок толще мембраны).}
+\caption{Profiles at $r_{\rm inc}=2$~nm, $\Delta H=+0.4$~nm (protein thicker than the membrane).}
 \end{figure}
 
-\subsection{Влияние меры интегрирования}
-Эффект перехода от интегрирования по текущей площади $dA$ к базовой $dA_0$: разность $F(dA_0)-F(dA)$ для тех же точек. Старый расчёт с мерой $dA$~--- сравнительный.
+\subsection{Effect of the integration measure}
+The effect of switching from integration over the current area $dA$ to the base area $dA_0$: the difference $F(dA_0)-F(dA)$ for the same points. The old calculation with measure $dA$ is for comparison.
 \begin{figure}[H]\centering
 \begin{tikzpicture}
 \begin{groupplot}[group style={group size=2 by 1,horizontal sep=2.2cm},width=0.42\textwidth,height=0.5\textwidth,
   colormap={bwr}{rgb255=(0,92,171) rgb255=(255,255,255) rgb255=(190,30,45)},
   point meta min=-1.1,point meta max=1.1,view={0}{90},enlargelimits=false,axis on top,
-  xlabel={$\Delta H$, нм},xtick={-0.6,-0.4,-0.2,0,0.2,0.4,0.6},xticklabels={$-0.6$,$-0.4$,$-0.2$,$0$,$+0.2$,$+0.4$,$+0.6$},
+  xlabel={$\Delta H$, nm},xtick={-0.6,-0.4,-0.2,0,0.2,0.4,0.6},xticklabels={$-0.6$,$-0.4$,$-0.2$,$0$,$+0.2$,$+0.4$,$+0.6$},
   ytick={0,1,2,3,4,5,6,7,8,9},yticklabels={0.5,0.75,1,1.25,1.5,2,2.5,3,4,5},tick label style={font=\scriptsize},
   colorbar,colorbar style={ylabel={kT},tick label style={font=\scriptsize}}]
-\nextgroupplot[title={\texttt{linear}},ylabel={$r_{\rm inc}$, нм}]
+\nextgroupplot[title={\texttt{linear}},ylabel={$r_{\rm inc}$, nm}]
 \addplot[matrix plot*,point meta=explicit,mesh/cols=7,mesh/rows=10,
   nodes near coords={\pgfmathprintnumber[fixed,precision=2]{\pgfplotspointmeta}},every node near coord/.append style={font=\tiny,anchor=center}]
   table[x=dh,y=ri,meta=d]{data/measure_linear.dat};
@@ -450,85 +451,85 @@ $0.05$~kT сопоставимо с ошибкой дискретизации о
   table[x=dh,y=ri,meta=d]{data/measure_curved.dat};
 \end{groupplot}
 \end{tikzpicture}
-\caption{$F(dA_0)-F(dA)$, kT, в плоскости $(\Delta H,r_{\rm inc})$. Наибольший эффект $+1.06$~kT (\texttt{linear}, $r_{\rm inc}=5$~нм, $\Delta H=+0.6$~нм);
-в остальных точках $|\cdot|\le0.5$~kT.}
+\caption{$F(dA_0)-F(dA)$, kT, in the $(\Delta H,r_{\rm inc})$ plane. The largest effect is $+1.06$~kT (\texttt{linear}, $r_{\rm inc}=5$~nm, $\Delta H=+0.6$~nm);
+at the other points $|\cdot|\le0.5$~kT.}
 \end{figure}
 
 %=====================================================================
 \appendix
-\section{Численные параметры и процедура}
-\paragraph{Сетка и начальное состояние.} Радиальные шаги растут от $0.1$~нм у стенки (геометрическая прогрессия) до не более $1.0$~нм; $96$ узлов по азимуту.
-Для $r_{\rm inc}=2$~нм это $60$ колец на монослой, $11\,520$ вершин и $22\,656$ треугольников (минимальное качество $\ge0.39$ в стартовых состояниях).
-Начальный профиль верхнего монослоя $z(\rho)=h_0+(H/2-h_0)\,e^{-s/\lambda}(1-s/L)^2$, $s=\rho-r_{\rm inc}$, $L=R_{\rm out}-r_{\rm inc}$, $\lambda=1.5$~нм;
-директор по нормали к поверхности; профиль и его производная на внешней границе равны нулю, поэтому закреплённое кольцо плоское.
-Средняя поверхность $M$~--- плоскость $z=0$ с шагом сетки $1.45$~нм; узлы $M$ внутри $\rho<r_{\rm inc}$ хвостов не несут и регуляризуются только жёсткостью
-изгиба $\kappa_M=3$ (виртуальный параметр, в $F$ не входит).
+\section{Numerical parameters and procedure}
+\paragraph{Mesh and initial state.} The radial steps grow from $0.1$~nm at the wall (geometric progression) up to at most $1.0$~nm; $96$ nodes in azimuth.
+For $r_{\rm inc}=2$~nm this gives $60$ rings per monolayer, $11\,520$ vertices and $22\,656$ triangles (minimum quality $\ge0.39$ in the starting states).
+Initial profile of the upper monolayer $z(\rho)=h_0+(H/2-h_0)\,e^{-s/\lambda}(1-s/L)^2$, $s=\rho-r_{\rm inc}$, $L=R_{\rm out}-r_{\rm inc}$, $\lambda=1.5$~nm;
+the director is along the surface normal; the profile and its derivative at the outer boundary are zero, so the fixed ring is flat.
+The mid surface $M$ is the plane $z=0$ with mesh step $1.45$~nm; the nodes of $M$ inside $\rho<r_{\rm inc}$ carry no tails and are regularized only by the bending
+stiffness $\kappa_M=3$ (a virtual parameter, not included in $F$).
 
-\paragraph{Параметры оптимизации.}
+\paragraph{Optimization parameters.}
 \begin{table}[H]\centering\small
 \begin{tabular}{p{10.5cm}r}
 \toprule
-допуск по силе и по моменту, действующему на директор & $0.003$ \\
-допуск по зазору контакта концов хвостов с $M$ (строгий) & $0.01$~нм \\
-штраф контакта (расширенный лагранжиан): начальный, конечный, число внешних итераций & $10$, $100$, $6$ \\
-вес регуляризации формы треугольников сетки (масштаб) & $1$ \\
-минимальная допустимая толщина $h_{\min}$ & $0.1$~нм \\
-допуск роста глубины самопересечения нейтральной поверхности & $0.1$~нм \\
-минимальное качество треугольника & $0.05$ \\
-максимум итераций на стадию & $1500$ \\
-сглаживание хвостов (\texttt{curved}) / нижняя граница якобиана призмы (\texttt{curved}) & $0$ / $0.1$ \\
+force and director-torque tolerance & $0.003$ \\
+tolerance on the contact gap of the tail ends with $M$ (strict) & $0.01$~nm \\
+contact penalty (augmented Lagrangian): initial, final, number of outer iterations & $10$, $100$, $6$ \\
+weight of the triangle-shape mesh regularization (scale) & $1$ \\
+minimum admissible thickness $h_{\min}$ & $0.1$~nm \\
+tolerance on the growth of the self-intersection depth of the neutral surface & $0.1$~nm \\
+minimum triangle quality & $0.05$ \\
+maximum iterations per stage & $1500$ \\
+tail smoothing (\texttt{curved}) / lower bound of the prism Jacobian (\texttt{curved}) & $0$ / $0.1$ \\
 \bottomrule
 \end{tabular}
-\caption{Параметры трёхмерных расчётов. Три стадии: удовлетворение контакта (\emph{contact}), ужесточение допусков (\emph{tighten}), релаксация сетки (\emph{mesh\_relax}).}
+\caption{Parameters of the three-dimensional calculations. Three stages: contact satisfaction (\emph{contact}), tightening of tolerances (\emph{tighten}), mesh relaxation (\emph{mesh\_relax}).}
 \end{table}
 
-\paragraph{Процедура и критерий приёмки.} Для каждой пары (вариант, $\Delta H$) расчёт идёт цепочкой по $r_{\rm inc}$ от $5$ нм к $0.5$ нм; каждая точка~--- холодный старт
-из аналитического профиля. Цепочка останавливается на первой точке, не прошедшей критерий приёмки, даже после повторного запуска с запасными параметрами (здесь это не потребовалось).
-Мягкий критерий приёмки: $F$ двух последних сохранённых состояний различается менее чем на $0.2$~kT; зазор контакта $\le0.05$~нм; толщина положительна; качество
-треугольников выше порога; число складок хвостов не растёт; вклад $\kappa_M<0.1$~kT; энергия регуляризации сетки $E_{\rm mesh}<1$~kT. $F$ не включает множители и штрафы связей,
-$\kappa_M$ и регуляризацию сетки.
+\paragraph{Procedure and acceptance criterion.} For each pair (variant, $\Delta H$) the calculation proceeds as a chain over $r_{\rm inc}$ from $5$ nm to $0.5$ nm; each point is a cold start
+from the analytic profile. The chain stops at the first point that fails the acceptance criterion even after a restart with fallback parameters (this was not needed here).
+Soft acceptance criterion: $F$ of the last two saved states differs by less than $0.2$~kT; contact gap $\le0.05$~nm; thickness positive; triangle quality
+above the threshold; the number of tail folds does not grow; the $\kappa_M$ contribution $<0.1$~kT; the mesh regularization energy $E_{\rm mesh}<1$~kT. $F$ does not include the constraint multipliers and penalties,
+$\kappa_M$ and the mesh regularization.
 
-\paragraph{Итог трёхмерных сканов.} Принято $140$ из $140$ точек для \texttt{linear} и для \texttt{curved}. Статус <<сошлось>> у $139$ точек из $140$ на каждый вариант; одна точка
-(\texttt{linear}, $\Delta H=+0.6$, $r_{\rm inc}=0.5$) имеет статус <<сбой>> и принята по мягкому критерию (см.\ приложение~C). Максимальная регуляризация сетки
-$E_{\rm mesh}=0.29$~kT; вклад $\kappa_M\le3.8\cdot10^{-7}$~kT. Время одной точки: медиана $154$~с, максимум $2429$~с, всего $7.9$ ядро-часа.
+\paragraph{Summary of the three-dimensional scans.} $140$ of $140$ points were accepted for \texttt{linear} and for \texttt{curved}. The status ``converged'' holds for $139$ of $140$ points per variant; one point
+(\texttt{linear}, $\Delta H=+0.6$, $r_{\rm inc}=0.5$) has the status ``failure'' and was accepted by the soft criterion (see Appendix~C). Maximum mesh regularization
+$E_{\rm mesh}=0.29$~kT; $\kappa_M$ contribution $\le3.8\cdot10^{-7}$~kT. Time per point: median $154$~s, maximum $2429$~s, total $7.9$ core-hours.
 
-\section{Одномерная модель: численные детали}
-Задача решается ньютоновским методом для системы условий оптимальности с линейными ограничениями (граничные условия на $H$, $n$, $\alpha$); градиент проверен по конечным
-разностям. Сетка~--- экспоненциальная прогрессия от стенки. Ошибка дискретизации убывает как $c/N^2$ ($N=100,200,300$ узлов: $-2.01$, $-1.72$, $-1.67$~kT при $r_{\rm inc}=2$~нм,
-$\Delta H=0$), поэтому в отчёте даны значения, экстраполированные по Ричардсону из $N=200$ и $N=300$: $E_\infty=E_{300}+0.8\,(E_{300}-E_{200})$; поправка к $E_{300}$ не превышает $0.053$~kT.
-Точная нормаль и элемент площади профиля ($t=n-H'/\sqrt{1+H'^2}$, $dA=2\pi\rho\sqrt{1+H'^2}\,d\rho$) проверены на четырёх точках ($r_{\rm inc}=2$~нм, $\Delta H=-0.4,0,+0.4,+0.6$):
-изменение энергии не более $0.05$~kT, в расчёты не включены. Замена меры $dA_0$ на $dA$ (мера статьи) меняет энергию одномерной модели до $1.1$~kT ($r_{\rm inc}=5$~нм, $\Delta H=+0.6$, $N=200$).
+\section{One-dimensional model: numerical details}
+The problem is solved by Newton's method for the system of optimality conditions with linear constraints (boundary conditions on $H$, $n$, $\alpha$); the gradient was checked against finite
+differences. The mesh is an exponential progression from the wall. The discretization error decreases as $c/N^2$ ($N=100,200,300$ nodes: $-2.01$, $-1.72$, $-1.67$~kT at $r_{\rm inc}=2$~nm,
+$\Delta H=0$), therefore the report gives values extrapolated by Richardson from $N=200$ and $N=300$: $E_\infty=E_{300}+0.8\,(E_{300}-E_{200})$; the correction to $E_{300}$ does not exceed $0.053$~kT.
+The exact normal and area element of the profile ($t=n-H'/\sqrt{1+H'^2}$, $dA=2\pi\rho\sqrt{1+H'^2}\,d\rho$) were checked at four points ($r_{\rm inc}=2$~nm, $\Delta H=-0.4,0,+0.4,+0.6$):
+the energy changes by at most $0.05$~kT; they are not included in the calculations. Replacing the measure $dA_0$ by $dA$ (the measure of the paper) changes the energy of the one-dimensional model by up to $1.1$~kT ($r_{\rm inc}=5$~nm, $\Delta H=+0.6$, $N=200$).
 
-\section{Проверки}
-\paragraph{Невозмущённый случай.} При $J_0=0$, $\Delta H=0$, $r_{\rm inc}=2$~нм получено $|F|<10^{-6}$~kT в обеих трёхмерных моделях.
+\section{Checks}
+\paragraph{Unperturbed case.} For $J_0=0$, $\Delta H=0$, $r_{\rm inc}=2$~nm one obtains $|F|<10^{-6}$~kT in both three-dimensional models.
 
-\paragraph{Закреплённый директор.} При $\Delta H=0$ и директоре, закреплённом вертикально на стенке, $|F|\lesssim10^{-13}$~kT в обеих моделях при $r_{\rm inc}=2$ и $5$~нм (при свободном директоре
-$F=-1.51$, $-3.42$~kT для \texttt{linear} и $-1.79$, $-4.04$~kT для \texttt{curved}).
+\paragraph{Fixed director.} At $\Delta H=0$ with the director fixed vertically at the wall, $|F|\lesssim10^{-13}$~kT in both models at $r_{\rm inc}=2$ and $5$~nm (with a free director
+$F=-1.51$, $-3.42$~kT for \texttt{linear} and $-1.79$, $-4.04$~kT for \texttt{curved}).
 
-\paragraph{Отсчёт $\Delta H$ и натяжение.} Для расчётов с $\sigma_m\ne0$ определение $h_{\rm eq}$ (раздел~\ref{sec:heq}) реализовано в генераторе. Проверка: при $\sigma_m=1.5$~kT/нм$^2$ ($\alpha_\infty=4.5\,\%$),
-$J_0=0$, $\Delta H=0$, $r_{\rm inc}=2$~нм получено $F=0$ (\texttt{linear}) и $F=0.005$~kT (\texttt{curved}). Эта проверка выявила ошибку в референсе площади генератора: плоская площадь
-$A_{\rm flat}$ бралась как площадь непрерывного кольца $2\pi(R^2-r^2)$, а сетка многоугольная (площадь меньше на $0.07\,\%$ при $96$ узлах по азимуту), что при $\sigma_m\ne0$ давало ложные $-4$~kT.
-Исправлено: $A_{\rm flat}=n_a\sin(2\pi/n_a)(R^2-r^2)$, $n_a$~--- число узлов по азимуту. При $\sigma_m=0$ результаты не затронуты.
+\paragraph{Reference for $\Delta H$ and tension.} For calculations with $\sigma_m\ne0$ the definition of $h_{\rm eq}$ (Section~\ref{sec:heq}) is implemented in the generator. Check: at $\sigma_m=1.5$~kT/nm$^2$ ($\alpha_\infty=4.5\,\%$),
+$J_0=0$, $\Delta H=0$, $r_{\rm inc}=2$~nm one obtains $F=0$ (\texttt{linear}) and $F=0.005$~kT (\texttt{curved}). This check revealed an error in the area reference of the generator: the flat area
+$A_{\rm flat}$ was taken as the area of the continuous annulus $2\pi(R^2-r^2)$, whereas the mesh is polygonal (its area is smaller by $0.07\,\%$ with $96$ azimuthal nodes), which at $\sigma_m\ne0$ gave a spurious $-4$~kT.
+Fixed: $A_{\rm flat}=n_a\sin(2\pi/n_a)(R^2-r^2)$, where $n_a$ is the number of azimuthal nodes. At $\sigma_m=0$ the results are unaffected.
 
-\paragraph{Сходимость по сетке и по внешнему радиусу.} Восемь точек, оба варианта, допуск по силе $0.003$: три сильные ($r_{\rm inc}=2$, $\Delta H=+0.4$; $1$, $-0.4$; $3$, $+0.6$), две слабые цепочки
-($r_{\rm inc}=5$, $\Delta H=-0.2,0$) и три при наименьшем радиусе ($r_{\rm inc}=0.5$, $\Delta H=+0.6,-0.6,0$). Варианты относительно скана: азимутальная сетка $192$ вместо $96$;
-радиальная сетка вдвое мельче (шаг $0.05\ldots0.5$~нм); $R_{\rm out}=40$~нм. Все $48$ расчётов приняты. Наибольшее отклонение от скана $0.129$~kT (\texttt{curved}, $r_{\rm inc}=0.5$, $\Delta H=+0.6$,
-мелкая радиальная сетка), в остальных точках не более $0.077$~kT. В точке $r_{\rm inc}=0.5$, $\Delta H=+0.6$ пять из шести расчётов завершились со статусом <<сбой>> и приняты по мягкому критерию:
-эта точка трудная.
+\paragraph{Convergence with respect to mesh and outer radius.} Eight points, both variants, force tolerance $0.003$: three strong ones ($r_{\rm inc}=2$, $\Delta H=+0.4$; $1$, $-0.4$; $3$, $+0.6$), two weak chains
+($r_{\rm inc}=5$, $\Delta H=-0.2,0$) and three at the smallest radius ($r_{\rm inc}=0.5$, $\Delta H=+0.6,-0.6,0$). Variants relative to the scan: azimuthal mesh $192$ instead of $96$;
+radial mesh twice as fine (step $0.05\ldots0.5$~nm); $R_{\rm out}=40$~nm. All $48$ calculations were accepted. The largest deviation from the scan is $0.129$~kT (\texttt{curved}, $r_{\rm inc}=0.5$, $\Delta H=+0.6$,
+fine radial mesh), at the other points at most $0.077$~kT. At the point $r_{\rm inc}=0.5$, $\Delta H=+0.6$ five of the six calculations finished with the status ``failure'' and were accepted by the soft criterion:
+this point is difficult.
 
-\paragraph{Точка со статусом <<сбой>>.} \texttt{linear}, $\Delta H=+0.6$, $r_{\rm inc}=0.5$~нм: линейный поиск (условие достаточного убывания Армихо) обрывается на первой итерации последней стадии,
-принято состояние после ужесточения допусков ($F=1.116$~kT, изменение за стадию $0.008$~kT). Перезапуск с $1500$ и $3000$ итераций и с штрафом контакта $1000$ даёт $1.1157$, $1.1157$, $1.1147$~kT
-(разброс $0.001$~kT): энергия устойчива, но строгие допуски по силе в этой точке не достигаются.
+\paragraph{The point with the status ``failure''.} \texttt{linear}, $\Delta H=+0.6$, $r_{\rm inc}=0.5$~nm: the line search (Armijo sufficient-decrease condition) breaks off at the first iteration of the last stage,
+and the state after tightening the tolerances was accepted ($F=1.116$~kT, change over the stage $0.008$~kT). A restart with $1500$ and $3000$ iterations and with contact penalty $1000$ gives $1.1157$, $1.1157$, $1.1147$~kT
+(spread $0.001$~kT): the energy is stable, but the strict force tolerances are not reached at this point.
 
-\section{Оговорки}
+\section{Caveats}
 \begin{itemize}
-  \item Теоретических значений нет; сравнение только между вариантами.
-  \item Условие на директор у стенки (свободный) определяет $F(\Delta H=0)\neq0$ (раздел~\ref{sec:dh0}); со закреплённым директором скан не проводился.
-  \item Внешний радиус $R_{\rm out}=25$~нм; влияние проверено в восьми точках (приложение~C), не во всех цепочках.
-  \item Вариант \emph{статья+cos} введён нами; вертикальная область статьи (свободный ободок) в задаче о белке не использовалась.
-  \item Отрицательная энергия \texttt{curved} при $\Delta H>0$ объясняется тем, что изгиб хвостов не оплачивается модулем $B$ (раздел~\ref{sec:mech}); модель не исправлялась.
-  \item Концы хвостов на стенке заходят под белок ($Y_\rho<r_{\rm inc}$) в обоих законах; условие непроницаемости белка для хвостов не ставилось (раздел~\ref{sec:mech}).
-  \item Сравнение трёхмерных профилей с одномерными: $\alpha$ и $J_{\mathbf n}$ в трёхмерных расчётах~--- узловые усреднённые значения.
+  \item There are no theoretical values; comparison is only between the variants.
+  \item The condition on the director at the wall (free) determines $F(\Delta H=0)\neq0$ (Section~\ref{sec:dh0}); no scan with a fixed director was performed.
+  \item The outer radius is $R_{\rm out}=25$~nm; its influence was checked at eight points (Appendix~C), not in all chains.
+  \item The variant \emph{paper+cos} was introduced by us; the vertical region of the paper (free rim) was not used in the protein problem.
+  \item The negative energy of \texttt{curved} at $\Delta H>0$ is explained by tail bending not being paid for by the modulus $B$ (Section~\ref{sec:mech}); the model was not corrected.
+  \item The tail ends at the wall reach under the protein ($Y_\rho<r_{\rm inc}$) in both laws; the condition of protein impermeability for the tails was not imposed (Section~\ref{sec:mech}).
+  \item Comparison of three-dimensional profiles with one-dimensional ones: $\alpha$ and $J_{\mathbf n}$ in the three-dimensional calculations are averaged nodal values.
 \end{itemize}
 
 \end{document}

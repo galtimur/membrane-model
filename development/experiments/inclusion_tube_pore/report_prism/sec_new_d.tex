@@ -1,30 +1,31 @@
-\section{Связь на грань (жёсткая) и диагностика замыкания}\label{sec:face}
-Реализован режим \texttt{volume\_constraint: "face"}: для каждой грани $T$ свой множитель Лагранжа, $c_T=V_T/N_T-1=0$, $N_T=s\,A_{0,T}h_0$ (ограничений столько же, сколько граней; регуляризация $k_v=0$).
-Подсчёт степеней свободы (ранг якобиана ограничений объёма и замыкания, $na=8$): \texttt{linear} $3389$, \texttt{prism} на узел $2957$, \texttt{prism} на грань $2509$; на грань степеней свободы остаётся достаточно (нулевого пространства не нет).
-Градиенты проверены конечными разностями (отн.\ ошибка $5\cdot10^{-8}$), тесты проходят ($51$).
-\paragraph{Включение $r_{\rm inc}=2$~нм, $k_v=0$} (kT; для сравнения узел, $k_v=100$): $\Delta H=-0.6$: $9.86$ ($9.66$); $0$: $-1.57$ ($-1.58$); $+0.4$: $0.15$ ($0.00$); $+0.6$: $2.80$ ($3.12$).
-Сходимость быстрая ($140$--$340$~с), шахматной моды нет по построению. Сетка: при $\Delta H=+0.4$ для $na=64,96,128,160$: $0.127,0.152,0.134,0.107$~kT; при $+0.6$ для $na=64,96,128$: $3.41,2.80,2.97$~kT. Роста энергии с измельчением нет, то есть \emph{признаков запирания нет}.
-Это согласуется с оценкой разброса узловой связи ($+0.6$: $2.9\pm0.3$). Ужесточение допуска объёма до $0.1\,\%$ даёт $-1.54$, $9.89$, $0.04$, $2.89$~kT (отличия $\le0.11$~kT).
-Замечание: довод о запирании в разделе~\ref{sec:node} относился к фиксированным головам; в реальной задаче, где $\mathbf X$ свободны, запирание не наблюдается.
-\paragraph{Плоская пора, $k_v=0$.} Принято без регуляризации: $r_p=2$: $F=106.46$ ($na=64$), $106.93$ ($na=128$) kT, то есть в диапазоне $105.8$--$106.4$ узловой связи с $k_v$ и без её параметра. Расчёты $na=96$ и $r_p=3$ на момент составления не завершены.
-\paragraph{Трубка с порой.} Пять расчётов с гранью ($R=9$: $r_p=2$ кромка $3$ и $1.5$, $r_p=1.5$ кромка $1.5$ и $3$; $R=5$: $r_p=2$ кромка $1.5$) \emph{не приняты} (зазор контакта; в одном также $\kappa_M$, в другом энергия не стационарна).
-Значения $F$ в этих состояниях ($691$--$717$ при $R=9$) недостоверны.
-\paragraph{Диагностики D1/D2} ($R=9$, $r_p=1.5$, кромка $1.5$, связь на грань; зона радиуса $1,2,3$~нм вокруг горла):
-D1~--- снять замыкание $\mathbf Y\in M$ в зоне; D2~--- снять объёмное ограничение в зоне.
+% English translation of sec_new_d_ru.tex (Russian original is the master; translated 2026-12-25).
+\section{Per-face (rigid) constraint and closure diagnostics}\label{sec:face}
+The mode \texttt{volume\_constraint: "face"} is implemented: each face $T$ has its own Lagrange multiplier, $c_T=V_T/N_T-1=0$, $N_T=s\,A_{0,T}h_0$ (there are as many constraints as faces; regularization $k_v=0$).
+Degree-of-freedom count (rank of the Jacobian of the volume and closure constraints, $na=8$): \texttt{linear} $3389$, \texttt{prism} per node $2957$, \texttt{prism} per face $2509$; with the per-face constraint enough degrees of freedom remain (there is no null space).
+The gradients are checked by finite differences (rel.\ error $5\cdot10^{-8}$), the tests pass ($51$).
+\paragraph{Inclusion $r_{\rm inc}=2$~nm, $k_v=0$} (kT; for comparison per node, $k_v=100$): $\Delta H=-0.6$: $9.86$ ($9.66$); $0$: $-1.57$ ($-1.58$); $+0.4$: $0.15$ ($0.00$); $+0.6$: $2.80$ ($3.12$).
+Convergence is fast ($140$--$340$~s), there is no checkerboard mode by construction. Mesh: at $\Delta H=+0.4$ for $na=64,96,128,160$: $0.127,0.152,0.134,0.107$~kT; at $+0.6$ for $na=64,96,128$: $3.41,2.80,2.97$~kT. There is no growth of the energy upon refinement, i.e.\ \emph{there are no signs of locking}.
+This agrees with the estimate of the spread of the per-node constraint ($+0.6$: $2.9\pm0.3$). Tightening the volume tolerance to $0.1\,\%$ gives $-1.54$, $9.89$, $0.04$, $2.89$~kT (differences $\le0.11$~kT).
+Remark: the locking argument in Section~\ref{sec:node} referred to fixed heads; in the real problem, where $\mathbf X$ are free, no locking is observed.
+\paragraph{Flat pore, $k_v=0$.} Accepted without regularization: $r_p=2$: $F=106.46$ ($na=64$), $106.93$ ($na=128$) kT, i.e.\ within the range $105.8$--$106.4$ of the per-node constraint with $k_v$ and without its parameter. The runs $na=96$ and $r_p=3$ were not finished at the time of writing.
+\paragraph{Tube with a pore.} Five per-face runs ($R=9$: $r_p=2$ edge $3$ and $1.5$, $r_p=1.5$ edge $1.5$ and $3$; $R=5$: $r_p=2$ edge $1.5$) were \emph{not accepted} (contact gap; in one also $\kappa_M$, in another the energy is not stationary).
+The values of $F$ in these states ($691$--$717$ at $R=9$) are unreliable.
+\paragraph{Diagnostics D1/D2} ($R=9$, $r_p=1.5$, edge $1.5$, per-face constraint; zone of radius $1,2,3$~nm around the throat):
+D1~--- remove the closure $\mathbf Y\in M$ in the zone; D2~--- remove the volume constraint in the zone.
 \begin{table}[H]\centering\small
 \begin{tabular}{lccccc}
-\toprule режим, зона & принят & $F$, kT & зазор, нм & невязка объёма, нм & $j_{\min}$ \\ \midrule
-D1 (замыкание снято) 1 & нет & 681.3 & 0.078 & 0.22 & 0.025\\
-D1 2 & да & 685.3 & 0.017 & 0.088 & 0.043\\
-D1 3 & да & 683.3 & 0.009 & 0.082 & 0.035\\
-D2 (объём снят) 1 & нет & 663.8 & 0.095 & 0.054 & 0.094\\
-D2 2 & нет & 674.8 & 0.095 & 0.006 & 0.070\\
-D2 3 & нет & 672.5 & 0.108 & 0.006 & 0.070\\
+\toprule mode, zone & accepted & $F$, kT & gap, nm & volume residual, nm & $j_{\min}$ \\ \midrule
+D1 (closure removed) 1 & no & 681.3 & 0.078 & 0.22 & 0.025\\
+D1 2 & yes & 685.3 & 0.017 & 0.088 & 0.043\\
+D1 3 & yes & 683.3 & 0.009 & 0.082 & 0.035\\
+D2 (volume removed) 1 & no & 663.8 & 0.095 & 0.054 & 0.094\\
+D2 2 & no & 674.8 & 0.095 & 0.006 & 0.070\\
+D2 3 & no & 672.5 & 0.108 & 0.006 & 0.070\\
 \bottomrule\end{tabular}
-\caption{Диагностики зоны горла. Невязка объёма~--- \texttt{volume\_residual\_max}, допуск $0.01$. Принято по мягкому критерию (строгий статус <<failed>>). Все состояния остановлены линейным поиском (<<Trial thickness violates $h_{\min}$>>).}
+\caption{Throat-zone diagnostics. The volume residual is \texttt{volume\_residual\_max}, tolerance $0.01$. Accepted by the soft criterion (strict status ``failed''). All states were stopped by the line search (``Trial thickness violates $h_{\min}$'').}
 \end{table}
-\paragraph{Что это значит.} Снятие замыкания в зоне $\ge2$~нм даёт принятое состояние (зазор $<0.05$ нм), но у него $j_{\min}\approx0.04<0.1$ и от $917$ до $2060$ свёрнутых граней, то есть оно нефизично (призмы вырождены).
-Снятие объёмного ограничения оставляет зазор контакта $\approx0.1$~нм и мало вывернутых граней ($8$--$92$), $j_{\min}=0.07$--$0.09$.
-Вывод осторожный: при замыкании без объёмного ограничения система упирается в вырождение призм, при объёмном ограничении без замыкания остаётся зазор; ни один вариант не даёт состояния, одновременно допустимого по трём условиям.
-Это согласуется с гипотезой о несовместности условий на горле, но не доказывает её (один набор параметров, один образец, останов линейного поиска не равен минимуму).
-\paragraph{Итог раздела.} Связь на грань убирает необходимость регуляризации $k_v$ на включении и плоской поре и не даёт запирания на проверенных сетках, но задачу трубки с порой \emph{не решает}.
+\paragraph{What this means.} Removing the closure in a zone $\ge2$~nm gives an accepted state (gap $<0.05$ nm), but it has $j_{\min}\approx0.04<0.1$ and from $917$ to $2060$ folded faces, i.e.\ it is unphysical (the prisms are degenerate).
+Removing the volume constraint leaves a contact gap $\approx0.1$~nm and few inverted faces ($8$--$92$), $j_{\min}=0.07$--$0.09$.
+The conclusion is cautious: with the closure but without the volume constraint the system runs into prism degeneracy, with the volume constraint but without the closure a gap remains; no variant gives a state that is admissible under all three conditions at once.
+This agrees with the hypothesis that the conditions at the throat are incompatible, but does not prove it (one parameter set, one sample, a line-search stop is not a minimum).
+\paragraph{Summary of the section.} The per-face constraint removes the need for the regularization $k_v$ on the inclusion and the flat pore and does not give locking on the meshes checked, but it does \emph{not} solve the problem of the tube with a pore.
